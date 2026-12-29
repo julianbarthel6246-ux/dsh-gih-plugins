@@ -112,7 +112,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4874c3f6cbcae09637ae41459e0d6f5e8c9a312d",
+            "commit": "0975f0b6fb9754437a8ca2e5727ccb348273ae87",
             "path": "packages/dsh-plugin-gih-side-effect-guard"
           }
         }
@@ -164,7 +164,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4874c3f6cbcae09637ae41459e0d6f5e8c9a312d",
+            "commit": "0975f0b6fb9754437a8ca2e5727ccb348273ae87",
             "path": "packages/dsh-plugin-gih-compute-brake"
           }
         }
@@ -216,7 +216,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4874c3f6cbcae09637ae41459e0d6f5e8c9a312d",
+            "commit": "0975f0b6fb9754437a8ca2e5727ccb348273ae87",
             "path": "packages/dsh-plugin-gih-perception"
           }
         }
@@ -268,7 +268,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4874c3f6cbcae09637ae41459e0d6f5e8c9a312d",
+            "commit": "0975f0b6fb9754437a8ca2e5727ccb348273ae87",
             "path": "packages/dsh-plugin-gih-telemetry"
           }
         }
