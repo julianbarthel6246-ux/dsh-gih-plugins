@@ -1,0 +1,7 @@
+- insert:
+    - id: gih-perception
+      name: dsh-plugin-gih-perception
+      config:
+        enabled: true
+        maxWatchesPerAgent: 16
+        tagUntrustedTools: true

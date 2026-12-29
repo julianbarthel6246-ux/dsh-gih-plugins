@@ -1,0 +1,9 @@
+- insert:
+    - id: gih-compute-brake
+      name: dsh-plugin-gih-compute-brake
+      config:
+        enabled: true
+        maxConsecutiveFailures: 4
+        oscillationWindow: 6
+        maxSameFileEditsWithoutReadOrTest: 4
+        softBudgetRatio: 0.8

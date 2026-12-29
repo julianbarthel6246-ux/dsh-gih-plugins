@@ -1,0 +1,6 @@
+- insert:
+    - id: gih-telemetry
+      name: dsh-plugin-gih-telemetry
+      config:
+        enabled: true
+        persistPluginRecords: true
