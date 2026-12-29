@@ -1,0 +1,278 @@
+{
+  "format": 1,
+  "title": {
+    "en": "GIH Runtime Plugins for DeepSeek Harness",
+    "zh-cn": "DeepSeek Harness GIH 运行时插件集"
+  },
+  "description": {
+    "en": "Four strictly independent, zero-healthy-overhead, replay-safe runtime plugins distilled from empirical agent-harness research.",
+    "zh-cn": "源自通用智能底座（GIH）实证研究的 4 个严格独立、健康轮次零开销、卸载回放安全的运行时插件。"
+  },
+  "metadata": {
+    "categories": {
+      "safety": {
+        "title": {
+          "en": "Safety & Reliability",
+          "zh-cn": "安全与可靠性"
+        }
+      },
+      "compute": {
+        "title": {
+          "en": "Compute & Loop Control",
+          "zh-cn": "算力与循环控制"
+        }
+      },
+      "perception": {
+        "title": {
+          "en": "Workspace & Provenance",
+          "zh-cn": "工作区感知与溯源"
+        }
+      },
+      "research": {
+        "title": {
+          "en": "Telemetry & A/B Evaluation",
+          "zh-cn": "遥测与 A/B 评估"
+        }
+      }
+    },
+    "labels": {
+      "zero-overhead": {
+        "title": {
+          "en": "0 Healthy Tokens",
+          "zh-cn": "健康轮次 0 开销"
+        }
+      },
+      "replay-safe": {
+        "title": {
+          "en": "Replay-Safe",
+          "zh-cn": "卸载回放安全"
+        }
+      },
+      "independent": {
+        "title": {
+          "en": "Standalone",
+          "zh-cn": "独立安装"
+        }
+      }
+    },
+    "sortKeys": {
+      "recommended": {
+        "title": {
+          "en": "Recommended",
+          "zh-cn": "推荐顺序"
+        },
+        "order": "asc"
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-plugin-gih-side-effect-guard",
+      "title": {
+        "en": "GIH Side-Effect Guard",
+        "zh-cn": "GIH 副作用三态护栏"
+      },
+      "description": {
+        "en": "Tri-state side-effect tracker (CONFIRMED_APPLIED / CONFIRMED_NOT_APPLIED / UNKNOWN_OR_PARTIAL) with a monotonic fail-closed duplicate-retry guard and structured recovery guidance.",
+        "zh-cn": "副作用三态追踪（已生效 / 未生效 / 状态未知），在超时或中断后通过单调护栏拦截盲目重复重试，并给出结构化状态核对恢复路径。"
+      },
+      "icon": "./icons/side-effect-guard.svg",
+      "author": "GIH Open Research",
+      "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins/tree/main/packages/dsh-plugin-gih-side-effect-guard#readme",
+      "repository": {
+        "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+        "directory": "packages/dsh-plugin-gih-side-effect-guard"
+      },
+      "metadata": {
+        "category": "safety",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "idempotency",
+          "side-effect",
+          "tool-guard",
+          "safety"
+        ],
+        "labels": [
+          "zero-overhead",
+          "replay-safe",
+          "independent"
+        ],
+        "sortKeys": {
+          "recommended": 1
+        }
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798558800,
+          "engines": {
+            "dsh": ">=0.3.0-rc.4 <0.5.0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+            "commit": "42dd82f22c03307dc276542ae4e5cf1358fd001a",
+            "path": "packages/dsh-plugin-gih-side-effect-guard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-plugin-gih-compute-brake",
+      "title": {
+        "en": "GIH Compute Brake",
+        "zh-cn": "GIH 停滞与预算制动器"
+      },
+      "description": {
+        "en": "Detects non-identical failure streaks, stagnant A<->B oscillation, and same-file edit churn, enforces external BATS step/tool/token/reasoning budgets, and guards against silent served_model drift.",
+        "zh-cn": "捕获非完全相同连续失败、停滞 A↔B 震荡与同文件编辑抖动，执行外部 BATS 步数/工具/Token/推理预算上限，并防护静默模型漂移。"
+      },
+      "icon": "./icons/compute-brake.svg",
+      "author": "GIH Open Research",
+      "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins/tree/main/packages/dsh-plugin-gih-compute-brake#readme",
+      "repository": {
+        "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+        "directory": "packages/dsh-plugin-gih-compute-brake"
+      },
+      "metadata": {
+        "category": "compute",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "loop-detection",
+          "budget",
+          "reasoning-tokens",
+          "model-drift"
+        ],
+        "labels": [
+          "zero-overhead",
+          "replay-safe",
+          "independent"
+        ],
+        "sortKeys": {
+          "recommended": 2
+        }
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798558800,
+          "engines": {
+            "dsh": ">=0.3.0-rc.4 <0.5.0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+            "commit": "42dd82f22c03307dc276542ae4e5cf1358fd001a",
+            "path": "packages/dsh-plugin-gih-compute-brake"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-plugin-gih-perception",
+      "title": {
+        "en": "GIH Workspace Perception",
+        "zh-cn": "GIH 工作区结构感知"
+      },
+      "description": {
+        "en": "Model-controlled workspace file/glob change watches (gih_watch / gih_unwatch) emitting strictly content-free structural deltas with zero idle tokens, plus optional untrusted-tool provenance boundary tagging.",
+        "zh-cn": "提供模型可控的工作区文件/Glob 变更监听（gih_watch / gih_unwatch），空闲零开销且仅发无正文结构增量，可选外部不可信工具来源标注。"
+      },
+      "icon": "./icons/perception.svg",
+      "author": "GIH Open Research",
+      "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins/tree/main/packages/dsh-plugin-gih-perception#readme",
+      "repository": {
+        "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+        "directory": "packages/dsh-plugin-gih-perception"
+      },
+      "metadata": {
+        "category": "perception",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "file-watch",
+          "provenance",
+          "prompt-injection",
+          "workspace"
+        ],
+        "labels": [
+          "zero-overhead",
+          "replay-safe",
+          "independent"
+        ],
+        "sortKeys": {
+          "recommended": 3
+        }
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798558800,
+          "engines": {
+            "dsh": ">=0.3.0-rc.4 <0.5.0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+            "commit": "42dd82f22c03307dc276542ae4e5cf1358fd001a",
+            "path": "packages/dsh-plugin-gih-perception"
+          }
+        }
+      ]
+    },
+    {
+      "name": "dsh-plugin-gih-telemetry",
+      "title": {
+        "en": "GIH Passive A/B Telemetry",
+        "zh-cn": "GIH 零开销 A/B 遥测"
+      },
+      "description": {
+        "en": "100% passive, zero-token A/B ablation recorder tracking verified skill reads, deduplicated plugin interventions, served models, disjoint token/reasoning usage, and healthy zero-overhead ratios.",
+        "zh-cn": "100% 被动、零模型 Token 开销的 A/B 消融遥测，记录真实技能读取、去重插件干预、服务模型、分离 Token/推理计数与健康零开销比。"
+      },
+      "icon": "./icons/telemetry.svg",
+      "author": "GIH Open Research",
+      "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins/tree/main/packages/dsh-plugin-gih-telemetry#readme",
+      "repository": {
+        "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+        "directory": "packages/dsh-plugin-gih-telemetry"
+      },
+      "metadata": {
+        "category": "research",
+        "keywords": [
+          "dsh-plugin",
+          "deepseek-harness",
+          "telemetry",
+          "ablation",
+          "benchmark",
+          "evaluation"
+        ],
+        "labels": [
+          "zero-overhead",
+          "replay-safe",
+          "independent"
+        ],
+        "sortKeys": {
+          "recommended": 4
+        }
+      },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1798558800,
+          "engines": {
+            "dsh": ">=0.3.0-rc.4 <0.5.0"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+            "commit": "42dd82f22c03307dc276542ae4e5cf1358fd001a",
+            "path": "packages/dsh-plugin-gih-telemetry"
+          }
+        }
+      ]
+    }
+  ]
+}

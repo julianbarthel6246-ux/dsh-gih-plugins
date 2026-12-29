@@ -51,7 +51,14 @@ const EDIT_TOOLS = new Set(['write', 'edit', 'str_replace_editor', 'apply_patch'
 const VERIFY_TOOLS = new Set(['read', 'glob', 'grep', 'bash', 'pwsh']);
 const APPLY_PATCH_FILE_RE = /^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s*(.+)$/m;
 
-/** Safe canonical JSON fingerprint with cycle & BigInt protection. */
+/** Normalize an oscillation window length to an even integer >= 4. */
+export function normalizeOscillationWindow(raw: number): number {
+  const floored = Math.floor(raw);
+  if (!Number.isFinite(floored) || floored < 4) return 4;
+  return floored % 2 === 0 ? floored : floored + 1;
+}
+
+/** Safe canonical JSON fingerprint with cycle & BigInt protection (preserves shared non-circular DAG refs). */
 function stableArgSignature(toolName: string, args: unknown): string {
   const edited = extractEditedFilePath(toolName, args);
   if (edited !== undefined) return `file:${edited}`;
@@ -62,13 +69,17 @@ function stableArgSignature(toolName: string, args: unknown): string {
     if (value === null || typeof value !== 'object') return value;
     if (seen.has(value)) return '[Circular]';
     seen.add(value);
-    if (Array.isArray(value)) return value.map(normalize);
-    const rec = value as Record<string, unknown>;
-    const out: Record<string, unknown> = {};
-    for (const k of Object.keys(rec).sort()) {
-      out[k] = normalize(rec[k]);
+    try {
+      if (Array.isArray(value)) return value.map(normalize);
+      const rec = value as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const k of Object.keys(rec).sort()) {
+        out[k] = normalize(rec[k]);
+      }
+      return out;
+    } finally {
+      seen.delete(value);
     }
-    return out;
   }
 
   const serialized = JSON.stringify(normalize(args ?? null)) ?? 'null';
@@ -127,13 +138,10 @@ export class ComputeBrakeTracker {
   private observedModels = new Set<string>();
 
   constructor(cfg: ComputeBrakeConfig) {
-    const normalizedOsc =
-      cfg.oscillationWindow < 4
-        ? 4
-        : cfg.oscillationWindow % 2 === 0
-          ? cfg.oscillationWindow
-          : cfg.oscillationWindow + 1;
-    this.cfg = { ...cfg, oscillationWindow: normalizedOsc };
+    this.cfg = {
+      ...cfg,
+      oscillationWindow: normalizeOscillationWindow(cfg.oscillationWindow),
+    };
   }
 
   /** Whether a hard brake is currently latched for this agent. */

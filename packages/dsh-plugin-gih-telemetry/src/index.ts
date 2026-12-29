@@ -136,10 +136,22 @@ function appendJsonlSafe(
   }
 }
 
+/** Extract the latest valid `plugin:gih-telemetry/metrics` snapshot from a prefix of session events. */
+function latestPersistedMetrics(events: readonly SessionEvent[]): GihTelemetryMetrics | undefined {
+  let latest: GihTelemetryMetrics | undefined;
+  for (const ev of events) {
+    const rec = pluginRecordOf(ev);
+    if (!rec || rec.type !== 'plugin:gih-telemetry/metrics') continue;
+    const parsed = gihTelemetryStateSchema.safeParse(rec.data);
+    if (parsed.success) latest = parsed.data;
+  }
+  return latest;
+}
+
 /**
  * Mount the 100% passive, zero-model-token A/B ablation telemetry recorder.
  */
-export async function apply(ctx: Context, rawConfig: Config = {}): Promise<void> {
+export function apply(ctx: Context, rawConfig: Config = {}): void {
   if (rawConfig.enabled === false) return;
 
   const persistPluginRecords = rawConfig.persistPluginRecords ?? true;
@@ -156,13 +168,7 @@ export async function apply(ctx: Context, rawConfig: Config = {}): Promise<void>
       pending = (async () => {
         try {
           const priorEvents = await session.readEvents(undefined, session.firstLiveSeq);
-          let lastMetrics: GihTelemetryMetrics | undefined;
-          for (const ev of priorEvents) {
-            const rec = pluginRecordOf(ev);
-            if (!rec || rec.type !== 'plugin:gih-telemetry/metrics') continue;
-            const parsed = gihTelemetryStateSchema.safeParse(rec.data);
-            if (parsed.success) lastMetrics = parsed.data;
-          }
+          const lastMetrics = latestPersistedMetrics(priorEvents);
           if (lastMetrics) {
             acc.seedPriorSnapshot(lastMetrics);
           }

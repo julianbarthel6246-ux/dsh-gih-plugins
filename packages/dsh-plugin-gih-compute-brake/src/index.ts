@@ -16,6 +16,7 @@ import { appendPluginRecord } from '@deepseek-ai/dsh-session-store';
 import {
   ComputeBrakeTracker,
   extractEditedFilePath,
+  normalizeOscillationWindow,
   type BrakeSignal,
   type ComputeBrakeConfig,
   type ObservedUsage,
@@ -24,6 +25,7 @@ import {
 export {
   ComputeBrakeTracker,
   extractEditedFilePath,
+  normalizeOscillationWindow,
   type BrakeSignal,
   type ComputeBrakeConfig,
   type ObservedUsage,
@@ -152,12 +154,9 @@ function tryPersist(
 export function apply(ctx: Context, rawConfig: Config = {}): void {
   if (rawConfig.enabled === false) return;
 
-  const rawOsc = rawConfig.oscillationWindow ?? 6;
-  const normalizedOsc = rawOsc < 4 ? 4 : rawOsc % 2 === 0 ? rawOsc : rawOsc + 1;
-
   const detectorConfig: ComputeBrakeConfig = {
     maxConsecutiveFailures: rawConfig.maxConsecutiveFailures ?? 4,
-    oscillationWindow: normalizedOsc,
+    oscillationWindow: normalizeOscillationWindow(rawConfig.oscillationWindow ?? 6),
     maxSameFileEditsWithoutReadOrTest: rawConfig.maxSameFileEditsWithoutReadOrTest ?? 4,
     hardStagnationLimit: rawConfig.hardStagnationLimit ?? 3,
     softBudgetRatio: rawConfig.softBudgetRatio ?? 0.8,

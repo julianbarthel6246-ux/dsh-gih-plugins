@@ -16,7 +16,6 @@ export interface SideEffectRecord {
   /** Monotonic causal sequence at which this lock was recorded (prevents same-batch parallel reads from clearing it). */
   readonly createdSeq: number;
   readonly reason?: string;
-  readonly reconciledBy?: string;
 }
 
 /** Configuration governing classification and lock expiration. */

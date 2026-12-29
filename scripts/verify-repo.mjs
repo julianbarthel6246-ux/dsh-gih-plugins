@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 /**
- * Repository integrity & safety gate for dsh-gih-plugins:
- * 1. Validates all 4 plugin package.json manifests (MIT, ESM, exports, engines.dsh, dsh.bundle.patch, files)
- * 2. Enforces ZERO `!!js` YAML tags across all cordis.patch.yml and patches/*.yml
- * 3. Enforces ZERO cross-plugin runtime dependencies or source imports between packages/dsh-plugin-gih-*
- * 4. Scans all tracked text files for generic privacy/local-path/secret leaks (no hardcoded personal identifiers!)
- * 5. Verifies CITATIONS.md only cites verified public identifiers (arXiv/DOI) and includes counter-evidence
+ * Repository integrity, safety, and DeepSeek Harness Plugin Market gate:
+ * 1. Validates all 4 plugin package.json manifests (version alignment, MIT, ESM, exports,
+ *    icon, repository.directory, keywords, engines.dsh, dsh.bundle.patch, files)
+ * 2. Validates `market/index.json` through official `@deepseek-ai/dsh-plugin-market-index`
+ *    (Format-1 schema, relative icon files, version sync, and pinned install targets)
+ * 3. Enforces ZERO `!!js` YAML tags across all YAML files and ZERO `- insert:` in `patches/*.yml`
+ * 4. Enforces ZERO cross-plugin runtime dependencies or source imports between packages/dsh-plugin-gih-*
+ * 5. Scans tracked text files for generic privacy/local-path/secret leaks
+ * 6. Verifies CITATIONS.md cites verified public identifiers (arXiv/DOI) with counter-evidence
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { marketInstallTarget, parseMarketIndex } from '@deepseek-ai/dsh-plugin-market-index';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MARKET_INDEX_URL =
+  'https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json';
 const EXPECTED_PLUGINS = [
   'dsh-plugin-gih-side-effect-guard',
   'dsh-plugin-gih-compute-brake',
@@ -32,11 +38,16 @@ const GENERIC_PRIVACY_PATTERNS = [
   { name: 'private_key_block', re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
 ];
 
+const ALLOWED_DSH_KEYS = new Set(['manifestVersion', 'bundle', 'profile', 'client']);
 const errors = [];
 
 function check(cond, msg) {
   if (!cond) errors.push(msg);
 }
+
+const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const expectedVersion = rootPkg.version;
+const packageVersions = new Map();
 
 // 1. Validate all 4 plugin manifests & strict independence
 for (const pkgName of EXPECTED_PLUGINS) {
@@ -46,18 +57,43 @@ for (const pkgName of EXPECTED_PLUGINS) {
   if (!fs.existsSync(pkgJsonPath)) continue;
 
   const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8'));
+  packageVersions.set(pkgName, pkg.version);
+
   check(pkg.name === pkgName, `${pkgName}: package.json name mismatch (${pkg.name})`);
+  check(pkg.version === expectedVersion, `${pkgName}: version ${pkg.version} != root ${expectedVersion}`);
   check(pkg.type === 'module', `${pkgName}: must set "type": "module"`);
   check(pkg.license === 'MIT', `${pkgName}: must set "license": "MIT"`);
+  check(typeof pkg.author === 'string' && pkg.author.trim().length > 0, `${pkgName}: missing author`);
+  check(typeof pkg.homepage === 'string' && pkg.homepage.startsWith('https://'), `${pkgName}: missing https homepage`);
+  check(pkg.repository?.directory === `packages/${pkgName}`, `${pkgName}: repository.directory must be packages/${pkgName}`);
+  check(Array.isArray(pkg.keywords) && pkg.keywords.includes('dsh-plugin'), `${pkgName}: keywords must include "dsh-plugin"`);
   check(typeof pkg.engines?.dsh === 'string' && pkg.engines.dsh.includes('0.3.0-rc.4'), `${pkgName}: engines.dsh missing or incompatible`);
   check(pkg.exports?.['.']?.import === './lib/index.js', `${pkgName}: exports['.'].import must be ./lib/index.js`);
   check(pkg.exports?.['.']?.types === './lib/index.d.ts', `${pkgName}: exports['.'].types must be ./lib/index.d.ts`);
   check(pkg.dsh?.manifestVersion === 1, `${pkgName}: dsh.manifestVersion must be 1`);
   check(pkg.dsh?.bundle?.patch === './cordis.patch.yml', `${pkgName}: dsh.bundle.patch must be ./cordis.patch.yml`);
+  for (const key of Object.keys(pkg.dsh ?? {})) {
+    check(ALLOWED_DSH_KEYS.has(key), `${pkgName}: unrecognized package.json.dsh key "${key}"`);
+  }
+
+  // Package-local icon check (DshPackageManifest: relative file <= 256 KiB)
+  check(typeof pkg.icon === 'string' && pkg.icon === './icon.svg', `${pkgName}: package.json icon must be "./icon.svg"`);
+  const iconPath = path.join(pkgDir, 'icon.svg');
+  check(fs.existsSync(iconPath), `${pkgName}: missing icon.svg`);
+  if (fs.existsSync(iconPath)) {
+    check(fs.statSync(iconPath).size <= 256 * 1024, `${pkgName}: icon.svg exceeds 256 KiB`);
+  }
+
   check(fs.existsSync(path.join(pkgDir, 'cordis.patch.yml')), `${pkgName}: missing cordis.patch.yml`);
   check(fs.existsSync(path.join(pkgDir, 'LICENSE')), `${pkgName}: missing LICENSE`);
   check(fs.existsSync(path.join(pkgDir, 'README.md')), `${pkgName}: missing README.md`);
-  check(Array.isArray(pkg.files) && pkg.files.includes('lib') && pkg.files.includes('cordis.patch.yml'), `${pkgName}: files array must include lib and cordis.patch.yml`);
+  check(
+    Array.isArray(pkg.files) &&
+      pkg.files.includes('lib') &&
+      pkg.files.includes('cordis.patch.yml') &&
+      pkg.files.includes('icon.svg'),
+    `${pkgName}: files array must include lib, cordis.patch.yml, and icon.svg`,
+  );
 
   // Zero cross-plugin dependencies in package.json
   const allDeps = {
@@ -86,7 +122,44 @@ for (const pkgName of EXPECTED_PLUGINS) {
   }
 }
 
-// 2. Enforce ZERO !!js tags across all YAML files
+// 2. Validate DeepSeek Harness Format-1 Plugin Market Index (`market/index.json`)
+const marketIndexPath = path.join(ROOT, 'market', 'index.json');
+check(fs.existsSync(marketIndexPath), 'Missing market/index.json');
+let marketPluginsValidated = 0;
+if (fs.existsSync(marketIndexPath)) {
+  try {
+    const rawMarket = JSON.parse(fs.readFileSync(marketIndexPath, 'utf8'));
+    const parsed = parseMarketIndex(rawMarket, MARKET_INDEX_URL);
+    marketPluginsValidated = parsed.plugins.length;
+    check(parsed.plugins.length === EXPECTED_PLUGINS.length, `market/index.json must list ${EXPECTED_PLUGINS.length} plugins`);
+    const listedNames = new Set(parsed.plugins.map((p) => p.name));
+    for (const pkgName of EXPECTED_PLUGINS) {
+      check(listedNames.has(pkgName), `market/index.json missing plugin ${pkgName}`);
+    }
+    for (let i = 0; i < parsed.plugins.length; i++) {
+      const entry = parsed.plugins[i];
+      const rawEntry = rawMarket.plugins[i];
+      const latest = entry.versions[0];
+      check(
+        latest.version === packageVersions.get(entry.name),
+        `market/index.json version for ${entry.name} (${latest.version}) != package.json (${packageVersions.get(entry.name)})`,
+      );
+      const target = marketInstallTarget(entry.name, latest);
+      check(typeof target.spec === 'string' && target.spec.includes(`path:/packages/${entry.name}`), `marketInstallTarget invalid for ${entry.name}`);
+      if (typeof rawEntry?.icon === 'string' && rawEntry.icon.startsWith('./')) {
+        const iconFile = path.resolve(path.dirname(marketIndexPath), rawEntry.icon);
+        check(fs.existsSync(iconFile), `market/index.json icon file missing: ${rawEntry.icon}`);
+        if (fs.existsSync(iconFile)) {
+          check(fs.statSync(iconFile).size <= 32 * 1024, `market/index.json icon exceeds 32 KiB: ${rawEntry.icon}`);
+        }
+      }
+    }
+  } catch (err) {
+    errors.push(`market/index.json failed Format-1 validation: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+// 3. Enforce ZERO !!js tags across all YAML files & ZERO `- insert:` in overlay patches
 function walkFiles(dir, acc = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     if (ent.name === 'node_modules' || ent.name === '.git' || ent.name === 'lib') continue;
@@ -111,8 +184,8 @@ for (const yf of yamlFiles) {
   }
 }
 
-// 3. Generic privacy / secret / local-path scan (skipping this validator's own regex lines)
-const TEXT_EXTS = new Set(['.ts', '.js', '.mjs', '.json', '.yml', '.yaml', '.md', '.txt']);
+// 4. Generic privacy / secret / local-path scan (skipping this validator's own regex lines)
+const TEXT_EXTS = new Set(['.ts', '.js', '.mjs', '.json', '.yml', '.yaml', '.md', '.txt', '.svg']);
 const selfPath = path.resolve(fileURLToPath(import.meta.url));
 for (const file of allFiles) {
   if (path.resolve(file) === selfPath) continue;
@@ -128,7 +201,7 @@ for (const file of allFiles) {
   }
 }
 
-// 4. Verify CITATIONS.md exists, has arXiv IDs, and documents Counter-Evidence / Boundary Conditions
+// 5. Verify CITATIONS.md exists, has arXiv IDs, and documents Counter-Evidence / Boundary Conditions
 const citPath = path.join(ROOT, 'CITATIONS.md');
 check(fs.existsSync(citPath), 'Missing CITATIONS.md');
 if (fs.existsSync(citPath)) {
@@ -148,7 +221,10 @@ console.log(
   JSON.stringify(
     {
       status: 'ok',
+      version: expectedVersion,
       pluginsVerified: EXPECTED_PLUGINS.length,
+      marketIndexValid: true,
+      marketPluginsValidated,
       yamlFilesChecked: yamlFiles.length,
       zeroJsTags: true,
       zeroCrossPluginImports: true,

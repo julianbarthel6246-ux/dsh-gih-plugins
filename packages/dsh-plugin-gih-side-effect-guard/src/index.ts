@@ -141,6 +141,20 @@ function buildAmbiguousNotice(
 }
 
 /**
+ * Subscribe opportunistically to `agent/disposed` without requiring `@deepseek-ai/dsh-agent`
+ * as a hard peer dependency (keeps `gih-side-effect-guard` runnable in tool-only profiles).
+ */
+function onOptionalAgentDisposed(
+  ctx: Context,
+  listener: (payload: { agent?: object }) => void,
+): () => void {
+  const bus = ctx as unknown as {
+    on(event: string, cb: (payload: { agent?: object }) => void): () => void;
+  };
+  return bus.on('agent/disposed', listener);
+}
+
+/**
  * Mount the tri-state side-effect & idempotency guard on `ctx.tools`.
  * Strictly zero tokens injected on healthy calls; monotonic `ctx.tools.guard()` never weakens host approval.
  */
@@ -244,7 +258,7 @@ export function apply(ctx: Context, rawConfig: Config = {}): void {
     });
 
     // 4. Eager per-agent tracker cleanup on agent disposal (when agents service is mounted)
-    yield ctx.on('agent/disposed' as never, ((payload: { agent?: object }) => {
+    yield onOptionalAgentDisposed(ctx, (payload) => {
       try {
         if (payload?.agent) {
           trackersByAgent.get(payload.agent)?.clear();
@@ -253,7 +267,7 @@ export function apply(ctx: Context, rawConfig: Config = {}): void {
       } catch {
         // Ignore cleanup errors.
       }
-    }) as never);
+    });
 
     yield () => {
       standaloneTracker.clear();
