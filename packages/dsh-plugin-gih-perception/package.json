@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gih-perception",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Independent DeepSeek Harness plugin: model-controlled workspace file/glob change watches (zero idle tokens, content-free structural deltas) and optional untrusted-source provenance boundary tagging",
   "icon": "./icon.svg",
   "type": "module",

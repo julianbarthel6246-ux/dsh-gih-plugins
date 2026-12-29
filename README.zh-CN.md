@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/actions/workflows/ci.yml"><img src="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases"><img src="https://img.shields.io/badge/release-v0.2.0-38bdf8" alt="Release v0.2.0" /></a>
+  <a href="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases"><img src="https://img.shields.io/badge/release-v0.2.1-38bdf8" alt="Release v0.2.1" /></a>
   <img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.4%20%3C0.5.0-818cf8" alt="DSH Compatibility" />
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-34d399" alt="MIT License" /></a>
 </p>

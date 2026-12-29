@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gih-telemetry",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Independent DeepSeek Harness plugin: 100% passive, zero-token A/B ablation and intervention telemetry with uninstall-safe appendPluginRecord persistence and CQRS projection",
   "icon": "./icon.svg",
   "type": "module",

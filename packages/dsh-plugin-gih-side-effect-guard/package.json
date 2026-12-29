@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gih-side-effect-guard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Independent DeepSeek Harness plugin: tri-state side-effect tracking (CONFIRMED_APPLIED / CONFIRMED_NOT_APPLIED / UNKNOWN_OR_PARTIAL) with monotonic fail-closed duplicate-retry blocking and structured recovery guidance",
   "icon": "./icon.svg",
   "type": "module",

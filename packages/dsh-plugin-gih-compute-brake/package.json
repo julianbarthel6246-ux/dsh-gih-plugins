@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-gih-compute-brake",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Independent DeepSeek Harness plugin: non-identical stagnation detection (failure streaks, stagnant A-B oscillation, same-file edit churn), external BATS budget governor, and served_model drift guard",
   "icon": "./icon.svg",
   "type": "module",

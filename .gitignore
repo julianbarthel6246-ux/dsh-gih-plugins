@@ -1,7 +1,7 @@
 node_modules/
-packages/*/lib/
 *.log
 *.tsbuildinfo
+*.tgz
 .DS_Store
 Thumbs.db
 __pycache__/

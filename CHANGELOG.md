@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+Zero-build Git installation support for DeepSeek Harness community plugin markets:
+
+- Committed deterministic, LF-normalized compiled ESM build output (`lib/*.js` + `lib/*.d.ts`, with `sourceMap: false` and `declarationMap: false`) directly inside each of the 4 plugin packages so `dsh plugin add` from pinned Git commits installs cleanly without executing build scripts.
+- Added `.gitattributes` LF normalization and a CI drift gate (`git diff --ignore-space-at-eol --exit-code -- packages/*/lib`), and extended `scripts/verify-repo.mjs` to validate compiled `lib/` presence, absence of `.map` files, and zero local paths/secrets in compiled output.
+
 ## 0.2.0 (2026-12-29)
 
 Hardening, code-elegance refinement, bilingual documentation polish, and native DeepSeek Harness Plugin Market support:

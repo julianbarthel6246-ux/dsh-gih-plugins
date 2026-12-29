@@ -95,6 +95,20 @@ for (const pkgName of EXPECTED_PLUGINS) {
     `${pkgName}: files array must include lib, cordis.patch.yml, and icon.svg`,
   );
 
+  // Compiled build output check for zero-build Git-pinned installation
+  const libDir = path.join(pkgDir, 'lib');
+  const libJs = path.join(libDir, 'index.js');
+  const libDts = path.join(libDir, 'index.d.ts');
+  check(fs.existsSync(libJs) && fs.statSync(libJs).size > 0, `${pkgName}: missing or empty compiled lib/index.js`);
+  check(fs.existsSync(libDts) && fs.statSync(libDts).size > 0, `${pkgName}: missing or empty compiled lib/index.d.ts`);
+  if (fs.existsSync(libDir)) {
+    for (const file of fs.readdirSync(libDir)) {
+      if (file.endsWith('.map')) {
+        errors.push(`${pkgName}/lib/${file}: source/declaration maps must not be committed in lib/`);
+      }
+    }
+  }
+
   // Zero cross-plugin dependencies in package.json
   const allDeps = {
     ...(pkg.dependencies ?? {}),
@@ -160,9 +174,10 @@ if (fs.existsSync(marketIndexPath)) {
 }
 
 // 3. Enforce ZERO !!js tags across all YAML files & ZERO `- insert:` in overlay patches
+//    (includes packages/*/lib so privacy/secret scan covers compiled output too)
 function walkFiles(dir, acc = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (ent.name === 'node_modules' || ent.name === '.git' || ent.name === 'lib') continue;
+    if (ent.name === 'node_modules' || ent.name === '.git') continue;
     const full = path.join(dir, ent.name);
     if (ent.isDirectory()) walkFiles(full, acc);
     else acc.push(full);
@@ -223,6 +238,7 @@ console.log(
       status: 'ok',
       version: expectedVersion,
       pluginsVerified: EXPECTED_PLUGINS.length,
+      compiledLibVerified: true,
       marketIndexValid: true,
       marketPluginsValidated,
       yamlFilesChecked: yamlFiles.length,

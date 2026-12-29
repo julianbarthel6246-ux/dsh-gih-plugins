@@ -26,6 +26,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build all plugins
         run: pnpm run build
+      - name: Verify committed lib/ build artifacts match src/
+        run: git diff --ignore-space-at-eol --exit-code -- packages/*/lib
       - name: Typecheck all plugins
         run: pnpm run typecheck
       - name: Run unit, real-Cordis integration, and fault-injection tests
