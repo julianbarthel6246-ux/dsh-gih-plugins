@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.0.0-rc.2
+  version: 3.0.0
 ---
 
 # 任务受阻或代价过高时，回顾当前组织方案

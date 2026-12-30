@@ -451,6 +451,7 @@ export class OrganizationInterface {
       },
       {
         name: 'org_knowledge_query',
+        applicability: '查阅组织知识、组织方式和协作方法，例如多人协作、同行评审、独立评审、双盲评审、分工协作与保留少数意见。',
         description: '默认搜索文章并附分层建议。layer 可查组织形态、机制、操作映射和反模式。按 id 读详情，映射不表示已接通。',
         parameters: {
           query: { type: 'string' },
@@ -573,9 +574,10 @@ export class OrganizationInterface {
         kind: 'gih-meta',
         source: '@gih-dsh/bundle',
         purpose: tool.description,
+        applicability: tool.applicability ?? '',
         trust_tier: 'T0-core',
         binding: 'meta',
-        version: '3.0.0-rc.2',
+        version: '3.0.0',
         examples: examples[tool.name] ?? [],
         interface: { inputs: inputContract(tool.parameters), outputs: { type: 'object' } },
         side_effects: ['cap_create', 'org_manage', 'exp_record', 'ctx_manage'].includes(tool.name) ? 'state' : 'none',

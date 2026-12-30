@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.0.0-rc.2
+  version: 3.0.0
 ---
 
 # 在当前代理中对比不同方案的工作记忆

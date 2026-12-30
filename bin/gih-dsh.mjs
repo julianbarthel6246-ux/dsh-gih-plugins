@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GIH-DSH Standalone CLI (Zero-Dependency ESM, v3.0.0-rc.2).
+ * GIH-DSH Standalone CLI (Zero-Dependency ESM, v3.0.0).
  * Subcommands: discover, inspect, knowledge, mcp, sdk, doctor, status, help
  */
 
@@ -8,10 +8,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CapabilityRegistry } from '../src/capability-registry.js';
-import { CapabilityAwareness } from '../src/capability-awareness.js';
-import { CapabilityLearning } from '../src/capability-learning.js';
+import { createGihRuntime } from '../src/index.js';
 import { OrgKnowledgeSpace } from '../src/org-knowledge.js';
-import { ExperienceStore } from '../src/experience-store.js';
 import { optionalTools } from '../src/local-tools.js';
 import { checkHostCompatibility, generatePluginScaffold } from '../src/sdk.js';
 import { McpBridge } from '../integrations/mcp/mcp-bridge.js';
@@ -117,7 +115,6 @@ function loadEnvironment() {
 
   const registry = new CapabilityRegistry();
   const catalogCount = existsSync(catalogPath) ? registry.loadCatalogFile(catalogPath) : 0;
-  const awareness = new CapabilityAwareness(registry);
 
   const knowledge = new OrgKnowledgeSpace();
   const knowledgeCount = existsSync(knowledgeDir) ? knowledge.loadDirectory(knowledgeDir) : 0;
@@ -129,8 +126,6 @@ function loadEnvironment() {
     ? knowledge.getLayerStats()
     : { forms: 0, mechanisms: 0, dshOps: 0, antipatterns: 0 };
 
-  const experience = new ExperienceStore();
-  const learning = new CapabilityLearning({ registry, awareness, experience });
   const mcpBridge = new McpBridge();
   const localToolsCount = optionalTools.length;
 
@@ -146,9 +141,7 @@ function loadEnvironment() {
 
   return {
     registry,
-    awareness,
     knowledge,
-    learning,
     mcpBridge,
     mcpPresetsPath,
     counts: {
@@ -176,14 +169,14 @@ function loadEnvironment() {
 }
 
 function printHelp() {
-  console.log(`GIH-DSH CLI (v3.0.0-rc.2) — Open Capability Environment & Self-Organization Toolkit
+  console.log(`GIH-DSH CLI (v3.0.0) — Open Capability Environment & Self-Organization Toolkit
 
 Usage:
   gih-dsh <command> [options]
 
 Commands:
   discover <query> [--domain=...] [--kind=...] [--limit=N] [--json]
-      Search capabilities using BM25 ranking.
+      Search built-ins and references offline. No live DSH session is inspected.
 
   inspect <capabilityId> [--depth=summary|full|learning] [--json]
       Inspect a capability contract, semantics, and optional learning packet.
@@ -400,7 +393,7 @@ function runDoctor(env, flags) {
 
   const report = {
     healthy,
-    version: '3.0.0-rc.2',
+    version: '3.0.0',
     scope: 'static_assets_only',
     dshMountTested: false,
     nodeVersion: process.versions.node,
@@ -431,7 +424,7 @@ function runDoctor(env, flags) {
   if (flags.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log('GIH-DSH 3.0.0-rc.2 static assets only. DSH loading and tool access not tested.');
+    console.log('GIH-DSH 3.0.0 static assets only. DSH loading and tool access not tested.');
     console.log(`  Node.js:      v${report.nodeVersion} (${nodeOk ? 'OK' : 'REQUIRE ^24.22.3 or >=26.13.1'})`);
     console.log(`  Capabilities: ${report.catalogCount} across ${report.domainCount} domains (${domainsOk ? 'OK' : 'EXPECTED 16'})`);
     console.log(`  Local Tools:  ${report.localToolsCount} pure-compute tools (${localToolsOk ? 'OK' : 'EXPECTED >=12'})`);
@@ -454,7 +447,7 @@ function runDoctor(env, flags) {
 function runStatus(env, flags) {
   const domains = env.registry.getDomainsSummary();
   const status = {
-    version: '3.0.0-rc.2',
+    version: '3.0.0',
     rootDir: ROOT_DIR,
     nodeVersion: process.versions.node,
     counts: env.counts,
@@ -467,7 +460,7 @@ function runStatus(env, flags) {
     return;
   }
 
-  console.log('GIH-DSH 3.0.0-rc.2 Environment Status');
+  console.log('GIH-DSH 3.0.0 Environment Status');
   console.log(`  Root:         ${status.rootDir}`);
   console.log(`  Node.js:      v${status.nodeVersion}`);
   console.log(`  Capabilities: ${env.counts.catalogCount} (${env.counts.domainCount} domains)`);
@@ -508,8 +501,13 @@ function main() {
       throw new Error(`Unknown command '${cmd}'. Run 'gih-dsh help' for usage.`);
     }
 
-    const env = loadEnvironment();
-    handler(env, rest, flags);
+    if (cmd === 'discover' || cmd === 'inspect') {
+      // Use the same built-ins and catalog as the SDK. No user profile or live Agent.
+      const runtime = createGihRuntime(null, { lazyBootstrap: true });
+      try { handler(runtime, rest, flags); } finally { runtime.dispose(); }
+    } else {
+      handler(loadEnvironment(), rest, flags);
+    }
   } catch (err) {
     console.error(`Error: ${err.message}`);
     process.exit(1);

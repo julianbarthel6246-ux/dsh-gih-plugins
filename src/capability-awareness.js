@@ -40,7 +40,7 @@ export class CapabilityAwareness {
   constructor(registry, { enableProactiveHints = false } = {}) {
     this.registry = registry;
     this.enableProactiveHints = enableProactiveHints;
-    this.index = new BM25Index();
+    this.index = new BM25Index({ singleCharWeight: 0.18 });
     this.dirty = true;
     this._unsubscribe = this.registry.onChange((reason) => {
       if (reason !== 'state') this.dirty = true;
@@ -127,6 +127,8 @@ export class CapabilityAwareness {
     const page = this.index.searchPage(query, {
       limit,
       offset,
+      // Prefer a similarly relevant binding over a catalog note, before pagination.
+      boost: (cap) => cap.binding === 'reference' ? 0.75 : 1,
       filter: (cap) => {
         if (domain && cap.domain !== domain) return false;
         if (kind && cap.kind !== kind) return false;

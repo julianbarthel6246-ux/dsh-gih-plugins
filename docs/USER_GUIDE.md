@@ -1,4 +1,4 @@
-# 在独立 DSH 配置下试用 3.0.0-rc.2
+# 在独立 DSH 配置下试用 3.0.0
 
 从仓库根目录开始。下方手动接入示例需要先运行 `npm pack --ignore-scripts --pack-destination ..`，生成安装包。使用 GitHub 安装可直接参阅 [首页](../README.md)。仅做自动验证可直接执行 README 的命令。这里给出手动接入打包文件的步骤，使用独立 profile，避免影响日常会话。Windows 指令供参考，本轮只在 Linux 执行。
 
@@ -9,7 +9,7 @@ npm install --prefix ../gih-test-cli --ignore-scripts --no-audit --no-fund @deep
 export DSH_HOME="$(mktemp -d)"
 cli=../gih-test-cli/node_modules/@deepseek-ai/dsh/lib/bin.js
 node "$cli" --profile headless --dump-config
-npm install --prefix "$DSH_HOME/profiles/headless" --ignore-scripts --no-audit --no-fund ../gih-dsh-bundle-3.0.0-rc.2.tgz
+npm install --prefix "$DSH_HOME/profiles/headless" --ignore-scripts --no-audit --no-fund ../gih-dsh-bundle-3.0.0.tgz
 ```
 
 也可以用 PowerShell 完成同一准备工作。
@@ -20,7 +20,7 @@ $env:DSH_HOME = Join-Path $env:TEMP ("gih-trial-" + [guid]::NewGuid().ToString("
 $cli = (Resolve-Path ../gih-test-cli/node_modules/@deepseek-ai/dsh/lib/bin.js).Path
 node $cli --profile headless --dump-config
 $profileDir = Join-Path $env:DSH_HOME "profiles/headless"
-$bundle = (Resolve-Path ../gih-dsh-bundle-3.0.0-rc.2.tgz).Path
+$bundle = (Resolve-Path ../gih-dsh-bundle-3.0.0.tgz).Path
 npm install --prefix $profileDir --ignore-scripts --no-audit --no-fund $bundle
 ```
 

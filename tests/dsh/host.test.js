@@ -447,3 +447,75 @@ test('Single entry can fetch and replay the example from its own learning packet
   assert.equal(preview.executed,false);
   assert.equal((await manage('run_graph',example.params)).value,90);
 });
+
+test('Each built-in local provider can be discovered, inspected, preflighted and called through DSH', async t => {
+  const { optionalTools } = await import('../../src/local-tools.js');
+  const { a, value } = await setup(t);
+  const listed = await value(a, 'cap_discover', { installedOnly: true, kind: 'local-tool', limit: 32 });
+  const names = listed.capabilities.map(c => c.id);
+  assert.deepEqual(names.sort(), optionalTools.map(t => t.name).sort());
+  assert.ok(names.length >= 12);
+  const enabled = await value(a, 'org_manage', { action: 'activate_tools', params: { ids: names } });
+  assert.deepEqual([...enabled.activated].sort(), names);
+  for (const id of names) {
+    const { capability } = await value(a, 'cap_inspect', { id, depth: 'learning' });
+    assert.ok(capability.learning.examples.length, id);
+    for (const args of capability.learning.examples) {
+      const check = await value(a, 'cap_dry_run', { id, args });
+      assert.equal(check.executed, false);
+      assert.equal(check.ok, true, id + ' ' + JSON.stringify(check.errors));
+      await value(a, id, args);
+    }
+  }
+});
+
+test('JSON query supports dynamic filter keys, projection, sorting and positive limits', async t => {
+  const { a, value, call } = await setup(t);
+  const id = 'gih_json_query';
+  await value(a, 'org_manage', { action: 'activate_tools', params: { ids: [id] } });
+  const input = {
+    rows: [{ team: 'A', n: 2 }, { team: 'B', n: 3 }, { team: 'A', n: 1 }],
+    where: { team: 'A' }, select: ['n'], sortBy: 'n', order: 'desc', limit: 1,
+  };
+  assert.deepEqual(await value(a, id, { input }), { count: 1, rows: [{ n: 2 }] });
+  for (const bad of [{ limit: 0 }, { limit: -1 }, { limit: 1.5 }, { where: [] }, { typo: true }]) {
+    const args = { input: { ...input, ...bad } };
+    assert.equal((await value(a, 'cap_dry_run', { id, args })).ok, false);
+    assert.equal((await call(a, id, args)).isError, true);
+  }
+  assert.equal((await value(a, 'org_manage', { action: 'status' })).frozenTools.includes(id), true);
+});
+
+test('Schema inference accepts all JSON shapes in preview and execution but requires input.sample', async t => {
+  const { a, value, call } = await setup(t);
+  const id = 'gih_schema_infer';
+  await value(a, 'org_manage', { action: 'activate_tools', params: { ids: [id] } });
+  for (const sample of [{ id: 1, tags: ['a'] }, [1, 2], [], null, true, 'x', 1, 1.5]) {
+    const args = { input: { sample } };
+    assert.equal((await value(a, 'cap_dry_run', { id, args })).ok, true);
+    assert.ok((await value(a, id, args)).schema);
+  }
+  for (const args of [{}, { input: {} }, { input: { sample: 0, extra: 1 } }]) {
+    assert.equal((await value(a, 'cap_dry_run', { id, args })).ok, false);
+    assert.equal((await call(a, id, args)).isError, true);
+  }
+});
+
+test('Single-entry discovery surfaces Chinese tool descriptions without activating anything', async t => {
+  const { a, value, ctx } = await setup(t, {}, { bootstrapMode: 'single', registerSkills: false });
+  for (const [query, id] of [
+    ['同行评审', 'org_knowledge_query'], ['独立评审', 'org_knowledge_query'], ['平均数', 'gih_math_stats'],
+    ['核对总分', 'gih_math_stats'], ['把摄氏度转成华氏度', 'gih_unit_convert'],
+    ['表格', 'gih_csv_parse'], ['解析表格', 'gih_csv_parse'], ['统计词频', 'gih_word_stats'], ['筛选', 'gih_json_query'],
+    ['比较两份文档的差异', 'gih_text_diff'], ['gih_csv_parse', 'gih_csv_parse'],
+  ]) {
+    for (const installedOnly of [false, true]) {
+      const page = await value(a, 'cap_discover', { query, installedOnly, limit: 3 });
+      assert.equal(page.manager, 'closed');
+      assert.ok(page.capabilities.some(c => c.id === id), query + ' -> ' + page.capabilities.map(c => c.id));
+    }
+  }
+  const refs = await value(a, 'cap_discover', { query: 'duckdb' });
+  assert.ok(refs.capabilities.some(c => c.id === 'data.sql.duckdb' && c.binding === 'reference'));
+  assert.deepEqual(ctx.tools.getAll(a).map(tool => tool.name), ['cap_discover']);
+});

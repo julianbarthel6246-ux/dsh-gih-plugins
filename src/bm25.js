@@ -33,7 +33,8 @@ export function tokenize(text = '') {
 }
 
 export class BM25Index {
-  constructor({ k1 = 1.5, b = 0.75 } = {}) {
+  constructor({ k1 = 1.5, b = 0.75, singleCharWeight = 1 } = {}) {
+    this.singleCharWeight = singleCharWeight;
     this.k1 = k1;
     this.b = b;
     this.docs = new Map();
@@ -80,7 +81,7 @@ export class BM25Index {
    * Computes the full filtered candidate set before pagination so totalMatched is
    * independent of limit/offset, with deterministic ID tie-breaking.
    */
-  searchPage(query = '', { limit = 10, offset = 0, filter } = {}) {
+  searchPage(query = '', { limit = 10, offset = 0, filter, boost } = {}) {
     const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
     const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 10;
     if (this.docs.size === 0) {
@@ -98,9 +99,13 @@ export class BM25Index {
       }
     } else {
       const N = this.docs.size;
+      // With a compound Chinese term, shared individual characters are weak
+      // evidence. Preserve single-character queries and all Latin identifiers.
+      const hasBigrams = qTerms.some(t => /^[\u4e00-\u9fff]{2}$/.test(t));
       const termIdfs = [...new Set(qTerms)].map((term) => {
         const df = this.docFreq.get(term) ?? 0;
-        return { term, idf: Math.log(1 + Math.max(0, (N - df + 0.5) / (df + 0.5))) };
+        const weight = hasBigrams && /^[\u4e00-\u9fff]$/.test(term) ? this.singleCharWeight : 1;
+        return { term, idf: weight * Math.log(1 + Math.max(0, (N - df + 0.5) / (df + 0.5))) };
       });
 
       matched = [];
@@ -113,6 +118,7 @@ export class BM25Index {
           const denom = freq + this.k1 * (1 - this.b + (this.b * doc.length) / this.avgDocLen);
           score += idf * ((freq * (this.k1 + 1)) / denom);
         }
+        if (score > 0 && boost) score *= boost(doc.payload);
         if (score > 0) {
           matched.push({ id: doc.id, score: Number(score.toFixed(4)), item: doc.payload });
         }

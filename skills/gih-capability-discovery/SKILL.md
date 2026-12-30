@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.0.0-rc.2
+  version: 3.0.0
 ---
 
 # 需要寻找工具或核实可用性时，区分资料和实际接口

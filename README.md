@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.0-rc.2 预发布版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0-rc.2) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.0 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
 
 GIH-DSH 是 DeepSeek Harness 的工具发现与组合插件。遇到陌生工具，模型可以查阅输入要求、返回值和调用示例。它可以直接回答，也可以按需启用工具，把几步本地计算连起来。你无需为每种任务预先写好流程。
 
@@ -31,12 +31,19 @@ id,notes,score
 
 **借鉴一种组织方法。** 评审方案时，模型可以查“同行评审”，看看独立评阅如何减少相互影响，或者怎样保留少数意见。如果任务是一起改稿，它也可以跳过这套做法。组织资料只提供参考，保存一张分工草图不会自动启动其他代理。
 
+可在源码目录中离线试搜。下列命令只查询插件内置工具和参考资料，不连接你的 DSH 会话。
+
+```sh
+node bin/gih-dsh.mjs discover 同行评审 --limit=3
+node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
+```
+
 ## 安装
 
 本版适配 **DSH `0.4.0-rc.2` 的 Native 工具模式**。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0-rc.2"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0"
 dsh --profile headless --dump-config
 ```
 

@@ -4,6 +4,7 @@
  * composite pre-checks via cap_dry_run, and stale-experience flagging.
  */
 
+import { invalidQueryLimit } from './local-tools.js';
 import { validateValueAgainstSchema } from './composition-checker.js';
 
 export class CapabilityLearning {
@@ -59,6 +60,10 @@ export class CapabilityLearning {
       const errors = validate
         ? validate(schema, args, '')
         : validateValueAgainstSchema(schema, args).map((e) => `${e.path}: ${e.code} (expected ${e.expectedType}, got ${e.actualType})`);
+      if (!errors.length && cap.binding === 'optional' && id === 'gih_json_query' && invalidQueryLimit(args?.input)) {
+        return { ...reject('constraint', 'input.limit must be a positive integer'),
+          check: 'input_constraint', errors: ['input.limit must be a positive integer'] };
+      }
       if (errors.length > 0) {
         return {
           ok: false,

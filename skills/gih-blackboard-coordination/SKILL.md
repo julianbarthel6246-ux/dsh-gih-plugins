@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.0.0-rc.2
+  version: 3.0.0
 ---
 
 # 在同一代理内记录分工、进展和版本冲突

@@ -1,5 +1,5 @@
 /**
- * Full-Scale Asset Integrity Validator (v3.0.0-rc.2).
+ * Full-Scale Asset Integrity Validator (v3.0.0).
  * Validates capabilities catalog, model catalog, org knowledge entries & graph
  * referential integrity, 3-layer org knowledge & antipatterns cross-references,
  * 12 pure-compute local tools contracts, research JSON databases, MCP stack

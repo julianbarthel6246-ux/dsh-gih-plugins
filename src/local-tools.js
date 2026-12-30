@@ -96,9 +96,17 @@ function inferValueSchema(val) {
   return { type: 'json' };
 }
 
+// The Native parameter DSL cannot express numeric bounds. Share this pure check
+// between preview and dispatch. Never call a provider to validate its arguments.
+export function invalidQueryLimit(input) {
+  return input?.limit !== undefined && (!Number.isInteger(input.limit) || input.limit < 1);
+}
+
 export const optionalTools = [
   {
     name: 'gih_tokenize',
+    applicability: '英文空格分词、单词切分、转小写。',
+    limitations: '按空白切分，不识别中文词界。',
     version: '1.0.0',
     domain: '基础操作',
     description: '文本分词。按空白切分 input.text，转小写，返回 {words: string[]}。不做中文分词。',
@@ -131,9 +139,11 @@ export const optionalTools = [
   },
   {
     name: 'gih_word_stats',
+    applicability: '统计词数和去重词数，了解词汇量。',
+    limitations: '只返回总词数和不同词数，不返回每个词的频次。',
     version: '1.0.0',
     domain: '基础操作',
-    description: '词频统计。读取 input.words 字符串数组，返回总数 total 与不同词数 unique。区分大小写。',
+    description: '词频概览。读取 input.words 字符串数组，只返回总数 total 与不同词数 unique。区分大小写。',
     parameters: {
       input: {
         type: 'object',
@@ -167,6 +177,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_math_stats',
+    applicability: '对数值数组求和、汇总、核对总分，计算平均数、平均值、中位数和标准差。',
+    limitations: '不读取文件。先把表格列整理为数值数组。',
     version: '1.0.0',
     domain: '数学计算',
     description: '纯计算描述统计。输入数值数组 input.values，返回 count, sum, mean, median, min, max, stdDev, p95。',
@@ -225,6 +237,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_unit_convert',
+    applicability: '摄氏度、华氏度、开尔文等温度转换，以及长度、时间、质量和存储容量换算。',
+    limitations: '仅支持同类单位之间的换算。',
     version: '1.0.0',
     domain: '数学计算',
     description: '精确单位换算。支持长度(mm/cm/m/km/in/ft/mi)、质量(mg/g/kg/lb/oz)、存储(B/KB/MB/GB/TB)、时间(ms/s/min/h/d)及温度(C/F/K)。',
@@ -272,6 +286,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_graph_analyze',
+    applicability: '检查依赖关系、循环依赖、拓扑排序与最短路径。',
+    limitations: '有向图的最短路径按边数计算。',
     version: '1.0.0',
     domain: '数学计算',
     description: '有向图算法。检测环路、计算拓扑排序、入度/出度及可选 BFS 最短路径。',
@@ -356,7 +372,9 @@ export const optionalTools = [
   },
   {
     name: 'gih_json_query',
-    version: '1.0.0',
+    applicability: '筛选表格记录、按列排序、选择字段、过滤 JSON 数组。',
+    limitations: 'where 只支持字段相等，多个条件必须同时满足。',
+    version: '1.0.1',
     domain: '数据科学',
     description: '声明式 JSON 数组查询（过滤、字段投影、排序、限制数量），零代码执行。',
     parameters: {
@@ -366,11 +384,11 @@ export const optionalTools = [
         additionalProperties: false,
         properties: {
           rows: { type: 'array', required: true },
-          where: { type: 'object' },
+          where: { type: 'object', additionalProperties: true },
           select: { type: 'array', items: { type: 'string' } },
           sortBy: { type: 'string' },
           order: { type: 'string' },
-          limit: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', description: 'Optional positive row limit (>= 1).' },
         },
       },
     },
@@ -383,9 +401,12 @@ export const optionalTools = [
         rows: { type: 'array' },
       },
     },
-    runtimeConstraints: ['rows.length <= 10000'],
+    runtimeConstraints: ['rows.length <= 10000', 'input.limit, if supplied, must be a positive integer'],
     examples: [{ input: { rows: [{ k: 'a', v: 2 }, { k: 'b', v: 1 }], sortBy: 'v', order: 'asc' } }],
     async execute({ input }) {
+      if (invalidQueryLimit(input)) {
+        throw runtimeConstraintError('input.limit', 'integer>=1', typeof input.limit, 'input.limit must be a positive integer');
+      }
       let rows = input?.rows;
       if (!Array.isArray(rows) || rows.length > 10000) {
         throw runtimeConstraintError('input.rows', 'array(<=10000)', typeof rows, 'input.rows must be an array (<=10000)');
@@ -407,7 +428,7 @@ export const optionalTools = [
       if (Array.isArray(input.select) && input.select.length) {
         rows = rows.map((r) => Object.fromEntries(input.select.map((k) => [k, r?.[k]])));
       }
-      if (Number.isInteger(input.limit) && input.limit > 0) {
+      if (input.limit !== undefined) {
         rows = rows.slice(0, input.limit);
       }
       return { count: rows.length, rows };
@@ -415,6 +436,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_csv_parse',
+    applicability: '解析表格、成绩表和 CSV 文本，处理引号、换行与前导零。',
+    limitations: '输入为带表头的文本，不读取 Excel 文件。',
     version: '1.1.0',
     domain: '数据科学',
     description: '解析带表头的 CSV，支持引号内换行。保留前导零。inferNumbers=false 保留所有文本，列数不齐或表头重复报错。',
@@ -448,7 +471,9 @@ export const optionalTools = [
   },
   {
     name: 'gih_schema_infer',
-    version: '1.0.0',
+    applicability: '从样例数据推断字段类型和 JSON 结构。',
+    limitations: '单个样例无法证明字段必填，数组只参考首项。',
+    version: '1.0.1',
     domain: '数据科学',
     description: '从 JSON 示例值自动推断基础 JSON Schema（对象、数组、标量与 required 字段）。',
     parameters: {
@@ -473,6 +498,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_markdown_outline',
+    applicability: '提取 Markdown 标题、目录和文档结构。',
+    limitations: '仅做静态文本分析。',
     version: '1.0.0',
     domain: '基础操作',
     description: '解析 Markdown 文档大纲：提取各级标题、代码块语言及链接数量。',
@@ -521,6 +548,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_text_diff',
+    applicability: '对比两份文档、比较文件内容的差异，定位增删。',
+    limitations: '按行比较，不做语义判断。',
     version: '1.0.0',
     domain: '基础操作',
     description: '行级文本差异对比，返回新增、删除与未变更行数及精简变更列表。',
@@ -575,6 +604,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_code_inspect',
+    applicability: '检查 JavaScript 和 TypeScript 源码中的函数、类与导入。',
+    limitations: '词法估计，不能替代完整的语法分析。',
     version: '1.0.0',
     domain: '软件工程',
     description: '静态 JS/TS 代码结构分析：提取 imports、exports、函数/类符号及圈复杂度估算（零执行）。',
@@ -620,6 +651,8 @@ export const optionalTools = [
   },
   {
     name: 'gih_host_introspect',
+    applicability: '查看进程内存、CPU 耗时和运行时长。',
+    limitations: '仅报告当前进程的测量值。',
     version: '1.0.0',
     domain: '环境感知',
     description: '读取当前 Node 进程真实测量的内存/CPU/运行时间指标（明确标注 measurementSource=measured）。',
@@ -666,6 +699,9 @@ export function inputContract(parameters) {
   const required = [];
   for (const [name, { required: mandatory, ...schema }] of Object.entries(parameters)) {
     if (mandatory) required.push(name);
+    // DSH's authoring type 'json' compiles to an unconstrained JSON value.
+    // Presence is still checked by the parent object's required list.
+    if (schema.type === 'json') delete schema.type;
     if (schema.type === 'object') {
       schema.additionalProperties ??= true;
       if (schema.properties) {
@@ -725,6 +761,8 @@ export function registerOptionalTool(adapter, registry, tool, { replace = false 
     binding: 'optional',
     source: wrapped.source ?? '@gih-dsh/bundle',
     purpose: wrapped.description ?? '',
+    applicability: wrapped.applicability ?? '',
+    limitations: wrapped.limitations ?? '',
     domain: wrapped.domain ?? '基础操作',
     interface: {
       inputs: inputContract(wrapped.parameters ?? {}),

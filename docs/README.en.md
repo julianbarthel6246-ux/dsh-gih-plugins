@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use and how to combine them.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.0-rc.2 preview](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0-rc.2) · [简体中文](../README.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.0](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0) · [简体中文](../README.md) · [MIT](../LICENSE)
 
 GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
 
@@ -29,12 +29,19 @@ In a [runtime registration test](../tests/dsh/rc2.test.js), a developer adds a t
 
 The model can also look up ways to organize work. A peer review entry explains how to keep judgments independent and preserve dissenting views. The model can use the ideas or skip them. Saving a plan starts no other agents.
 
+Try discovery from the source directory. These commands inspect bundled tools and references offline, without opening a DSH session.
+
+```sh
+node bin/gih-dsh.mjs discover 同行评审 --limit=3
+node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
+```
+
 ## Install
 
 Use **DSH 0.4.0-rc.2 in Native mode**, Git and pnpm. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0-rc.2"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0"
 dsh --profile headless --dump-config
 ```
 
