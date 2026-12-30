@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24.24.0'
@@ -18,37 +20,33 @@ jobs:
       - name: Load the packed artifact in an isolated profile with an offline provider
         run: npm run test:headless -- "$RUNNER_TEMP/cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
       - name: Check the pinned DSH market entry
-        if: ${{ hashFiles('market/index.json') != '' }}
         run: npm run check:market -- "$RUNNER_TEMP/cli"
-
-  # This release is limited to the single migration push from the pre-3.0 head.
-  prerelease:
-    needs: verify
-    if: >-
-      github.event_name == 'push' &&
-      github.repository == 'julianbarthel6246-ux/dsh-gih-plugins' &&
-      github.ref == 'refs/heads/main' &&
-      github.event.before == 'cbc2d56bcb40a188f92410ba32dd3ccc7c5c5570'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.24.0'
-      - name: Pack the verified release candidate
+      - name: Install and remove the published Git plugin in isolated DSH profiles
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins'
+        timeout-minutes: 6
         run: |
-          test "$(node -p 'require("./package.json").version')" = '3.0.0-rc.2'
-          npm pack --ignore-scripts
-          sha256sum gih-dsh-bundle-3.0.0-rc.2.tgz > SHA256SUMS
-      - name: Publish GIH-DSH v3.0.0-rc.2
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v3.0.0-rc.2 gih-dsh-bundle-3.0.0-rc.2.tgz SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "GIH-DSH 3.0.0-rc.2 · DeepSeek Harness Native" \
-            --notes-file docs/RELEASE-3.0.0-rc.2.md
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.25.0
+          export PATH="$RUNNER_TEMP/pnpm/node_modules/.bin:$PATH"
+          cli="$RUNNER_TEMP/cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
+          pin=$(node -p 'require("./market/index.json").plugins[0].versions[0].source.commit')
+          version=$(node -p 'require("./package.json").version')
+          # Check the immutable index target and, when published, the README tag.
+          url="https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git"
+          refs=("$pin")
+          if git ls-remote --exit-code --tags "$url" "refs/tags/v$version" >/dev/null; then
+            refs+=("v$version")
+          fi
+          cd "$RUNNER_TEMP"
+          for ref in "${refs[@]}"; do
+            export DSH_HOME="$(mktemp -d)"
+            node "$cli" plugin --profile headless add "git+$url#$ref"
+            node "$cli" --profile headless --dump-config > "$DSH_HOME/after.yml"
+            test "$(grep -c '^- id: gih-dsh$' "$DSH_HOME/after.yml")" = 1
+            manifest="$DSH_HOME/profiles/headless/node_modules/@gih-dsh/bundle/package.json"
+            test "$(node -p 'require(process.argv[1]).version' "$manifest")" = "$version"
+            node "$cli" plugin --profile headless remove @gih-dsh/bundle
+            node "$cli" --profile headless --dump-config > "$DSH_HOME/removed.yml"
+            ! grep -q '^- id: gih-dsh$' "$DSH_HOME/removed.yml" || exit 1
+            echo "Installed and removed GIH-DSH $version from $ref"
+          done
