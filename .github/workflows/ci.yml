@@ -53,17 +53,16 @@ jobs:
 
   publish-3-0-0:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins' && github.event.before == '4bc9084e0c84e28147b71d208162404500e08ac9'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins' && github.event.before == '95a9e92ad4e01c4eddfacbb8efc5412dce0a71e5'
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      TARGET: '661361e5e0f673943013bfd12794a4c8e2c26746'
+      TARGET: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TARGET }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -75,6 +74,7 @@ jobs:
           test "$(node -p 'require("./package.json").version')" = '3.0.0'
           npm pack --ignore-scripts
           sha256sum gih-dsh-bundle-3.0.0.tgz > SHA256SUMS
+          test "$(cut -d' ' -f1 SHA256SUMS)" = b4f50c7cc091017c65d6750c69ebd510cbd7fed55d17a1b1131086846328ca53
           cat SHA256SUMS
       - name: Publish stable 3.0.0 and verify the Latest pointer
         env:
