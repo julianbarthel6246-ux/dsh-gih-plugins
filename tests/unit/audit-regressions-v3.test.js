@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,6 +23,15 @@ test('v3 audit: sdk validates name type, rejects prerelease mismatch, and escape
   assert.equal(checkHostCompatibility({ name: 'x', type: 'module', main: './a.js', engines: { dsh: '0.4.0-rc.1' } }, '0.4.0-rc.2').compatible, false);
   assert.equal(checkHostCompatibility({ name: 'x', type: 'module', main: './a.js', engines: { dsh: '10.4.0' } }, '0.4.0-rc.2').compatible, false);
   assert.equal(checkHostCompatibility({ name: 'x', type: 'module', main: './a.js', engines: { dsh: '0.4.0-rc.2' } }, '0.4.0-rc.2').compatible, true);
+  const dual = { name: 'x', type: 'module', main: './a.js', engines: { dsh: '0.3.0-rc.5 || 0.4.0-rc.2' } };
+  assert.equal(checkHostCompatibility(dual, '0.3.0-rc.5').compatible, true);
+  assert.equal(checkHostCompatibility(dual, '0.4.0-rc.2').compatible, true);
+  assert.equal(checkHostCompatibility(dual, '0.3.0-rc.4').compatible, false);
+  assert.equal(checkHostCompatibility(dual, '0.4.0-rc.1').compatible, false);
+  assert.equal(checkHostCompatibility(dual, '0.4.1-alpha.1').compatible, false);
+  const repoPkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  assert.equal(checkHostCompatibility(repoPkg, '0.3.0-rc.5').compatible, true);
+  assert.equal(checkHostCompatibility(repoPkg, '0.4.0-rc.2').compatible, true);
 
   const tmp = mkdtempSync(join(tmpdir(), 'gih-v3-sdk-'));
   try {

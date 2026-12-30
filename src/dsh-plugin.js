@@ -1,5 +1,5 @@
 /**
- * DSH 0.4.0-rc.2 boundary. Only this entrypoint requires DSH.
+ * DSH 0.3.0-rc.5 / 0.4.0-rc.2 boundary. Only this entrypoint requires DSH.
  * Share definitions, never mutable memory, tools, budgets or experience across Agents.
  */
 import { defineTool, validateJsonSchemaValue } from '@deepseek-ai/dsh-tools';

@@ -5,7 +5,7 @@
 ## 适用环境
 - **操作系统**：Windows 10/11（x64 / ARM64）
 - **Node.js**：推荐 Node.js 22+ 或 24 LTS（已验证版本基线为 Node 24）
-- **宿主版本**：`@deepseek-ai/dsh@0.4.0-rc.2`
+- **宿主版本**：`@deepseek-ai/dsh@0.3.0-rc.5` / `@deepseek-ai/dsh@0.4.0-rc.2`
 
 ## 安装与基础验证
 ```powershell

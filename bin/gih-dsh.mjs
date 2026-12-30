@@ -16,6 +16,7 @@ import { McpBridge } from '../integrations/mcp/mcp-bridge.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, '..');
+const PKG_VERSION = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8')).version;
 
 const VALUE_FLAGS = new Set([
   'domain',
@@ -169,7 +170,7 @@ function loadEnvironment() {
 }
 
 function printHelp() {
-  console.log(`GIH-DSH CLI (v3.0.0) — Open Capability Environment & Self-Organization Toolkit
+  console.log(`GIH-DSH CLI (v${PKG_VERSION}) — Open Capability Environment & Self-Organization Toolkit
 
 Usage:
   gih-dsh <command> [options]
@@ -393,7 +394,7 @@ function runDoctor(env, flags) {
 
   const report = {
     healthy,
-    version: '3.0.0',
+    version: PKG_VERSION,
     scope: 'static_assets_only',
     dshMountTested: false,
     nodeVersion: process.versions.node,
@@ -424,7 +425,7 @@ function runDoctor(env, flags) {
   if (flags.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log('GIH-DSH 3.0.0 static assets only. DSH loading and tool access not tested.');
+    console.log(`GIH-DSH ${PKG_VERSION} static assets only. DSH loading and tool access not tested.`);
     console.log(`  Node.js:      v${report.nodeVersion} (${nodeOk ? 'OK' : 'REQUIRE ^24.22.3 or >=26.13.1'})`);
     console.log(`  Capabilities: ${report.catalogCount} across ${report.domainCount} domains (${domainsOk ? 'OK' : 'EXPECTED 16'})`);
     console.log(`  Local Tools:  ${report.localToolsCount} pure-compute tools (${localToolsOk ? 'OK' : 'EXPECTED >=12'})`);
@@ -447,7 +448,7 @@ function runDoctor(env, flags) {
 function runStatus(env, flags) {
   const domains = env.registry.getDomainsSummary();
   const status = {
-    version: '3.0.0',
+    version: PKG_VERSION,
     rootDir: ROOT_DIR,
     nodeVersion: process.versions.node,
     counts: env.counts,
@@ -460,7 +461,7 @@ function runStatus(env, flags) {
     return;
   }
 
-  console.log('GIH-DSH 3.0.0 Environment Status');
+  console.log(`GIH-DSH ${PKG_VERSION} Environment Status`);
   console.log(`  Root:         ${status.rootDir}`);
   console.log(`  Node.js:      v${status.nodeVersion}`);
   console.log(`  Capabilities: ${env.counts.catalogCount} (${env.counts.domainCount} domains)`);

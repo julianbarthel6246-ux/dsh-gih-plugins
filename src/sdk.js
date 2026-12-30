@@ -88,7 +88,7 @@ export function generatePluginScaffold({ name, targetDir, description = 'Custom 
     license: 'MIT',
     type: 'module',
     main: './src/index.js',
-    engines: { node: '^24.22.3 || >=26.13.1', dsh: '0.4.0-rc.2' },
+    engines: { node: '^24.22.3 || >=26.13.1', dsh: '0.3.0-rc.5 || 0.4.0-rc.2' },
     dsh: { bundle: { patch: './cordis.patch.yml' } },
   };
   writeFileSync(join(dir, 'package.json'), JSON.stringify(pkg, null, 2) + '\n');

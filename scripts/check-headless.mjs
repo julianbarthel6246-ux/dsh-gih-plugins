@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { checkHostCompatibility } from '../src/sdk.js';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -14,7 +15,10 @@ const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const write = (path, obj) => writeFileSync(path, JSON.stringify(obj, null, 2) + '\n');
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error('Run via npm run test:headless');
-assert.equal(json(join(dirname(bin), '..', 'package.json')).version, '0.4.0-rc.2');
+const rootPkg = json(join(root, 'package.json'));
+const dshVersion = json(join(dirname(bin), '..', 'package.json')).version;
+assert.ok(['0.3.0-rc.5', '0.4.0-rc.2'].includes(dshVersion), `Unexpected DSH version: ${dshVersion}`);
+assert.equal(checkHostCompatibility(rootPkg, dshVersion).compatible, true);
 const tmp = mkdtempSync(join(tmpdir(), 'gih-headless-'));
 const home = join(tmp, 'profile-home');
 const profile = join(home, 'profiles', 'headless');
@@ -153,7 +157,7 @@ try {
   console.log(
     JSON.stringify(
       {
-        host: '@deepseek-ai/dsh@0.4.0-rc.2',
+        host: '@deepseek-ai/dsh@' + dshVersion,
         provider: 'offline scripted',
         npmIntegrity: packed[0].integrity,
         runs,

@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.0 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.1 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.1) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
 
 GIH-DSH 是 DeepSeek Harness 的工具发现与组合插件。遇到陌生工具，模型可以查阅输入要求、返回值和调用示例。它可以直接回答，也可以按需启用工具，把几步本地计算连起来。你无需为每种任务预先写好流程。
 
@@ -40,10 +40,10 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 
 ## 安装
 
-本版适配 **DSH `0.4.0-rc.2` 的 Native 工具模式**。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
+本版适配 **DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式**（无需升级 DSH `0.3.0-rc.5`）。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.1"
 dsh --profile headless --dump-config
 ```
 
@@ -96,15 +96,18 @@ GIH 取自 General Intelligence Harness。我们做这个插件，想看看模�
 <details>
 <summary>从源码运行验证</summary>
 
-在含锁文件的仓库根目录运行。已验证环境为 Linux x64、Node.js 24.24.0、Cordis 4.3.0 和 DSH 0.4.0-rc.2。
+在含锁文件的仓库根目录运行。已验证环境为 Linux x64、Node.js 24.24.0、DSH `0.3.0-rc.5`（Cordis 4.2.1）与 DSH `0.4.0-rc.2`（Cordis 4.3.0）。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
 npm run verify
 node bin/gih-dsh.mjs knowledge 同行评审 --layer=form --limit=1 --json
-npm install --prefix ../gih-test-cli --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.2
-npm run test:headless -- ../gih-test-cli/node_modules/@deepseek-ai/dsh/lib/bin.js
-npm run check:market -- ../gih-test-cli
+npm install --prefix ../gih-test-cli-03 --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.3.0-rc.5
+npm run test:headless -- ../gih-test-cli-03/node_modules/@deepseek-ai/dsh/lib/bin.js
+npm run check:market -- ../gih-test-cli-03
+npm install --prefix ../gih-test-cli-04 --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.2
+npm run test:headless -- ../gih-test-cli-04/node_modules/@deepseek-ai/dsh/lib/bin.js
+npm run check:market -- ../gih-test-cli-04
 node scripts/probe.mjs
 ```
 

@@ -1,3 +1,10 @@
+# 3.0.1 · 双版本兼容（DSH 0.3.0-rc.5 / 0.4.0-rc.2）
+
+- 支持 DeepSeek Harness `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式，`engines.dsh` 改为 `0.3.0-rc.5 || 0.4.0-rc.2`。
+- 将 `@deepseek-ai/dsh-tools`、`@deepseek-ai/dsh-llm` 移至可选 `peerDependencies`（开发测试保留在 `devDependencies`），`@deepseek-ai/cordis` 下限调整为 `^4.2.1`，避免在 `0.3.0-rc.5` profile 中拉取重复的 `0.4.0-rc.2` 依赖。
+- CLI 动态读取 `package.json` 版本号；`scripts/check-headless.mjs`、`scripts/check-market.mjs` 与 CI 扩展为双版本校验与安装/卸载回归。
+- 同步更新 README、英文文档、使用指南、Windows 指南、发布说明与插件市场索引。
+
 # 3.0.0 · 工具发现与组合
 
 - 修复 Native 模式中 JSON 查询工具的注册错误。支持字段过滤、排序和投影，预检与执行均要求行数上限为正整数。

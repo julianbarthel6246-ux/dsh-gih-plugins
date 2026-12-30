@@ -4,10 +4,17 @@ import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {checkHostCompatibility} from '../src/sdk.js';
 const req=createRequire(resolve(process.argv[2]??'../gih-test-cli','package.json'));
 const {parseMarketIndex,marketInstallTarget}=await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-plugin-market-index')));
 const pkg=JSON.parse(readFileSync('package.json','utf8'));
-assert.equal(req('@deepseek-ai/dsh-plugin-market-index/package.json').version,pkg.engines.dsh);
+const cliVersion=req('@deepseek-ai/dsh-plugin-market-index/package.json').version;
+assert.ok(['0.3.0-rc.5','0.4.0-rc.2'].includes(cliVersion),'Unexpected DSH version: '+cliVersion);
+assert.equal(checkHostCompatibility(pkg,cliVersion).compatible,true);
+let evalCompat;
+try {
+  ({evaluatePluginCompatibility:evalCompat}=await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-app-boot'))));
+} catch {}
 const url='https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json';
 const index=parseMarketIndex(JSON.parse(readFileSync('market/index.json','utf8')),url);
 assert.equal(index.plugins.length,1);
@@ -17,8 +24,12 @@ assert.equal(plugin.versions.length,1);
 const [v]=plugin.versions;
 assert.equal(v.version,pkg.version);
 assert.equal(v.engines.dsh,pkg.engines.dsh);
+if (evalCompat) {
+  assert.equal(evalCompat({name:pkg.name,version:v.version,engines:v.engines},{},cliVersion),undefined);
+  assert.equal(evalCompat(pkg,{},cliVersion),undefined);
+}
 assert.equal(v.source.type,'git');
 assert.equal(v.source.path,undefined);
 const {spec}=marketInstallTarget(plugin.name,v);
 assert.equal(spec,pkg.repository.url+'#'+v.source.commit);
-console.log(JSON.stringify({format:index.format,package:plugin.name,version:v.version,dsh:v.engines.dsh,spec},null,2));
+console.log(JSON.stringify({format:index.format,package:plugin.name,version:v.version,dsh:v.engines.dsh,cliVersion,spec},null,2));

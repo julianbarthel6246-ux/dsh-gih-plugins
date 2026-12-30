@@ -15,20 +15,92 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run verify
-      - name: Install pinned DSH CLI in a temporary directory
-        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.2
-      - name: Load the packed artifact in an isolated profile with an offline provider
-        run: npm run test:headless -- "$RUNNER_TEMP/cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
-      - name: Check the pinned DSH market entry
-        run: npm run check:market -- "$RUNNER_TEMP/cli"
-      - name: Install and remove the published Git plugin in isolated DSH profiles
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins'
+      - name: Run DSH component tests against DSH 0.3.0-rc.5
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/dsh03-test"
+          mkdir -p "$RUNNER_TEMP/dsh03-test"
+          tar --exclude='./node_modules' --exclude='./.git' -cf - . | tar -xf - -C "$RUNNER_TEMP/dsh03-test"
+          cd "$RUNNER_TEMP/dsh03-test"
+          rm -f package-lock.json
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            pkg.devDependencies = {
+              "@deepseek-ai/cordis": "4.2.1",
+              "@deepseek-ai/dsh-agent": "0.3.0-rc.5",
+              "@deepseek-ai/dsh-agent-loop-testkit": "0.3.0-rc.5",
+              "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+              "@deepseek-ai/dsh-skill": "0.3.0-rc.5",
+              "@deepseek-ai/dsh-tool-registry-native": "0.3.0-rc.5",
+              "@deepseek-ai/dsh-tools": "0.3.0-rc.5"
+            };
+            fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          '
+          npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+          node -e '
+            for (const [name, expected] of [
+              ["@deepseek-ai/cordis", "4.2.1"],
+              ["@deepseek-ai/dsh-agent", "0.3.0-rc.5"],
+              ["@deepseek-ai/dsh-llm", "0.3.0-rc.5"],
+              ["@deepseek-ai/dsh-skill", "0.3.0-rc.5"],
+              ["@deepseek-ai/dsh-tools", "0.3.0-rc.5"],
+            ]) {
+              const actual = require(name + "/package.json").version;
+              if (actual !== expected) throw new Error(`${name}: expected ${expected}, got ${actual}`);
+            }
+          '
+          node --test tests/dsh/*.test.js
+      - name: Install pinned DSH CLIs in temporary directories
+        run: |
+          set -euo pipefail
+          for dsh_ver in 0.3.0-rc.5 0.4.0-rc.2; do
+            npm install --prefix "$RUNNER_TEMP/cli-$dsh_ver" --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$dsh_ver"
+          done
+      - name: Load the packed artifact in isolated profiles (DSH 0.3.0-rc.5 and 0.4.0-rc.2)
+        run: |
+          set -euo pipefail
+          for dsh_ver in 0.3.0-rc.5 0.4.0-rc.2; do
+            echo "=== test:headless on DSH $dsh_ver ==="
+            npm run test:headless -- "$RUNNER_TEMP/cli-$dsh_ver/node_modules/@deepseek-ai/dsh/lib/bin.js"
+          done
+      - name: Check the pinned DSH market entry against both DSH versions
+        run: |
+          set -euo pipefail
+          for dsh_ver in 0.3.0-rc.5 0.4.0-rc.2; do
+            echo "=== check:market on DSH $dsh_ver ==="
+            npm run check:market -- "$RUNNER_TEMP/cli-$dsh_ver"
+          done
+      - name: Install and remove the packed tarball in isolated DSH profiles (both versions)
         timeout-minutes: 6
         run: |
           set -euo pipefail
           npm install --prefix "$RUNNER_TEMP/pnpm" --ignore-scripts --no-audit --no-fund pnpm@11.25.0
           export PATH="$RUNNER_TEMP/pnpm/node_modules/.bin:$PATH"
-          cli="$RUNNER_TEMP/cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
+          version=$(node -p 'require("./package.json").version')
+          mkdir -p "$RUNNER_TEMP/packed"
+          artifact=$(npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP/packed" | tail -n 1)
+          artifact="$RUNNER_TEMP/packed/$artifact"
+          cd "$RUNNER_TEMP"
+          for dsh_ver in 0.3.0-rc.5 0.4.0-rc.2; do
+            cli="$RUNNER_TEMP/cli-$dsh_ver/node_modules/@deepseek-ai/dsh/lib/bin.js"
+            export DSH_HOME="$(mktemp -d)"
+            node "$cli" plugin --profile headless add "$artifact"
+            node "$cli" --profile headless --dump-config > "$DSH_HOME/after.yml"
+            test "$(grep -c '^- id: gih-dsh$' "$DSH_HOME/after.yml")" = 1
+            manifest="$DSH_HOME/profiles/headless/node_modules/@gih-dsh/bundle/package.json"
+            test "$(node -p 'require(process.argv[1]).version' "$manifest")" = "$version"
+            node "$cli" plugin --profile headless remove @gih-dsh/bundle
+            node "$cli" --profile headless --dump-config > "$DSH_HOME/removed.yml"
+            ! grep -q '^- id: gih-dsh$' "$DSH_HOME/removed.yml" || exit 1
+            echo "Tarball installed and removed GIH-DSH $version on DSH $dsh_ver"
+          done
+      - name: Install and remove the published Git plugin in isolated DSH profiles (both versions)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins'
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/pnpm/node_modules/.bin:$PATH"
           pin=$(node -p 'require("./market/index.json").plugins[0].versions[0].source.commit')
           version=$(node -p 'require("./package.json").version')
           # Check the immutable index target and, when published, the README tag.
@@ -38,15 +110,18 @@ jobs:
             refs+=("v$version")
           fi
           cd "$RUNNER_TEMP"
-          for ref in "${refs[@]}"; do
-            export DSH_HOME="$(mktemp -d)"
-            node "$cli" plugin --profile headless add "git+$url#$ref"
-            node "$cli" --profile headless --dump-config > "$DSH_HOME/after.yml"
-            test "$(grep -c '^- id: gih-dsh$' "$DSH_HOME/after.yml")" = 1
-            manifest="$DSH_HOME/profiles/headless/node_modules/@gih-dsh/bundle/package.json"
-            test "$(node -p 'require(process.argv[1]).version' "$manifest")" = "$version"
-            node "$cli" plugin --profile headless remove @gih-dsh/bundle
-            node "$cli" --profile headless --dump-config > "$DSH_HOME/removed.yml"
-            ! grep -q '^- id: gih-dsh$' "$DSH_HOME/removed.yml" || exit 1
-            echo "Installed and removed GIH-DSH $version from $ref"
+          for dsh_ver in 0.3.0-rc.5 0.4.0-rc.2; do
+            cli="$RUNNER_TEMP/cli-$dsh_ver/node_modules/@deepseek-ai/dsh/lib/bin.js"
+            for ref in "${refs[@]}"; do
+              export DSH_HOME="$(mktemp -d)"
+              node "$cli" plugin --profile headless add "git+$url#$ref"
+              node "$cli" --profile headless --dump-config > "$DSH_HOME/after.yml"
+              test "$(grep -c '^- id: gih-dsh$' "$DSH_HOME/after.yml")" = 1
+              manifest="$DSH_HOME/profiles/headless/node_modules/@gih-dsh/bundle/package.json"
+              test "$(node -p 'require(process.argv[1]).version' "$manifest")" = "$version"
+              node "$cli" plugin --profile headless remove @gih-dsh/bundle
+              node "$cli" --profile headless --dump-config > "$DSH_HOME/removed.yml"
+              ! grep -q '^- id: gih-dsh$' "$DSH_HOME/removed.yml" || exit 1
+              echo "Installed and removed GIH-DSH $version from $ref on DSH $dsh_ver"
+            done
           done
