@@ -1,20 +1,53 @@
-# GIH-DSH for DeepSeek Harness
+# GIH-DSH
 
-One community bundle for discovering capabilities, inspecting examples and composing local computations in DSH Native mode. The model can answer directly. The plugin does not impose a task planner.
+**Let the model choose which tools to use and how to combine them.**
 
-## Install the release candidate
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.0-rc.2 preview](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.0-rc.2) · [简体中文](../README.md) · [MIT](../LICENSE)
 
-Tested with DSH 0.4.0-rc.2, Node.js 24.24.0 and Linux. Add the [Format 1 index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover, or use the CLI.
+GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
+
+In `single` mode, the model starts with one GIH tool for discovery. The default `full` mode exposes nine GIH tools. Both leave DSH's own tools and access controls in place.
+
+## Try a task
+
+> I was told the total was 184. Can you check it and count how many students scored at least 90? Keep the leading zeros in student IDs and watch for line breaks in the notes.
+
+```csv
+id,notes,score
+001,"first line
+second line",95
+002,ok,88
+```
+
+**The scores add up to 183, one point below the reported total. Only student `001` scored at least 90.**
+
+One approach is to parse the CSV once, keeping the two lines of the first note in a single record. Two branches can then use the same rows. One adds the scores and the other counts qualifying students. An assertion that the total equals 184 fails. The [DSH test](../tests/dsh/host.test.js) also checks the count separately.
+
+## What happens when a tool changes?
+
+In a [runtime registration test](../tests/dsh/rc2.test.js), a developer adds a tool that takes an array of words. The model can inspect the input, find a tokenizer and compose the two. Given `red blue gold`, the combination reports a maximum length of 4 and a tie count of 2. If the developer withdraws the tool or changes its contract, the old combination stops and reports why. The word-length tool is a test fixture.
+
+The model can also look up ways to organize work. A peer review entry explains how to keep judgments independent and preserve dissenting views. The model can use the ideas or skip them. Saving a plan starts no other agents.
+
+## Install
+
+Use **DSH 0.4.0-rc.2 in Native mode**, Git and pnpm. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
 
 ```sh
 dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0-rc.2"
 dsh --profile headless --dump-config
 ```
 
-For a single initial tool, merge [this overlay](../profiles/gih-single.patch.yml) into the profile patch. Call cap_discover with openManager set to true to expose org_manage in the next step. The default full mode exposes nine GIH tools. Catalog references are not installed providers. Graph verification checks the supplied assertions only. Applying an organization sketch starts no agents.
+Check for a single `id: gih-dsh` entry. To start with one tool, merge [this overlay](../profiles/gih-single.patch.yml) into the profile's `cordis.patch.yml` and reload. Calling `cap_discover` with `openManager: true` makes `org_manage` available in the next step. The agent can later use `shed` to return to one entry while retaining its history.
 
-This replaces the four v0.2.1 listings in the index. Existing installations remain intact. It does not replace the behavior of the old guard, brake, watcher or telemetry plugin. Try a separate profile first. To remove the new bundle, use `dsh plugin --profile headless remove @gih-dsh/bundle`.
+Remove the bundle with `dsh plugin --profile headless remove @gih-dsh/bundle`. The four v0.2.1 plugins remain installed until you remove them. The new bundle does not take over the old guard, brake, watcher or telemetry settings. See the [migration notes in Chinese](MIGRATION-v0.2.1.md).
 
-## Development
+## Scope and testing
 
-From this repository, run `npm ci --ignore-scripts` and `npm run verify`. Headless smoke tests use a real DSH CLI with a scripted provider. These tests do not establish model quality or Windows compatibility.
+There are 12 optional local tools and 200 reference entries. A catalog match does not grant access. The eight operations available in Native graphs can call only eligible local computation tools enabled for the current agent and visible in the current step. A preflight check does not execute the computation.
+
+From the repository root, run `npm ci --ignore-scripts` and `npm run verify`. The [CI workflow](../.github/workflows/ci.yml) checks installation and removal from the published Git repository. The five-mode headless test uses a real DSH CLI and scripted model replies. It measures interface behavior. Live model choices, Windows and PTC remain untested.
+
+GIH stands for General Intelligence Harness. In DSH we want to explore a practical question. How far can a model get with clear tool descriptions, working examples and feedback when a call fails?
+
+We welcome [examples of tools a model tried for the first time](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/issues/new?template=org_behavior_showcase.md). Which example helped? Where did the model get stuck? Remove private paths, keys and conversation details before posting.

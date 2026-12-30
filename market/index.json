@@ -2,11 +2,11 @@
   "format": 1,
   "title": {
     "en": "GIH-DSH for DeepSeek Harness",
-    "zh-cn": "GIH-DSH 运行时工具"
+    "zh-cn": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
-    "en": "Discover tools, inspect their contracts and assemble local computations on demand.",
-    "zh-cn": "按需发现工具、查阅用法、组合本地计算。"
+    "en": "Tools, worked examples and optional ways to organize a task in DeepSeek Harness.",
+    "zh-cn": "为 DeepSeek Harness 提供本地工具、调用示例和可供参考的组织方法。"
   },
   "metadata": {
     "categories": {
@@ -22,13 +22,13 @@
     {
       "name": "@gih-dsh/bundle",
       "title": {
-        "en": "GIH-DSH",
-        "zh-cn": "GIH-DSH 自主工具组合"
+        "en": "GIH-DSH · Tool discovery and composition",
+        "zh-cn": "GIH-DSH · 工具发现与组合"
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "Start with one discovery tool or the full interface. Includes examples, preflight checks, local graphs and optional organization references.",
-        "zh-cn": "可从单一入口展开工具，查用法、预检参数、组合计算图或检索组织方法。支持 Native 模式。"
+        "en": "Let the model find tools, inspect examples and combine local operations. It can parse a CSV once to compute a total and count matching rows. An optional mode starts with a single search tool.",
+        "zh-cn": "模型可以查找工具、查看用法，再按任务组合本地计算。例如，只解析一次 CSV，就能同时求总分、统计达标人数。可选单入口模式。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
