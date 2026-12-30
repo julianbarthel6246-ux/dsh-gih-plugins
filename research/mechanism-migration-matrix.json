@@ -1,0 +1,126 @@
+{
+  "survey_date": "2026-12-29",
+  "count": 12,
+  "mappings": [
+    {
+      "mechanism": "3-stage progressive disclosure (metadata -> SKILL.md -> scripts/references/assets)",
+      "source_project": "Agent Skills",
+      "source_url": "https://agentskills.io/specification",
+      "original_problem": "Loading full procedural documentation at startup bloats initial system context.",
+      "dsh_existing_support": "DSH loads skills via ctx.skills and SKILL.md.",
+      "disposition_code": "A",
+      "adds_initial_context": "low (~100 tokens metadata per skill)",
+      "rationale": "Reuse DSH native skill loader and enforce frontmatter validation and <500-line SKILL.md budgets."
+    },
+    {
+      "mechanism": "Minimal 4-tool startup surface + opt-in codemode / tool-search",
+      "source_project": "Pi Coding Agent",
+      "source_url": "https://github.com/earendil-works/pi",
+      "original_problem": "Large upfront tool catalogs inflate prompt tokens and degrade tool selection.",
+      "dsh_existing_support": "Modular tool plugins and dsh-tool-executor-ptc exist, but startup schemas are heavy.",
+      "disposition_code": "C",
+      "adds_initial_context": "none (reduces initial context)",
+      "rationale": "Default to minimal startup tools and defer specialized/MCP tools behind search or PTC."
+    },
+    {
+      "mechanism": "Per-agent / per-workspace MCP server & tool scoping",
+      "source_project": "OpenCode",
+      "source_url": "https://github.com/anomalyco/opencode",
+      "original_problem": "Host-global MCP servers leak stateful workspace data across workspaces (#17005).",
+      "dsh_existing_support": "mcp-manager currently attaches one client per server globally per Host.",
+      "disposition_code": "C",
+      "adds_initial_context": "none (reduces initial context)",
+      "rationale": "Scope stateful MCP servers by workspace/session and inject only task-relevant schemas."
+    },
+    {
+      "mechanism": "Per-request tool schema pruning by effective sandbox mode",
+      "source_project": "DSH Community (#6701)",
+      "source_url": "https://github.com/deepseek-ai/deepseek-harness/discussions/6701",
+      "original_problem": "Advertising unreachable sandbox_permissions under danger-full-access causes failure loops.",
+      "dsh_existing_support": "systemPrompt.tools() hook exists, but escalationModes uses deployment defaults.",
+      "disposition_code": "C",
+      "adds_initial_context": "none (reduces schema tokens)",
+      "rationale": "Evaluate escalation schema visibility per session/request so dead fields never appear."
+    },
+    {
+      "mechanism": "No-op acceptance of non-widening sandbox_permissions",
+      "source_project": "DSH Community (#3877)",
+      "source_url": "https://github.com/deepseek-ai/deepseek-harness/discussions/3877",
+      "original_problem": "Custom models trigger error spam when passing sandbox_permissions equal to active mode.",
+      "dsh_existing_support": "approveEscalation strictly rejects non-widening requests.",
+      "disposition_code": "C",
+      "adds_initial_context": "none",
+      "rationale": "Allow equal/narrower sandbox_permissions as a safe no-op while enforcing strict-wider checks."
+    },
+    {
+      "mechanism": "Two-pass context reduction (free deterministic pass + bounded LLM summary + --force stub)",
+      "source_project": "DSH Community (#9635, #10340)",
+      "source_url": "https://github.com/deepseek-ai/deepseek-harness/discussions/9635",
+      "original_problem": "Overflow wedges sessions permanently; premature compaction causes re-read loops (#8088).",
+      "dsh_existing_support": "dsh-compaction-basic and tool-result pruner exist without usage-calibrated triggers.",
+      "disposition_code": "C",
+      "adds_initial_context": "none",
+      "rationale": "Add provider-usage token calibration, free pruning, chunked summaries, and /compact --force."
+    },
+    {
+      "mechanism": "External extension malware check before activation",
+      "source_project": "goose",
+      "source_url": "https://github.com/block/goose",
+      "original_problem": "Third-party MCP servers/plugins can introduce malicious code on local machines.",
+      "dsh_existing_support": "Plugin CLI and SAFETY.md exist without automated malware screening.",
+      "disposition_code": "E",
+      "adds_initial_context": "none",
+      "rationale": "Offer pre-activation vetting as an optional security plugin for untrusted MCP servers/plugins."
+    },
+    {
+      "mechanism": "Explicit workspace trust gate (even under yolo modes)",
+      "source_project": "Letta Code",
+      "source_url": "https://github.com/letta-ai/letta-code",
+      "original_problem": "Untrusted repos may execute malicious hooks/config overrides automatically.",
+      "dsh_existing_support": "Permission presets exist, but plugin/fs incidents (#16985) show supply-chain risk.",
+      "disposition_code": "C",
+      "adds_initial_context": "none",
+      "rationale": "Gate project-level plugin/hook execution on explicit persisted workspace trust approval."
+    },
+    {
+      "mechanism": "Stateless per-command subprocess sandboxing & linear trajectory",
+      "source_project": "mini-SWE-agent",
+      "source_url": "https://github.com/swe-agent/mini-swe-agent",
+      "original_problem": "Stateful shell sessions accumulate hidden side effects and hurt reproducibility.",
+      "dsh_existing_support": "Sandboxed executors with JSONL v4 event logs.",
+      "disposition_code": "G",
+      "adds_initial_context": "none",
+      "rationale": "Retain as benchmark/knowledge for evaluation harnesses and reproducible replay tests."
+    },
+    {
+      "mechanism": "Git-tracked MemFS memory blocks + temporal graph recall",
+      "source_project": "Letta Code / Graphiti",
+      "source_url": "https://github.com/getzep/graphiti",
+      "original_problem": "Flat compaction drops conditional qualifiers, scoping, and rule expiry dates.",
+      "dsh_existing_support": "Relies on session transcripts and community memory plugins.",
+      "disposition_code": "E",
+      "adds_initial_context": "none (retrieval on demand)",
+      "rationale": "Offer optional workspace-scoped memory plugins (MemFS/Graphiti/Mem0) outside core."
+    },
+    {
+      "mechanism": "Subagent provider-owned model routes (SubagentOwnedRoutes)",
+      "source_project": "DSH Community (#15382)",
+      "source_url": "https://github.com/deepseek-ai/deepseek-harness/discussions/15382",
+      "original_problem": "External subagent backends cannot list/validate their own models via Host allowedModels.",
+      "dsh_existing_support": "Proposed upstream contract in dsh-tool-subagent.",
+      "disposition_code": "A",
+      "adds_initial_context": "none",
+      "rationale": "Reuse the native DSH ownedRoutes extension point once shipped upstream."
+    },
+    {
+      "mechanism": "Read-only crash journal & native-crash environment watchdog",
+      "source_project": "DSH Community (#16852)",
+      "source_url": "https://github.com/deepseek-ai/deepseek-harness/discussions/16852",
+      "original_problem": "Repeated OS native crashes (0xC0000005) masquerade as isolated tool errors.",
+      "dsh_existing_support": "Exit codes are returned per call without cross-tool signature aggregation.",
+      "disposition_code": "I",
+      "adds_initial_context": "none (note only after >=2 matching crashes)",
+      "rationale": "Defer behind higher-priority isolation, compaction, and v4 session reliability work."
+    }
+  ]
+}

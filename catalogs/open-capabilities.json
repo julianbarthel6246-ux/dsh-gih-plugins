@@ -1,0 +1,5043 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-29",
+  "harness": "deepseek-ai/deepseek-harness",
+  "entries": [
+    {
+      "id": "core.fs.workspace",
+      "name": "工作区文件服务 / Workspace File Service",
+      "domain": "基础操作",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (dsh-fs-sandbox)",
+      "purpose": "在 DSH 文件沙箱策略约束下提供工作区文件读取、写入与编辑等基础操作。",
+      "applicability": "本地代码仓库浏览、配置修改、文稿落盘等高频基础任务。",
+      "limitations": "原生文件沙箱主要约束写操作而不约束网络。",
+      "alternatives": [
+        "mcp.fs.server"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in in DSH Standard / PTC / Creator presets"
+    },
+    {
+      "id": "core.shell.bash",
+      "name": "Bash 终端执行 / DSH Bash Tool",
+      "domain": "基础操作",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/shell/tool-bash)",
+      "purpose": "执行 Bash 命令并返回标准输出、标准错误与退出码。",
+      "applicability": "构建、测试运行、系统检查、CLI 工具链调用及批量脚本执行。",
+      "limitations": "受批准策略与文件沙箱包装；无 UI 场景下 approval=ask 会被拒绝。",
+      "alternatives": [
+        "meta.ptc.runtime"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec",
+        "network.outbound"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via dsh-tool-bash"
+    },
+    {
+      "id": "core.browser.playwright",
+      "name": "Playwright 浏览器自动化 / Playwright MCP",
+      "domain": "基础操作",
+      "kind": "mcp-server",
+      "source": "@playwright/mcp (npm)",
+      "purpose": "通过结构化无障碍快照驱动浏览器交互，无需依赖截图或视觉模型。",
+      "applicability": "动态 SPA 页面抓取、端到端交互测试与表单自动化。",
+      "limitations": "需安装浏览器二进制；静态页面不如 fetch 轻量。",
+      "alternatives": [
+        "info.fetch.web"
+      ],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @playwright/mcp@latest"
+    },
+    {
+      "id": "info.search.brave",
+      "name": "Brave 网页搜索 / Brave Search MCP",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "@brave/brave-search-mcp-server",
+      "purpose": "通过 Brave Search API 获取实时网页、技术文档与摘要信息。",
+      "applicability": "实时事实核查、技术文档检索与开放网络信息发现。",
+      "limitations": "需配置 BRAVE_SEARCH_API_KEY。",
+      "alternatives": [
+        "info.fetch.web"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "BRAVE_SEARCH_API_KEY=<key> npx -y @brave/brave-search-mcp-server"
+    },
+    {
+      "id": "info.fetch.web",
+      "name": "网页抓取转换 / MCP Fetch Server",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "mcp-server-fetch (PyPI)",
+      "purpose": "抓取指定 URL 的网页内容并将 HTML 转换为适合 LLM 阅读的 Markdown。",
+      "applicability": "已知 URL 的静态文档、API 说明与博客文章读取。",
+      "limitations": "不执行页面 JavaScript；默认截断 max_length=5000。",
+      "alternatives": [
+        "core.browser.playwright"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-server-fetch"
+    },
+    {
+      "id": "info.academic.arxiv",
+      "name": "arXiv 论文检索与源码读取 / arXiv MCP Server",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "arxiv-mcp-server (PyPI)",
+      "purpose": "本地化检索 arXiv 论文、按章节读取原始 LaTeX 并导出 BibTeX。",
+      "applicability": "CS/物理/数学领域文献调研与公式级精读。",
+      "limitations": "必须通过 PyPI/uvx 安装，避免使用 npm 同名非官方包。",
+      "alternatives": [
+        "sci.academic.s2",
+        "sci.citation.zotero"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx arxiv-mcp-server --storage-path /abs/path/to/papers"
+    },
+    {
+      "id": "info.academic.pubmed",
+      "name": "PubMed 生物医学检索 / PubMed MCP",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "pubmedmcp (PyPI)",
+      "purpose": "检索并获取 PubMed 超过 3500 万条 MEDLINE 与生命科学文献数据。",
+      "applicability": "生物医学、临床研究与生命科学文献发现。",
+      "limitations": "维护节奏相对平稳，依赖上游 NCBI API 速率限制。",
+      "alternatives": [
+        "sci.academic.s2",
+        "info.academic.arxiv"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx pubmedmcp"
+    },
+    {
+      "id": "km.vector.qdrant",
+      "name": "Qdrant 向量语义检索 / Qdrant MCP Server",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "mcp-server-qdrant (PyPI)",
+      "purpose": "在 Qdrant 向量数据库中存储与语义检索文本或代码片段，构建 RAG 知识层。",
+      "applicability": "跨文档语义召回、代码片段库检索与持久化知识库问答。",
+      "limitations": "HTTP 模式应仅绑定 loopback。",
+      "alternatives": [
+        "km.graph.mcp_memory",
+        "mem.local.superlocalmemory"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "QDRANT_URL=':memory:' COLLECTION_NAME='kb' uvx mcp-server-qdrant"
+    },
+    {
+      "id": "km.graph.mcp_memory",
+      "name": "知识图谱持久记忆 / MCP Memory Server",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "@modelcontextprotocol/server-memory (npm)",
+      "purpose": "基于实体-关系-观察知识图谱提供官方参考级持久化记忆存储与查询。",
+      "applicability": "结构化概念关系建模、跨会话实体追踪与轻量级图谱管理。",
+      "limitations": "参考实现，不含大规模向量检索。",
+      "alternatives": [
+        "mem.local.superlocalmemory",
+        "km.vector.qdrant"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @modelcontextprotocol/server-memory"
+    },
+    {
+      "id": "mem.local.superlocalmemory",
+      "name": "本地优先长期记忆 / SuperLocalMemory",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "qualixar/dsh-superlocalmemory",
+      "purpose": "提供运行于本机的长期记忆系统与 stdio MCP 服务，支持按需注入与内容压缩。",
+      "applicability": "隐私本地化、跨会话偏好与经验召回。",
+      "limitations": "属可选叠加层，需自行维护本地数据目录。",
+      "alternatives": [
+        "km.graph.mcp_memory",
+        "km.vector.qdrant"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "dsh plugin add qualixar/dsh-superlocalmemory"
+    },
+    {
+      "id": "mem.procedural.skill_store",
+      "name": "DSH 技能包程序性记忆 / DSH Skill Store",
+      "domain": "长期记忆",
+      "kind": "agent-skill",
+      "source": "deepseek-ai/deepseek-harness (ctx.skills / dsh-tool-skill)",
+      "purpose": "以按需加载的 SKILL.md 封装可复用工作流与领域规范，避免常驻污染上下文。",
+      "applicability": "固化团队 SOP、插件开发规范与文档生成流程。",
+      "limitations": "静态文档不能替代动态数据库记忆。",
+      "alternatives": [
+        "meta.creator.plugin"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in in DSH presets"
+    },
+    {
+      "id": "swe.git.mcp",
+      "name": "Git 仓库操作 / MCP Git Server",
+      "domain": "软件工程",
+      "kind": "mcp-server",
+      "source": "mcp-server-git (PyPI)",
+      "purpose": "以结构化工具读取、搜索、分支操作、查看提交历史与差异的 Git MCP 服务。",
+      "applicability": "变更审计、提交信息生成、历史回溯与分支管理。",
+      "limitations": "依赖 MCP Python SDK 2.x。",
+      "alternatives": [
+        "core.shell.bash",
+        "swe.github.api"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-server-git"
+    },
+    {
+      "id": "swe.github.api",
+      "name": "GitHub 官方 API 服务 / GitHub MCP Server",
+      "domain": "软件工程",
+      "kind": "mcp-server",
+      "source": "github/github-mcp-server",
+      "purpose": "直接连接 GitHub 平台，支持仓库检索、Issue/PR 管理与代码分析。",
+      "applicability": "PR 审查、Issue 分诊、跨仓库代码检索与 CI/CD 协作。",
+      "limitations": "需配置 OAuth 或 GITHUB_PERSONAL_ACCESS_TOKEN。",
+      "alternatives": [
+        "swe.git.mcp"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN=$GITHUB_PAT ghcr.io/github/github-mcp-server"
+    },
+    {
+      "id": "swe.lsp.diagnostics",
+      "name": "LSP 语言服务诊断 / dsh-tool-lsp",
+      "domain": "软件工程",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (packages/lsp/tool-lsp)",
+      "purpose": "为模型暴露 Language Server Protocol 能力，提供类型诊断、符号跳转与代码语义检查。",
+      "applicability": "大型 TypeScript/Python/Rust 仓库重构与静态错误定位。",
+      "limitations": "需目标语言对应的 Language Server 已安装在运行环境中。",
+      "alternatives": [
+        "core.shell.bash"
+      ],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Mount dsh-tool-lsp in cordis.patch.yml"
+    },
+    {
+      "id": "swe.postgres.pro",
+      "name": "PostgreSQL 诊断与调优 / Postgres MCP Pro",
+      "domain": "软件工程",
+      "kind": "mcp-server",
+      "source": "crystaldba/postgres-mcp",
+      "purpose": "提供受控读写、schema 检查、慢查询定位与索引推荐能力。",
+      "applicability": "后端数据库故障排查、SQL 性能优化与只读巡检。",
+      "limitations": "索引分析依赖目标库启用 pg_stat_statements。",
+      "alternatives": [
+        "data.sql.dbhub"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Configure crystaldba/postgres-mcp via dsh-mcp-client"
+    },
+    {
+      "id": "math.python.sympy",
+      "name": "SymPy 符号数学计算 / Python SymPy Runtime",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "sympy (PyPI)",
+      "purpose": "执行符号微积分、方程求解、矩阵代数与表达式化简等精确数学推理。",
+      "applicability": "公式化简、解析解推导验证与符号代数证明辅助。",
+      "limitations": "高维符号积分易超时，需设执行超时。",
+      "alternatives": [
+        "math.python.scipy"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install sympy"
+    },
+    {
+      "id": "math.python.scipy",
+      "name": "NumPy/SciPy 数值计算 / Scientific Python Runtime",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "numpy + scipy (PyPI)",
+      "purpose": "提供高性能矩阵运算、数值积分、最优化、信号处理与微分方程求解。",
+      "applicability": "数值仿真、参数拟合、线性代数求解与科学计算实验。",
+      "limitations": "浮点误差与大规模内存占用需脚本校验。",
+      "alternatives": [
+        "math.python.sympy",
+        "data.python.pandas"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install numpy scipy"
+    },
+    {
+      "id": "data.sql.duckdb",
+      "name": "DuckDB 本地分析引擎 / mcp-server-duckdb",
+      "domain": "数据科学",
+      "kind": "mcp-server",
+      "source": "mcp-server-duckdb (PyPI)",
+      "purpose": "通过 MCP 直接在本地 DuckDB 上执行 SQL 查询、Parquet/CSV 聚合与 schema 检查。",
+      "applicability": "本地大表分析、OLAP 聚合与可复现数据分析流水线。",
+      "limitations": "建议默认开启 --readonly 防误写与文件锁冲突。",
+      "alternatives": [
+        "data.sql.dbhub",
+        "data.python.pandas"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "sandbox.compute"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-server-duckdb --db-path /abs/path/data.db --readonly"
+    },
+    {
+      "id": "data.sql.dbhub",
+      "name": "多库统一 SQL 网关 / Bytebase DBHub",
+      "domain": "数据科学",
+      "kind": "mcp-server",
+      "source": "bytebase/dbhub",
+      "purpose": "统一连接 Postgres、MySQL、SQLite、DuckDB、ClickHouse 等数据库的精简 SQL MCP 网关。",
+      "applicability": "跨数据库只读查询与行数/超时受控分析。",
+      "limitations": "生产库应配置只读凭据与行数上限。",
+      "alternatives": [
+        "data.sql.duckdb",
+        "swe.postgres.pro"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Configure bytebase/dbhub via dbhub.toml"
+    },
+    {
+      "id": "data.python.pandas",
+      "name": "pandas 数据分析栈 / Python Data Stack",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "pandas + openpyxl (PyPI)",
+      "purpose": "提供表格清洗、分组聚合、时间序列处理与统计分析能力。",
+      "applicability": "CSV/Excel/JSON 探索性数据分析与指标核算。",
+      "limitations": "超大数据集应优先下推至 DuckDB。",
+      "alternatives": [
+        "data.sql.duckdb"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "sandbox.compute"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install pandas openpyxl"
+    },
+    {
+      "id": "sci.academic.s2",
+      "name": "Semantic Scholar 学术图谱 / S2 MCP Server",
+      "domain": "科学研究",
+      "kind": "mcp-server",
+      "source": "semantic-scholar-mcp (PyPI)",
+      "purpose": "查询 Semantic Scholar 学术图谱中的论文、作者 h-index、引用网络与相关论文推荐。",
+      "applicability": "系统综述、前向/后向引文追踪与研究趋势识别。",
+      "limitations": "持续调用建议申请 SEMANTIC_SCHOLAR_API_KEY 防 429 限流。",
+      "alternatives": [
+        "info.academic.arxiv",
+        "info.academic.pubmed"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install semantic-scholar-mcp"
+    },
+    {
+      "id": "sci.citation.zotero",
+      "name": "Zotero 文献库管理 / Zotero MCP Server",
+      "domain": "科学研究",
+      "kind": "mcp-server",
+      "source": "zotero-mcp-server (PyPI)",
+      "purpose": "连接本地或云端 Zotero 文献库，支持检索、PDF 全文提取、批注读取与 BibTeX 写入。",
+      "applicability": "个人/团队文献库问答与写作引用核验。",
+      "limitations": "本地写入需 Zotero 10+ 授权或 Web API Key。",
+      "alternatives": [
+        "info.academic.arxiv",
+        "sci.academic.s2"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uv tool install zotero-mcp-server"
+    },
+    {
+      "id": "llm.route.pi_ai",
+      "name": "多模型路由适配器 / dsh-llm-pi-ai",
+      "domain": "模型协作",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (packages/llm/llm-pi-ai)",
+      "purpose": "通过单一组合适配多个 LLM 提供商与自定义网关，支持辅助模型与独立验证路由。",
+      "applicability": "跨供应商主/辅模型分流、异构交叉验证与自建网关接入。",
+      "limitations": "route 名称不得与 dsh-llm-deepseek 冲突。",
+      "alternatives": [
+        "llm.route.deepseek"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Mount @deepseek-ai/dsh-llm-pi-ai in cordis.patch.yml"
+    },
+    {
+      "id": "llm.route.deepseek",
+      "name": "DeepSeek 直连模型路由 / dsh-llm-deepseek",
+      "domain": "模型协作",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (dsh-llm-deepseek)",
+      "purpose": "提供面向 DeepSeek 模型的直连路由与元数据能力，可与 dsh-llm-pi-ai 并行挂载。",
+      "applicability": "DeepSeek 原生主推理或验证模型调用。",
+      "limitations": "仅限 DeepSeek 系列路由。",
+      "alternatives": [
+        "llm.route.pi_ai"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in default route in DSH"
+    },
+    {
+      "id": "agent.subagent.spawn",
+      "name": "子智能体派生与分叉 / ctx.subagents",
+      "domain": "智能体协作",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (@deepseek-ai/dsh-subagent)",
+      "purpose": "按命名 provider 派生 (spawn) 或分叉 (fork) 子智能体，统一管理并发配额与生命周期。",
+      "applicability": "并行调研、模块级分工与上下文隔离的子任务执行。",
+      "limitations": "默认并发上限 8，需注意递归深度控制。",
+      "alternatives": [
+        "agent.team.board",
+        "agent.external.delegation"
+      ],
+      "permissions": [
+        "subagent.spawn"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-subagent"
+    },
+    {
+      "id": "agent.team.board",
+      "name": "智能体团队共享看板 / ctx.agentTeams",
+      "domain": "智能体协作",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (@deepseek-ai/dsh-agent-team)",
+      "purpose": "在子智能体树上叠加持久化共享任务 DAG 看板与 CAS 任务认领机制。",
+      "applicability": "多子智能体协作认领、追踪依赖与统一分配的复杂工程任务。",
+      "limitations": "实验性包；成员共享同一工作区 checkout。",
+      "alternatives": [
+        "agent.subagent.spawn",
+        "task.workflow.dag"
+      ],
+      "permissions": [
+        "subagent.spawn",
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Mount @deepseek-ai/dsh-agent-team in cordis.patch.yml"
+    },
+    {
+      "id": "agent.external.delegation",
+      "name": "外部编码智能体委派 / External Subagent Providers",
+      "domain": "智能体协作",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (ACP / Codex / Claude Code / DSH SDK providers)",
+      "purpose": "将任务委派给 ACP、Codex、Claude Code 等外部智能体运行时执行并回收结果。",
+      "applicability": "复用外部 CLI 智能体生态与异构编程代理能力。",
+      "limitations": "一次性执行，子工作区改动需复核。",
+      "alternatives": [
+        "agent.subagent.spawn"
+      ],
+      "permissions": [
+        "subagent.spawn",
+        "process.exec",
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Configure external provider bundle under dsh-subagent"
+    },
+    {
+      "id": "doc.latex.studio",
+      "name": "LaTeX 编译诊断与排版插件 / dsh-latex-studio",
+      "domain": "内容生产",
+      "kind": "dsh-plugin",
+      "source": "@zhaulee/dsh-latex-studio (MIT)",
+      "purpose": "提供 Overleaf 风格的 LaTeX 编辑、编译诊断与 PDF 预览闭环。",
+      "applicability": "学术论文、数学证明、公式密集型技术规格文档编排。",
+      "limitations": "本机需安装 TeX 发行版。",
+      "alternatives": [
+        "doc.office.skills"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "dsh plugin --profile web add @zhaulee/dsh-latex-studio"
+    },
+    {
+      "id": "doc.diagram.mermaid",
+      "name": "Mermaid 图表可视化 / dsh-mermaid-studio",
+      "domain": "内容生产",
+      "kind": "dsh-plugin",
+      "source": "@sonhoang23/dsh-mermaid-studio (MIT)",
+      "purpose": "提供 Mermaid 流程图、架构图与时序图的实时预览与 Markdown 集成。",
+      "applicability": "系统架构说明、状态机建模与文档配图。",
+      "limitations": "复杂大图需合理拆分节点保持可读性。",
+      "alternatives": [
+        "doc.latex.studio"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "dsh plugin --profile web add @sonhoang23/dsh-mermaid-studio"
+    },
+    {
+      "id": "doc.office.skills",
+      "name": "Office 与文档生产技能 / dsh-skill-office",
+      "domain": "内容生产",
+      "kind": "agent-skill",
+      "source": "deepseek-ai/deepseek-harness (packages/skill/skill-office)",
+      "purpose": "提供 Word、Excel、演示文稿与 PDF 的结构化文档生成与预览技能。",
+      "applicability": "日常办公文档、数据报表与汇报材料生产。",
+      "limitations": "依赖对应 Python/Node 渲染库。",
+      "alternatives": [
+        "doc.latex.studio"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "sandbox.compute"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in in DSH via @deepseek-ai/dsh-skill-office"
+    },
+    {
+      "id": "ctx.compaction.basic",
+      "name": "上下文按需压缩 / ctx.compaction",
+      "domain": "上下文组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/compaction/compaction-basic)",
+      "purpose": "在上下文压力升高或主动触发时对历史区间做结构化摘要替换，保持会话连贯。",
+      "applicability": "长程多轮开发、深度调研与跨阶段推理。",
+      "limitations": "过度压缩会丢失精确参数或边界细节。",
+      "alternatives": [
+        "ctx.pruner.tool_result"
+      ],
+      "permissions": [
+        "context.manage"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-compaction-basic"
+    },
+    {
+      "id": "ctx.pruner.tool_result",
+      "name": "工具输出裁剪器 / ctx.toolResultPruner",
+      "domain": "上下文组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/compaction/compaction-tool-result-pruner)",
+      "purpose": "自动裁剪冗长的历史工具输出并保留关键摘要指针，延缓上下文溢出。",
+      "applicability": "大日志分析、高频文件搜索与长链路工具调用。",
+      "limitations": "需要保留原始日志引用以便回溯。",
+      "alternatives": [
+        "ctx.compaction.basic"
+      ],
+      "permissions": [
+        "context.manage"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-compaction-tool-result-pruner"
+    },
+    {
+      "id": "task.schedule.local",
+      "name": "宿主级定时自动化 / ctx.schedule",
+      "domain": "任务组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/schedule/schedule)",
+      "purpose": "支持 after/at/every/daily/weekly/cron/rrule 七类定时触发的宿主持久化任务。",
+      "applicability": "周期性监控、定时汇总与延迟跟进任务。",
+      "limitations": "依赖 DSH 宿主进程保持运行。",
+      "alternatives": [
+        "task.workflow.dag"
+      ],
+      "permissions": [
+        "schedule.manage"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-schedule"
+    },
+    {
+      "id": "task.workflow.dag",
+      "name": "动态组织拓扑与依赖图 / org_manage",
+      "domain": "任务组织",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/organization-interface.js)",
+      "purpose": "记录运行时能力实例、节点依赖、快照对比与局部拓扑回滚，不充当固定控制器。",
+      "applicability": "多阶段自主编排、探索性方案对比与失败路径回退。",
+      "limitations": "仅回滚组织状态，不回滚现实世界副作用。",
+      "alternatives": [
+        "agent.team.board"
+      ],
+      "permissions": [
+        "org.manage"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle"
+    },
+    {
+      "id": "meta.ptc.runtime",
+      "name": "程序化工具调用 Worker / dsh-code-runtime",
+      "domain": "能力创造",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/ptc-runtime)",
+      "purpose": "在每次新建的隔离 Node Worker 中运行模型生成的异步编排代码并调用已授权工具。",
+      "applicability": "批处理循环、多工具数据流水线与减少中间 Token 往返。",
+      "limitations": "属于进程内 Worker 隔离，非容器/微虚拟机。",
+      "alternatives": [
+        "core.shell.bash",
+        "meta.creator.plugin"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-code-runtime"
+    },
+    {
+      "id": "meta.creator.plugin",
+      "name": "临时能力创造器 / cap_create & DSH Creator",
+      "domain": "能力创造",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle + DSH plugin_manager",
+      "purpose": "在受控沙箱中编写、自测并注册会话级临时能力（T3-ephemeral），持久化安装需显式授权。",
+      "applicability": "一次性解析器、领域计算脚本、复合能力封装。",
+      "limitations": "临时能力默认无宿主文件/网络权限，会话结束自动销毁。",
+      "alternatives": [
+        "meta.ptc.runtime"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "trust_tier": "T3-ephemeral",
+      "install_hint": "Included in @gih-dsh/bundle"
+    },
+    {
+      "id": "mcp.client.core",
+      "name": "DSH 原生 MCP 客户端 / dsh-mcp-client",
+      "domain": "外部服务",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/mcp/mcp-client)",
+      "purpose": "通过 stdio 或 Streamable HTTP 按 Cordis 作用域挂载外部 MCP 服务并自动命名空间化。",
+      "applicability": "以低侵入、进程隔离方式扩展数百项外部工具与数据服务。",
+      "limitations": "需关注第三方 MCP 工具描述变更。",
+      "alternatives": [
+        "mcp.fs.server"
+      ],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-mcp-client"
+    },
+    {
+      "id": "mcp.fs.server",
+      "name": "受控目录 MCP 文件服务 / MCP Filesystem Server",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "@modelcontextprotocol/server-filesystem (npm)",
+      "purpose": "将指定允许目录通过标准 MCP 协议暴露给模型读写与搜索。",
+      "applicability": "跨项目受限目录共享或外部只读资料挂载。",
+      "limitations": "需在启动参数中显式限定允许目录白名单。",
+      "alternatives": [
+        "core.fs.workspace"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @modelcontextprotocol/server-filesystem /allowed/dir"
+    },
+    {
+      "id": "env.inspect.cordis",
+      "name": "Cordis 运行时自省 / cordis_inspect",
+      "domain": "环境感知",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/extensions/tool-cordis)",
+      "purpose": "只读查询当前宿主已加载插件、实时工具 Schema 与配置结构，供模型感知环境现状。",
+      "applicability": "运行时环境探索、插件开发调试与能力状态核验。",
+      "limitations": "只读检查，不能直接修改运行时配置。",
+      "alternatives": [
+        "env.meter.token"
+      ],
+      "permissions": [
+        "env.inspect"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-tool-cordis"
+    },
+    {
+      "id": "env.meter.token",
+      "name": "资源与 Token 计量器 / ctx.tokenMeter & LightGuard",
+      "domain": "环境感知",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/llm/token-meter) + @gih-dsh/bundle",
+      "purpose": "实时追踪上下文占用、步数预算、活跃工具数量与子智能体深度，辅助模型做资源权衡。",
+      "applicability": "预算敏感任务、满意解停止判断与长会话上下文管理。",
+      "limitations": "不同模型供应商的 Token 计费口径存在细微差异。",
+      "alternatives": [
+        "env.inspect.cordis"
+      ],
+      "permissions": [
+        "env.inspect"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-token-meter + @gih-dsh/bundle"
+    },
+    {
+      "id": "core.search.ripgrep",
+      "name": "ripgrep 文本检索",
+      "domain": "基础操作",
+      "kind": "dsh-native",
+      "source": "https://github.com/BurntSushi/ripgrep",
+      "purpose": "基于 Rust 的高速正则全文检索代码与文本文件。",
+      "applicability": "大型仓库定位符号、日志关键字筛选与快速代码查找。",
+      "limitations": "不解析 AST 语义，默认跳过二进制文件。",
+      "alternatives": [
+        "core.shell.bash",
+        "core.find.fd"
+      ],
+      "dependencies": [
+        "rg"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "brew install ripgrep / apt install ripgrep",
+      "examples": [
+        "rg -n \"TODO|FIXME\" src/"
+      ]
+    },
+    {
+      "id": "core.find.fd",
+      "name": "fd 快速文件定位",
+      "domain": "基础操作",
+      "kind": "dsh-native",
+      "source": "https://github.com/sharkdp/fd",
+      "purpose": "并发遍历目录树并按名称、扩展名或时间查找文件。",
+      "applicability": "项目文件盘点、批量筛选配置文件与测试脚本。",
+      "limitations": "仅匹配路径元数据，不检索文件内容。",
+      "alternatives": [
+        "core.search.ripgrep",
+        "core.fs.workspace"
+      ],
+      "dependencies": [
+        "fd"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "brew install fd / apt install fd-find",
+      "examples": [
+        "fd -e yaml -d 3 ."
+      ]
+    },
+    {
+      "id": "core.container.docker",
+      "name": "Docker 容器沙箱执行",
+      "domain": "基础操作",
+      "kind": "dsh-plugin",
+      "source": "https://docs.docker.com/engine/api/",
+      "purpose": "在隔离容器镜像内构建、运行命令与复现环境。",
+      "applicability": "不可信代码执行、跨版本依赖验证与服务集成测试。",
+      "limitations": "需宿主机容器守护进程，启动有秒级开销。",
+      "alternatives": [
+        "core.shell.bash",
+        "meta.test.sandbox"
+      ],
+      "dependencies": [
+        "docker"
+      ],
+      "permissions": [
+        "docker.run",
+        "fs.mount"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Install Docker Engine or Podman",
+      "examples": [
+        "docker run --rm -v $PWD:/work python:3.12-slim pytest"
+      ]
+    },
+    {
+      "id": "core.terminal.tmux",
+      "name": "tmux 持久终端会话",
+      "domain": "基础操作",
+      "kind": "dsh-native",
+      "source": "https://github.com/tmux/tmux",
+      "purpose": "管理后台持久终端窗格、捕获输出并发送交互按键。",
+      "applicability": "长时编译、开发服务器驻留与交互式 CLI 调试。",
+      "limitations": "需清理残留会话；Windows 需经 WSL。",
+      "alternatives": [
+        "core.shell.bash"
+      ],
+      "dependencies": [
+        "tmux"
+      ],
+      "permissions": [
+        "process.exec"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "brew install tmux / apt install tmux",
+      "examples": [
+        "tmux new -d -s dev \"npm run dev\""
+      ]
+    },
+    {
+      "id": "info.search.tavily",
+      "name": "Tavily MCP 实时搜索",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "https://github.com/tavily-ai/tavily-mcp",
+      "purpose": "面向 Agent 的实时搜索、网页提取与站点映射。",
+      "applicability": "事实核验、最新新闻追踪与结构化资料收集。",
+      "limitations": "需 TAVILY_API_KEY 并受配额限制。",
+      "alternatives": [
+        "info.search.brave",
+        "info.search.exa"
+      ],
+      "dependencies": [
+        "TAVILY_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y tavily-mcp@latest",
+      "examples": [
+        "tavily-search(\"2026 LLM benchmarks\")"
+      ]
+    },
+    {
+      "id": "info.search.exa",
+      "name": "Exa MCP 语义网页检索",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "https://github.com/exa-labs/exa-mcp-server",
+      "purpose": "通过神经语义搜索与网页高亮提取定位高质量来源。",
+      "applicability": "技术方案调研、论文与深度博客发现。",
+      "limitations": "匿名接入有速率限制。",
+      "alternatives": [
+        "info.search.tavily",
+        "info.search.brave"
+      ],
+      "dependencies": [
+        "EXA_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Connect https://mcp.exa.ai/mcp",
+      "examples": [
+        "web_search_exa(\"Cordis plugin architecture\")"
+      ]
+    },
+    {
+      "id": "info.crawl.firecrawl",
+      "name": "Firecrawl MCP 整站抓取",
+      "domain": "信息获取",
+      "kind": "mcp-server",
+      "source": "https://github.com/firecrawl/firecrawl-mcp-server",
+      "purpose": "将动态网页或文档站抓取并清洗为结构化 Markdown。",
+      "applicability": "JS 渲染页面提取与官方文档镜像采集。",
+      "limitations": "需 FIRECRAWL_API_KEY。",
+      "alternatives": [
+        "info.fetch.web",
+        "core.browser.playwright"
+      ],
+      "dependencies": [
+        "FIRECRAWL_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y firecrawl-mcp@latest",
+      "examples": [
+        "firecrawl_scrape(url, formats=[\"markdown\"])"
+      ]
+    },
+    {
+      "id": "info.kb.wikipedia",
+      "name": "Wikipedia/Wikidata 查询",
+      "domain": "信息获取",
+      "kind": "python-runtime",
+      "source": "https://www.mediawiki.org/wiki/API:Main_page",
+      "purpose": "检索百科词条摘要与 Wikidata 实体结构化三元组。",
+      "applicability": "实体消歧、历史背景查证与跨语言别名查询。",
+      "limitations": "非实时新闻源。",
+      "alternatives": [
+        "info.search.brave"
+      ],
+      "dependencies": [
+        "httpx"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install wikipedia-api httpx",
+      "examples": [
+        "Query Wikidata entity QID metadata"
+      ]
+    },
+    {
+      "id": "km.fts.sqlite_fts5",
+      "name": "SQLite FTS5 全文检索",
+      "domain": "知识管理",
+      "kind": "python-runtime",
+      "source": "https://www.sqlite.org/fts5.html",
+      "purpose": "在本地单文件 SQLite 中构建 BM25 倒排索引与短语检索。",
+      "applicability": "离线文档库、代码片段与日志快速关键词召回。",
+      "limitations": "无原生向量语义匹配。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "core.search.ripgrep"
+      ],
+      "dependencies": [
+        "sqlite3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in SQLite FTS5",
+      "examples": [
+        "SELECT * FROM docs_fts WHERE docs_fts MATCH \"agent\""
+      ]
+    },
+    {
+      "id": "km.vault.obsidian",
+      "name": "Obsidian MCP 知识库",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "https://github.com/MarkusPfundstein/mcp-obsidian",
+      "purpose": "通过 Local REST API 读写、检索并编辑本地 Obsidian 笔记。",
+      "applicability": "个人双链知识库维护与项目笔记同步。",
+      "limitations": "需开启 Obsidian Local REST API 插件。",
+      "alternatives": [
+        "core.fs.workspace",
+        "km.wiki.notion"
+      ],
+      "dependencies": [
+        "uvx",
+        "OBSIDIAN_API_KEY"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-obsidian",
+      "examples": [
+        "list_files_in_vault()"
+      ]
+    },
+    {
+      "id": "km.wiki.notion",
+      "name": "Notion MCP 文档库",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "https://github.com/makenotion/notion-mcp-server",
+      "purpose": "检索、创建与更新 Notion 页面、评论及数据库条目。",
+      "applicability": "团队 Wiki 维护与会议纪要归档。",
+      "limitations": "需显式授权目标页面。",
+      "alternatives": [
+        "km.vault.obsidian",
+        "mcp.storage.gdrive"
+      ],
+      "dependencies": [
+        "NOTION_TOKEN"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-mutation",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @notionhq/notion-mcp-server",
+      "examples": [
+        "search(\"Q4 Roadmap\")"
+      ]
+    },
+    {
+      "id": "km.index.llamaindex",
+      "name": "LlamaIndex RAG 索引管道",
+      "domain": "知识管理",
+      "kind": "python-runtime",
+      "source": "https://github.com/run-llama/llama_index",
+      "purpose": "编排文档切片、嵌入构建与多路混合检索问答管道。",
+      "applicability": "异构企业文档（PDF/Markdown/HTML）统一入库检索。",
+      "limitations": "依赖链较重，嵌入调用有费用。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "km.fts.sqlite_fts5"
+      ],
+      "dependencies": [
+        "llama-index-core"
+      ],
+      "permissions": [
+        "fs.read",
+        "network.outbound"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install llama-index-core",
+      "examples": [
+        "VectorStoreIndex.from_documents(docs)"
+      ]
+    },
+    {
+      "id": "mem.cloud.mem0",
+      "name": "Mem0 长期记忆服务",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "https://github.com/mem0ai/mem0-mcp",
+      "purpose": "按用户与 Agent 维度增删改查跨会话语义长期记忆。",
+      "applicability": "跨会话偏好记忆与长期经验沉淀。",
+      "limitations": "需 MEM0_API_KEY 或自建部署。",
+      "alternatives": [
+        "mem.local.superlocalmemory",
+        "mem.graph.graphiti"
+      ],
+      "dependencies": [
+        "MEM0_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-mutation",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Connect https://mcp.mem0.ai/mcp",
+      "examples": [
+        "search_memories(\"preferred test framework\")"
+      ]
+    },
+    {
+      "id": "mem.graph.graphiti",
+      "name": "Graphiti 时序上下文图谱",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "https://github.com/getzep/graphiti",
+      "purpose": "从对话与事件中抽取实体关系并维护双时序失效历史。",
+      "applicability": "频繁变更的项目事实追踪与溯源推理。",
+      "limitations": "需 FalkorDB 或 Neo4j 后端，仅限本机访问。",
+      "alternatives": [
+        "km.graph.mcp_memory",
+        "mem.cloud.mem0"
+      ],
+      "dependencies": [
+        "graphiti-core"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install graphiti-core",
+      "examples": [
+        "search_memory_facts(query, valid_at=\"2026-12\")"
+      ]
+    },
+    {
+      "id": "mem.store.sqlite_vec",
+      "name": "sqlite-vec 本地向量记忆",
+      "domain": "长期记忆",
+      "kind": "python-runtime",
+      "source": "https://github.com/asg017/sqlite-vec",
+      "purpose": "在零服务进程的 SQLite 扩展中存储与检索嵌入向量。",
+      "applicability": "离线隐私记忆与单文件可移植向量检索。",
+      "limitations": "超百万级向量性能弱于专用向量库。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "mem.local.superlocalmemory"
+      ],
+      "dependencies": [
+        "sqlite-vec"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install sqlite-vec",
+      "examples": [
+        "CREATE VIRTUAL TABLE v USING vec0(emb float[384])"
+      ]
+    },
+    {
+      "id": "mem.experience.dual_layer",
+      "name": "GIH 双层经验库 / ExperienceStore",
+      "domain": "长期记忆",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/experience-store.js)",
+      "purpose": "严格分离不可变客观执行轨迹与待验证假设，防陈旧规则漂移。",
+      "applicability": "跨会话工具使用经验积累、证伪与修正。",
+      "limitations": "不自动将单次成功晋升为永久规则。",
+      "alternatives": [
+        "mem.local.superlocalmemory"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "exp_query({ query: \"duckdb readonly\" })"
+      ]
+    },
+    {
+      "id": "swe.lint.ruff",
+      "name": "Ruff Python 检查与格式化",
+      "domain": "软件工程",
+      "kind": "dsh-native",
+      "source": "https://github.com/astral-sh/ruff",
+      "purpose": "极速执行 Python Lint 规则检查、自动修复与格式化。",
+      "applicability": "Python 工程质量门禁与批量规范重构。",
+      "limitations": "仅限 Python，不做完整静态类型推断。",
+      "alternatives": [
+        "swe.lsp.diagnostics",
+        "swe.lint.eslint"
+      ],
+      "dependencies": [
+        "ruff"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "pip install ruff",
+      "examples": [
+        "ruff check --fix src/"
+      ]
+    },
+    {
+      "id": "swe.lint.eslint",
+      "name": "ESLint JS/TS 静态检查",
+      "domain": "软件工程",
+      "kind": "dsh-native",
+      "source": "https://github.com/eslint/eslint",
+      "purpose": "检测 JavaScript/TypeScript 潜在缺陷与风格违规。",
+      "applicability": "前端与 Node.js 代码评审门禁。",
+      "limitations": "大型仓库全量扫描有一定耗时。",
+      "alternatives": [
+        "swe.lsp.diagnostics",
+        "swe.lint.ruff"
+      ],
+      "dependencies": [
+        "eslint"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "npm install -D eslint",
+      "examples": [
+        "npx eslint src/ --fix"
+      ]
+    },
+    {
+      "id": "swe.test.pytest",
+      "name": "Pytest 自动化测试",
+      "domain": "软件工程",
+      "kind": "python-runtime",
+      "source": "https://github.com/pytest-dev/pytest",
+      "purpose": "运行 Python 单元与集成测试，输出断言差异与覆盖率。",
+      "applicability": "TDD 闭环与重构回归验证。",
+      "limitations": "需隔离外部副作用。",
+      "alternatives": [
+        "swe.test.vitest"
+      ],
+      "dependencies": [
+        "pytest"
+      ],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "pip install pytest",
+      "examples": [
+        "pytest tests/ -q"
+      ]
+    },
+    {
+      "id": "swe.test.vitest",
+      "name": "Vitest / Node Test 运行器",
+      "domain": "软件工程",
+      "kind": "dsh-native",
+      "source": "https://vitest.dev/",
+      "purpose": "高速运行 TypeScript/ESM 单元测试与快照回归。",
+      "applicability": "DSH 插件与前端/Node 工程自动化验证。",
+      "limitations": "需配置 ESM/TS 模块解析。",
+      "alternatives": [
+        "swe.test.pytest"
+      ],
+      "dependencies": [
+        "vitest"
+      ],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "pnpm add -D vitest",
+      "examples": [
+        "npx vitest run"
+      ]
+    },
+    {
+      "id": "swe.security.semgrep",
+      "name": "Semgrep 静态安全扫描",
+      "domain": "软件工程",
+      "kind": "dsh-plugin",
+      "source": "https://github.com/semgrep/semgrep",
+      "purpose": "基于语法树模式扫描多语言安全漏洞与硬编码密钥。",
+      "applicability": "PR 安全审计与自定义规范检查。",
+      "limitations": "存在少量误报需人工复核。",
+      "alternatives": [
+        "swe.lint.ruff",
+        "swe.lint.eslint"
+      ],
+      "dependencies": [
+        "semgrep"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install semgrep",
+      "examples": [
+        "semgrep --config auto src/ --json"
+      ]
+    },
+    {
+      "id": "math.smt.z3",
+      "name": "Z3 SMT 约束求解器",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "https://github.com/Z3Prover/z3",
+      "purpose": "求解一阶逻辑、布尔可满足性与整数算术约束。",
+      "applicability": "排班调度、策略验证、定理证明与反例构造。",
+      "limitations": "大规模非线性问题可能超时。",
+      "alternatives": [
+        "math.python.sympy",
+        "math.opt.cvxpy"
+      ],
+      "dependencies": [
+        "z3-solver"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install z3-solver",
+      "examples": [
+        "s = Solver(); s.add(x + y == 10); s.check()"
+      ]
+    },
+    {
+      "id": "math.graph.networkx",
+      "name": "NetworkX 图论与网络分析",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "https://github.com/networkx/networkx",
+      "purpose": "构建有向/无向图并计算最短路、中心性与拓扑序。",
+      "applicability": "依赖 DAG 环检测、引文网络与调用图分析。",
+      "limitations": "超百万边时纯 Python 内存受限。",
+      "alternatives": [
+        "task.workflow.dag"
+      ],
+      "dependencies": [
+        "networkx"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install networkx",
+      "examples": [
+        "list(nx.topological_sort(G))"
+      ]
+    },
+    {
+      "id": "math.opt.cvxpy",
+      "name": "CVXPY 凸优化建模求解",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "https://github.com/cvxpy/cvxpy",
+      "purpose": "声明式描述线性/二次/锥规划凸优化问题并求解。",
+      "applicability": "资源分配、预算约束最小化与运筹优化。",
+      "limitations": "需符合 DCP 凸性规则。",
+      "alternatives": [
+        "math.python.scipy",
+        "math.smt.z3"
+      ],
+      "dependencies": [
+        "cvxpy"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install cvxpy",
+      "examples": [
+        "cp.Problem(cp.Minimize(obj), constraints).solve()"
+      ]
+    },
+    {
+      "id": "math.stat.bootstrap",
+      "name": "重采样统计推断 / Bootstrap",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "scipy.stats.bootstrap",
+      "purpose": "通过非参数重采样估计统计量的置信区间与不确定性。",
+      "applicability": "难以直接推导抽样分布的小样本或复杂指标估计。",
+      "limitations": "依赖独立同分布或块重采样假设。",
+      "alternatives": [
+        "data.stat.statsmodels"
+      ],
+      "dependencies": [
+        "scipy"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "pip install scipy",
+      "examples": [
+        "scipy.stats.bootstrap((data,), np.median)"
+      ]
+    },
+    {
+      "id": "data.frame.polars",
+      "name": "Polars 高性能数据框",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "https://github.com/pola-rs/polars",
+      "purpose": "基于 Apache Arrow 与惰性查询的多线程表格数据处理。",
+      "applicability": "百万行级 CSV/Parquet ETL 与窗口聚合。",
+      "limitations": "部分老科学库需转为 NumPy。",
+      "alternatives": [
+        "data.python.pandas",
+        "data.sql.duckdb"
+      ],
+      "dependencies": [
+        "polars"
+      ],
+      "permissions": [
+        "fs.read",
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install polars",
+      "examples": [
+        "pl.scan_parquet(\"a.parquet\").group_by(\"k\").len().collect()"
+      ]
+    },
+    {
+      "id": "data.stat.statsmodels",
+      "name": "Statsmodels 统计建模",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "https://github.com/statsmodels/statsmodels",
+      "purpose": "执行回归分析、假设检验、ARIMA 时间序列与因果推断。",
+      "applicability": "实验显著性检验与残差诊断。",
+      "limitations": "偏重统计推断而非大规模深度学习。",
+      "alternatives": [
+        "math.python.scipy",
+        "data.ml.sklearn"
+      ],
+      "dependencies": [
+        "statsmodels"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install statsmodels",
+      "examples": [
+        "sm.OLS(y, X).fit().summary()"
+      ]
+    },
+    {
+      "id": "data.ml.sklearn",
+      "name": "Scikit-learn 机器学习",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "https://github.com/scikit-learn/scikit-learn",
+      "purpose": "提供分类、回归、聚类、降维与交叉验证 Pipeline。",
+      "applicability": "表格基线建模、异常检测与特征评估。",
+      "limitations": "不支持 GPU 深度学习。",
+      "alternatives": [
+        "data.stat.statsmodels"
+      ],
+      "dependencies": [
+        "scikit-learn"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install scikit-learn",
+      "examples": [
+        "cross_val_score(RandomForestClassifier(), X, y, cv=5)"
+      ]
+    },
+    {
+      "id": "data.viz.plotly",
+      "name": "Plotly 交互式可视化",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "https://github.com/plotly/plotly.py",
+      "purpose": "生成可缩放悬停的交互式 HTML 图表与静态 SVG/PNG。",
+      "applicability": "探索性分析仪表盘与报告交互插图。",
+      "limitations": "导出静态图需 kaleido。",
+      "alternatives": [
+        "doc.diagram.mermaid"
+      ],
+      "dependencies": [
+        "plotly"
+      ],
+      "permissions": [
+        "fs.write",
+        "sandbox.compute"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install plotly kaleido",
+      "examples": [
+        "px.line(df, x=\"date\", y=\"val\").write_html(\"chart.html\")"
+      ]
+    },
+    {
+      "id": "sci.bio.biopython",
+      "name": "BioPython 生物信息计算",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "https://github.com/biopython/biopython",
+      "purpose": "解析 FASTA/GenBank/PDB 文件并执行序列比对。",
+      "applicability": "DNA/蛋白序列分析与生信数据清洗。",
+      "limitations": "Entrez 需遵守 NCBI 速率限制。",
+      "alternatives": [
+        "info.academic.pubmed"
+      ],
+      "dependencies": [
+        "biopython"
+      ],
+      "permissions": [
+        "sandbox.compute",
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install biopython",
+      "examples": [
+        "SeqIO.parse(\"reads.fasta\", \"fasta\")"
+      ]
+    },
+    {
+      "id": "sci.chem.rdkit",
+      "name": "RDKit 化学信息学",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "https://github.com/rdkit/rdkit",
+      "purpose": "处理 SMILES 分子结构、子结构匹配与理化描述符。",
+      "applicability": "分子相似度计算与化学信息学分析。",
+      "limitations": "二进制包体积较大。",
+      "alternatives": [
+        "math.python.scipy"
+      ],
+      "dependencies": [
+        "rdkit"
+      ],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install rdkit",
+      "examples": [
+        "Descriptors.MolWt(Chem.MolFromSmiles(\"CCO\"))"
+      ]
+    },
+    {
+      "id": "sci.academic.openalex",
+      "name": "OpenAlex 学术图谱 PyAlex",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "https://github.com/J535D165/pyalex",
+      "purpose": "检索论文、作者、机构、主题与开放获取 PDF 元数据。",
+      "applicability": "文献计量学与领域趋势统计。",
+      "limitations": "需免费 OPENALEX_API_KEY。",
+      "alternatives": [
+        "sci.academic.s2",
+        "info.academic.arxiv"
+      ],
+      "dependencies": [
+        "pyalex"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install pyalex",
+      "examples": [
+        "Works().filter(publication_year=2026).get()"
+      ]
+    },
+    {
+      "id": "sci.citation.crossref",
+      "name": "CrossRef DOI 元数据校验",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "https://api.crossref.org/",
+      "purpose": "通过 DOI 校验正式出版文献作者、期刊与年份。",
+      "applicability": "参考文献核真与撤稿状态检查。",
+      "limitations": "仅覆盖注册 CrossRef 的 DOI。",
+      "alternatives": [
+        "sci.citation.zotero",
+        "sci.academic.openalex"
+      ],
+      "dependencies": [
+        "httpx"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install httpx habanero",
+      "examples": [
+        "GET https://api.crossref.org/works/<doi>"
+      ]
+    },
+    {
+      "id": "llm.route.openai",
+      "name": "OpenAI 模型路由",
+      "domain": "模型协作",
+      "kind": "dsh-plugin",
+      "source": "dsh-llm-pi-ai (openai provider)",
+      "purpose": "经 pi-ai 调度 OpenAI 推理、结构化输出与多模态模型。",
+      "applicability": "异构模型交叉验证与高精度规划。",
+      "limitations": "需 OPENAI_API_KEY 并受账单限制。",
+      "alternatives": [
+        "llm.route.pi_ai",
+        "llm.route.anthropic"
+      ],
+      "dependencies": [
+        "OPENAI_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Configure openai in dsh-llm-pi-ai",
+      "examples": [
+        "Route verifier step to openai"
+      ]
+    },
+    {
+      "id": "llm.route.anthropic",
+      "name": "Anthropic Claude 路由",
+      "domain": "模型协作",
+      "kind": "dsh-plugin",
+      "source": "dsh-llm-pi-ai (anthropic provider)",
+      "purpose": "经 pi-ai 调度 Claude 长上下文推理与代码重构。",
+      "applicability": "大型仓库重构与长文档严谨审计。",
+      "limitations": "需 ANTHROPIC_API_KEY。",
+      "alternatives": [
+        "llm.route.pi_ai",
+        "llm.route.deepseek"
+      ],
+      "dependencies": [
+        "ANTHROPIC_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Configure anthropic in dsh-llm-pi-ai",
+      "examples": [
+        "Route code audit to anthropic"
+      ]
+    },
+    {
+      "id": "llm.route.ollama_local",
+      "name": "Ollama 本地模型路由",
+      "domain": "模型协作",
+      "kind": "dsh-plugin",
+      "source": "https://ollama.com/ (via dsh-llm-pi-ai)",
+      "purpose": "在离线/本机运行开源模型处理隐私或低成本子任务。",
+      "applicability": "敏感本地文本摘要、离线分类与零 API 费用批处理。",
+      "limitations": "受本机显存与推理速度限制。",
+      "alternatives": [
+        "llm.route.deepseek",
+        "llm.route.auxiliary"
+      ],
+      "dependencies": [
+        "ollama"
+      ],
+      "permissions": [
+        "network.localhost"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "ollama serve && configure loopback provider in dsh-llm-pi-ai",
+      "examples": [
+        "Route local classification to ollama/qwen"
+      ]
+    },
+    {
+      "id": "llm.route.auxiliary",
+      "name": "DSH 辅助轻量模型 / ctx.auxiliaryModel",
+      "domain": "模型协作",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/llm/auxiliary-model)",
+      "purpose": "提供低延迟辅助模型通道，用于摘要、标题生成与轻量分类。",
+      "applicability": "比较优势分工：把机械子任务卸载到轻量模型。",
+      "limitations": "不适合深度多步逻辑推理。",
+      "alternatives": [
+        "llm.route.ollama_local"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-auxiliary-model",
+      "examples": [
+        "Summarize long tool output with auxiliaryModel"
+      ]
+    },
+    {
+      "id": "agent.pattern.fanout",
+      "name": "扁平并行扇出编排 / Parallel Fanout",
+      "domain": "智能体协作",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/subagent-orchestrator.js)",
+      "purpose": "将 N 个独立子任务并行分发给互不干扰的工作单元并汇总结果。",
+      "applicability": "多源并行调研、多模块独立代码审查与批量对比。",
+      "limitations": "受 maxSubagentDepth 与并发配额约束。",
+      "alternatives": [
+        "agent.subagent.spawn"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "subagent.spawn"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "orchestrator.parallelFanout({ tasks })"
+      ]
+    },
+    {
+      "id": "agent.pattern.cross_verify",
+      "name": "冷启动独立交叉验证 / Cross-Verify",
+      "domain": "智能体协作",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/subagent-orchestrator.js)",
+      "purpose": "剥离生成者推理草稿，仅将原始任务与产物交给独立验证者复核。",
+      "applicability": "高风险结论、安全补丁、财务/数学推导复核。",
+      "limitations": "至少增加一倍模型调用成本。",
+      "alternatives": [
+        "llm.route.pi_ai"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "subagent.spawn"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "orchestrator.crossVerify({ originalTask, candidateOutput })"
+      ]
+    },
+    {
+      "id": "agent.pattern.blackboard",
+      "name": "迹标共享黑板 / Stigmergy Blackboard",
+      "domain": "智能体协作",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/subagent-orchestrator.js)",
+      "purpose": "提供带 CAS 版本锁的共享状态黑板，支持异步认领与接力协作。",
+      "applicability": "松耦合多智能体异步协作与共享进度追踪。",
+      "limitations": "不适合强实时双向对话协商。",
+      "alternatives": [
+        "agent.team.board"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "org.manage"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "org_manage({ action: \"blackboard_claim\", params: { key, owner } })"
+      ]
+    },
+    {
+      "id": "doc.convert.pandoc",
+      "name": "Pandoc 通用文档转换",
+      "domain": "内容生产",
+      "kind": "dsh-native",
+      "source": "https://pandoc.org/",
+      "purpose": "在 Markdown、DOCX、PDF、LaTeX、EPUB、HTML 之间无损转换。",
+      "applicability": "多格式技术文档发布与论文格式转换。",
+      "limitations": "复杂排版样式需自定义模板。",
+      "alternatives": [
+        "doc.office.skills",
+        "doc.typeset.typst"
+      ],
+      "dependencies": [
+        "pandoc"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "brew install pandoc / apt install pandoc",
+      "examples": [
+        "pandoc report.md -o report.docx"
+      ]
+    },
+    {
+      "id": "doc.typeset.typst",
+      "name": "Typst 现代高速排版",
+      "domain": "内容生产",
+      "kind": "dsh-plugin",
+      "source": "https://github.com/typst/typst",
+      "purpose": "以毫秒级编译速度生成学术论文、报告与精美 PDF。",
+      "applicability": "需要高频预览和简洁语法的现代技术报告排版。",
+      "limitations": "部分传统期刊仍强制要求 LaTeX 源码。",
+      "alternatives": [
+        "doc.latex.studio",
+        "doc.convert.pandoc"
+      ],
+      "dependencies": [
+        "typst"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "cargo install typst-cli / brew install typst",
+      "examples": [
+        "typst compile design.typ design.pdf"
+      ]
+    },
+    {
+      "id": "doc.diagram.graphviz",
+      "name": "Graphviz 自动拓扑图生成",
+      "domain": "内容生产",
+      "kind": "dsh-native",
+      "source": "https://graphviz.org/",
+      "purpose": "将 DOT 声明式依赖图自动布局渲染为 SVG/PNG。",
+      "applicability": "复杂模块依赖图、状态机与大型组织拓扑可视化。",
+      "limitations": "极大规模节点图需调优布局引擎（dot/neato/sfdp）。",
+      "alternatives": [
+        "doc.diagram.mermaid"
+      ],
+      "dependencies": [
+        "dot"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "brew install graphviz / apt install graphviz",
+      "examples": [
+        "dot -Tsvg topology.dot -o topology.svg"
+      ]
+    },
+    {
+      "id": "ctx.search.session",
+      "name": "历史会话全文检索 / session-search",
+      "domain": "上下文组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/session-search)",
+      "purpose": "基于 SQLite FTS 对历史会话事件与上下文进行按需检索恢复。",
+      "applicability": "跨会话回忆既有决策、参数与历史排障过程。",
+      "limitations": "需启用对应会话持久化后端。",
+      "alternatives": [
+        "mem.experience.dual_layer"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via @deepseek-ai/dsh-session-search",
+      "examples": [
+        "Search prior sessions for \"cordis.patch.yml\""
+      ]
+    },
+    {
+      "id": "ctx.memory.working",
+      "name": "开放工作记忆便签 / ContextMemoryBridge",
+      "domain": "上下文组织",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/context-memory-bridge.js)",
+      "purpose": "让模型主动读写结构化工作记忆、监测上下文压力并保护用户钉扎约束。",
+      "applicability": "长程多步推理时的状态卸载与关键约束固定。",
+      "limitations": "工作记忆为会话级临时态。",
+      "alternatives": [
+        "mem.local.superlocalmemory"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "context.manage"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "ctx_manage({ action: \"mem_set\", params: { key: \"goal\", value: \"...\" } })"
+      ]
+    },
+    {
+      "id": "ctx.branch.session",
+      "name": "上下文分支与探索切换 / Context Branching",
+      "domain": "上下文组织",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/context-memory-bridge.js)",
+      "purpose": "创建独立工作记忆分支用于多假设探索，并可无损切回主分支。",
+      "applicability": "架构方案 A/B 探索与试错隔离。",
+      "limitations": "仅分支工作记忆与组织态，不回滚外部文件改动。",
+      "alternatives": [
+        "task.workflow.dag"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "context.manage"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "ctx_manage({ action: \"branch_create\", params: { name: \"exp-b\" } })"
+      ]
+    },
+    {
+      "id": "task.queue.background",
+      "name": "后台异步作业 / dsh-jobs",
+      "domain": "任务组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/jobs)",
+      "purpose": "在后台运行耗时脚本与批处理任务并异步追踪完成状态。",
+      "applicability": "长时构建、数据清洗与非阻塞并行任务。",
+      "limitations": "需明确取消与超时清理。",
+      "alternatives": [
+        "task.schedule.local"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "process.exec"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via DSH jobs package",
+      "examples": [
+        "Launch background batch job and poll status"
+      ]
+    },
+    {
+      "id": "task.plan.tracker",
+      "name": "轻量目标与进度追踪 / dsh-todo",
+      "domain": "任务组织",
+      "kind": "dsh-native",
+      "source": "deepseek-ai/deepseek-harness (packages/todo)",
+      "purpose": "以轻量清单追踪多步任务状态与阻塞点，不强制固定流程。",
+      "applicability": "跨多步工程实施时的进度可视化与交接。",
+      "limitations": "仅作状态外置工具，不替代决策。",
+      "alternatives": [
+        "task.workflow.dag"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "org.manage"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Built-in via DSH todo package",
+      "examples": [
+        "Update task checklist status"
+      ]
+    },
+    {
+      "id": "task.webhook.trigger",
+      "name": "外部事件 Webhook 触发 / ctx.webhookRuntime",
+      "domain": "任务组织",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (webhook runtime)",
+      "purpose": "接收外部系统 Webhook 事件并按规则触发自动化会话。",
+      "applicability": "CI 失败自动排查、Issue 到达自动分诊。",
+      "limitations": "必须做好签名验证与速率限制。",
+      "alternatives": [
+        "task.schedule.local"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.inbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Configure webhookRuntime rules in DSH profile",
+      "examples": [
+        "Trigger triage session on GitHub PR webhook"
+      ]
+    },
+    {
+      "id": "meta.composite.pipeline",
+      "name": "复合能力流水线合成 / Composite Tool",
+      "domain": "能力创造",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/capability-factory.js)",
+      "purpose": "将多个已注册能力声明式串联为单一可复用复合工具。",
+      "applicability": "高频多步组合操作封装，减少模型重复调度开销。",
+      "limitations": "受成员能力权限与步长预算约束。",
+      "alternatives": [
+        "meta.ptc.runtime"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T3-ephemeral",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "cap_create({ kind: \"composite_tool\", name, steps })"
+      ]
+    },
+    {
+      "id": "meta.skill.drafter",
+      "name": "DSH 技能包草稿生成器 / Skill Drafter",
+      "domain": "能力创造",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/capability-factory.js)",
+      "purpose": "生成符合 DSH kebab-case 与 Frontmatter 规范的 SKILL.md 草案。",
+      "applicability": "将验证有效的工作方法沉淀为按需加载技能文档。",
+      "limitations": "默认产出草案，持久化写入需确认。",
+      "alternatives": [
+        "mem.procedural.skill_store"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.write"
+      ],
+      "side_effects": "local-fs",
+      "reversible": true,
+      "trust_tier": "T3-ephemeral",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "cap_create({ kind: \"skill_draft\", name, description })"
+      ]
+    },
+    {
+      "id": "meta.test.sandbox",
+      "name": "L4 受控沙箱试用器 / cap_dry_run",
+      "domain": "能力创造",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/capability-learning.js)",
+      "purpose": "对陌生或新建能力执行受控试运行并返回真实结果或契约诊断。",
+      "applicability": "学习陌生接口、验证自建工具与排查调用错误。",
+      "limitations": "绝不伪造成功输出。",
+      "alternatives": [
+        "meta.creator.plugin"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "sandbox.compute"
+      ],
+      "side_effects": "compute-only",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "cap_dry_run({ id: \"calc_mean\", args: { values: [1,2,3] } })"
+      ]
+    },
+    {
+      "id": "mcp.issue.linear",
+      "name": "Linear 项目协作 / dsh-linear",
+      "domain": "外部服务",
+      "kind": "dsh-plugin",
+      "source": "deepseek-ai/deepseek-harness (packages/connector/linear)",
+      "purpose": "读写 Linear Issue、状态流转与项目周期规划。",
+      "applicability": "研发缺陷追踪与迭代任务同步。",
+      "limitations": "需 Linear API Key 授权。",
+      "alternatives": [
+        "swe.github.api"
+      ],
+      "dependencies": [
+        "LINEAR_API_KEY"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-mutation",
+      "reversible": true,
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Mount @deepseek-ai/dsh-linear in cordis.patch.yml",
+      "examples": [
+        "List assigned Linear issues in current cycle"
+      ]
+    },
+    {
+      "id": "mcp.collab.slack",
+      "name": "Slack 消息协作 MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "@modelcontextprotocol/server-slack / community Slack MCP",
+      "purpose": "检索频道历史消息、阅读讨论线程并在授权下发送通知。",
+      "applicability": "团队信息同步与跨频道上下文汇总。",
+      "limitations": "外发消息属外部副作用，建议确认后执行。",
+      "alternatives": [
+        "mcp.issue.linear"
+      ],
+      "dependencies": [
+        "SLACK_BOT_TOKEN"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-mutation",
+      "reversible": false,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Mount Slack MCP via dsh-mcp-client",
+      "examples": [
+        "Read recent messages in #engineering"
+      ]
+    },
+    {
+      "id": "mcp.storage.gdrive",
+      "name": "Google Drive 文档检索 MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "Google Drive MCP Server",
+      "purpose": "检索与读取授权范围的云端文档、表格与资料。",
+      "applicability": "跨团队资料整合与文档问答。",
+      "limitations": "需 OAuth 凭据并遵循最小权限。",
+      "alternatives": [
+        "km.wiki.notion"
+      ],
+      "dependencies": [
+        "Google OAuth"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Configure Google Drive MCP via dsh-mcp-client",
+      "examples": [
+        "Search Drive docs matching \"Design Spec\""
+      ]
+    },
+    {
+      "id": "mcp.monitor.sentry",
+      "name": "Sentry 线上异常追踪 MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "https://github.com/getsentry/sentry-mcp",
+      "purpose": "查询线上报错堆栈、影响用户数与关联提交以加速根因定位。",
+      "applicability": "生产告警排查与自动化修复闭环。",
+      "limitations": "需 SENTRY_AUTH_TOKEN，注意脱敏用户隐私字段。",
+      "alternatives": [
+        "swe.github.api"
+      ],
+      "dependencies": [
+        "SENTRY_AUTH_TOKEN"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "side_effects": "external-network",
+      "reversible": true,
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @sentry/mcp-server",
+      "examples": [
+        "Fetch latest unresolved error stacktrace"
+      ]
+    },
+    {
+      "id": "env.observer.runtime",
+      "name": "GIH 运行时观测器 / RuntimeObserver",
+      "domain": "环境感知",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/runtime-observer.js)",
+      "purpose": "本地记录工具调用频次、平均延迟、错误率与拓扑变更时间线。",
+      "applicability": "性能瓶颈定位、异常回溯与 DevTools 面板展示。",
+      "limitations": "纯本地内存环形缓冲，默认零外传。",
+      "alternatives": [
+        "env.inspect.cordis"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "env.inspect"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "org_manage({ action: \"status\" })"
+      ]
+    },
+    {
+      "id": "env.audit.mcp_hash",
+      "name": "MCP 契约哈希巡检 / McpBridge",
+      "domain": "环境感知",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (integrations/mcp/mcp-bridge.js)",
+      "purpose": "对外部 MCP 工具定义计算 SHA-256 指纹以识别 listChanged 漂移。",
+      "applicability": "接入第三方 MCP 时的契约一致性核验。",
+      "limitations": "仅检测定义变更，不替代代码审计。",
+      "alternatives": [
+        "env.inspect.cordis"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "env.inspect"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "mcpBridge.fingerprintToolList(\"github\", tools)"
+      ]
+    },
+    {
+      "id": "env.devtools.panel",
+      "name": "DSH DevTools 可视化面板 / gih-dsh-client",
+      "domain": "环境感知",
+      "kind": "dsh-plugin",
+      "source": "@gih-dsh/bundle (src/client.js)",
+      "purpose": "在 DSH Web/Desktop DevTools 底部挂载实时能力地图与组织拓扑面板。",
+      "applicability": "人类观察模型自主探索、能力激活与黑板协作过程。",
+      "limitations": "需在支持 devtools.bottom.tab 的 DSH 客户端加载。",
+      "alternatives": [
+        "env.observer.runtime"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "env.inspect"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Auto-discovered via exports[\"./client\"]",
+      "examples": [
+        "Open Ctrl/Cmd+Shift+. -> GIH-DSH tab"
+      ]
+    },
+    {
+      "id": "env.health.plugins",
+      "name": "插件与能力健康度检查 / CapabilityHealth",
+      "domain": "环境感知",
+      "kind": "gih-meta",
+      "source": "@gih-dsh/bundle (src/capability-registry.js)",
+      "purpose": "汇总已注册、已安装、已启用、已授权能力分布及哈希漂移状态。",
+      "applicability": "启动自检与排查能力不可用原因。",
+      "limitations": "不主动发起外部网络探活。",
+      "alternatives": [
+        "env.inspect.cordis"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "env.inspect"
+      ],
+      "side_effects": "none",
+      "reversible": true,
+      "trust_tier": "T0-core",
+      "install_hint": "Included in @gih-dsh/bundle",
+      "examples": [
+        "registry.getDomainsSummary()"
+      ]
+    },
+    {
+      "id": "core.search.ast_grep",
+      "name": "AST 语法树搜索 / ast-grep (sg)",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "ast-grep/ast-grep (Rust CLI)",
+      "purpose": "基于 tree-sitter AST 进行结构化代码搜索、规则扫描与安全批量重构。",
+      "applicability": "跨多语言代码库的模式匹配、API 迁移、代码规范批量改写。",
+      "limitations": "复杂跨文件类型推导需配合 LSP 或语言专用编译器。",
+      "alternatives": [
+        "core.search.ripgrep",
+        "swe.parse.tree_sitter"
+      ],
+      "dependencies": [
+        "tree-sitter"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install ast-grep  # or cargo install ast-grep --locked",
+      "side_effects": "使用 --rewrite 时会原地修改匹配文件。",
+      "reversible": true,
+      "examples": [
+        "sg run -p 'console.log($$$ARGS)' -l js src/",
+        "sg scan --rule rule.yml"
+      ]
+    },
+    {
+      "id": "core.json.jq",
+      "name": "JSON 流式处理器 / jq",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "jqlang/jq (C CLI)",
+      "purpose": "对 JSON 数据进行高速过滤、投影、映射、聚合与格式转换。",
+      "applicability": "API 响应解析、日志流清洗、配置文件提取与 Shell 管道编排。",
+      "limitations": "大文件全量加载内存受限，超大规模流式场景建议使用 --stream 或 DuckDB。",
+      "alternatives": [
+        "core.yaml.yq",
+        "data.sql.duckdb"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install jq  # or apt-get install -y jq",
+      "side_effects": "默认只读输出到 stdout。",
+      "reversible": true,
+      "examples": [
+        "jq '.entries[] | select(.domain==\"软件工程\") | .id' open-capabilities.json"
+      ]
+    },
+    {
+      "id": "core.yaml.yq",
+      "name": "YAML/TOML/XML 处理器 / yq",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "mikefarah/yq (Go CLI)",
+      "purpose": "以类似 jq 的语法读写与转换 YAML、JSON、TOML、XML 及 INI 配置。",
+      "applicability": "Kubernetes 清单、CI/CD workflow、Helm values 与多格式配置批处理。",
+      "limitations": "原地修改 (-i) 可能重排部分非标准 YAML 注释。",
+      "alternatives": [
+        "core.json.jq"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install yq  # or go install github.com/mikefarah/yq/v4@latest",
+      "side_effects": "使用 -i 参数会原地改写目标文件。",
+      "reversible": true,
+      "examples": [
+        "yq '.services | keys' docker-compose.yml",
+        "yq -o=json config.yaml"
+      ]
+    },
+    {
+      "id": "core.http.curl",
+      "name": "HTTP 客户端 / curl",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "curl/curl (libcurl CLI)",
+      "purpose": "通过 HTTP/HTTPS/FTP/gRPC 等协议发送请求、调试响应头与下载资源。",
+      "applicability": "REST API 探活、文件下载、Webhook 调试与网络连通性验证。",
+      "limitations": "不执行 JS；复杂 JSON 构造较繁琐，常需搭配 jq 或 HTTPie。",
+      "alternatives": [
+        "core.http.httpie",
+        "info.fetch.web"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Pre-installed on most Unix systems; brew install curl",
+      "side_effects": "发送非幂等 HTTP 请求会修改远端状态，-o 会写入本地文件。",
+      "reversible": false,
+      "examples": [
+        "curl -sS -H 'Accept: application/json' https://api.github.com/zen"
+      ]
+    },
+    {
+      "id": "core.http.httpie",
+      "name": "人性化 HTTP 调试工具 / HTTPie",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "httpie/cli (Python CLI)",
+      "purpose": "提供语法高亮、自动 JSON 序列化与简洁参数语法的现代 HTTP 客户端。",
+      "applicability": "开发者交互式 API 调试、OAuth/Bearer 认证测试与接口演示。",
+      "limitations": "Python 启动开销略高于原生 curl。",
+      "alternatives": [
+        "core.http.curl"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install httpie  # or brew install httpie",
+      "side_effects": "POST/PUT/DELETE 会改变远端服务状态。",
+      "reversible": false,
+      "examples": [
+        "http POST https://httpbin.org/post name=gih active:=true"
+      ]
+    },
+    {
+      "id": "core.db.sqlite3_cli",
+      "name": "SQLite 命令行工具 / sqlite3 CLI",
+      "domain": "基础操作",
+      "kind": "cli-tool",
+      "source": "sqlite/sqlite (C CLI)",
+      "purpose": "直接对本地 SQLite 数据库执行 SQL 查询、模式检查、导入导出 CSV/JSON。",
+      "applicability": "轻量级嵌入式数据库排查、会话库检查与本地表格快速查询。",
+      "limitations": "单文件写锁并发受限，不适合高并发分析型 OLAP。",
+      "alternatives": [
+        "data.sql.duckdb",
+        "mem.db.sqlite_mcp"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "Pre-installed on macOS/Linux; apt-get install -y sqlite3",
+      "side_effects": "DML/DDL 语句会直接修改 .db 文件。",
+      "reversible": false,
+      "examples": [
+        "sqlite3 -header -csv app.db 'SELECT * FROM users LIMIT 10;'"
+      ]
+    },
+    {
+      "id": "info.academic.semantic_scholar",
+      "name": "Semantic Scholar 学术 API / S2 Graph API",
+      "domain": "信息获取",
+      "kind": "api-integration",
+      "source": "Semantic Scholar Academic Graph API",
+      "purpose": "按关键词、DOI 或作者检索 2 亿+ 学术论文，获取引用图、摘要与影响力指标。",
+      "applicability": "文献综述、引用链追踪、论文新颖性核验与作者画像分析。",
+      "limitations": "无 API Key 时共享公共速率限制（易 429）。",
+      "alternatives": [
+        "sci.academic.s2",
+        "info.academic.openalex",
+        "info.academic.arxiv"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Configure optional SEMANTIC_SCHOLAR_API_KEY env var",
+      "side_effects": "纯只读外部查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://api.semanticscholar.org/graph/v1/paper/search?query=RAG"
+      ]
+    },
+    {
+      "id": "info.academic.openalex",
+      "name": "OpenAlex 开放学术目录 / OpenAlex API",
+      "domain": "信息获取",
+      "kind": "api-integration",
+      "source": "ourresearch/openalex (REST API)",
+      "purpose": "无鉴权检索全球开放学术实体（Works、Authors、Institutions、Sources、Concepts）。",
+      "applicability": "大规模文献计量分析、机构合作网络与开放获取论文发现。",
+      "limitations": "部分非英文或最新预印本元数据存在延迟。",
+      "alternatives": [
+        "sci.academic.openalex",
+        "info.academic.semantic_scholar"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "No key required; pass mailto=<email> for polite pool",
+      "side_effects": "纯只读 HTTP GET 查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://api.openalex.org/works?search=agentic+harness"
+      ]
+    },
+    {
+      "id": "info.academic.crossref",
+      "name": "Crossref DOI 元数据 API / Crossref REST",
+      "domain": "信息获取",
+      "kind": "api-integration",
+      "source": "CrossRef/rest-api-doc",
+      "purpose": "通过 DOI 精确解析出版商官方书目元数据、期刊卷期、作者与基金信息。",
+      "applicability": "参考文献核验、BibTeX 生成与 DOI 真实性验证。",
+      "limitations": "仅覆盖注册了 DOI 的出版物，不含预印本全文。",
+      "alternatives": [
+        "sci.citation.crossref",
+        "info.academic.unpaywall"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "No key required; use User-Agent with contact email",
+      "side_effects": "纯只读查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://api.crossref.org/works/10.1038/s41586-021-03819-2"
+      ]
+    },
+    {
+      "id": "info.academic.unpaywall",
+      "name": "Unpaywall 开放获取解析 / Unpaywall API",
+      "domain": "信息获取",
+      "kind": "api-integration",
+      "source": "ourresearch/unpaywall",
+      "purpose": "根据 DOI 自动发现合法的开放获取（OA）PDF 下载链接与版本状态。",
+      "applicability": "付费墙论文合法全文获取、OA 覆盖率统计。",
+      "limitations": "必须提供 email 参数；不保证每篇论文都有 OA 版本。",
+      "alternatives": [
+        "info.academic.arxiv",
+        "info.academic.crossref"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Pass ?email=<your_email> in REST requests",
+      "side_effects": "纯只读查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://api.unpaywall.org/v2/10.1038/s41586-021-03819-2?email=dev@example.com"
+      ]
+    },
+    {
+      "id": "info.kb.wikidata_sparql",
+      "name": "Wikidata SPARQL 查询 / Wikidata Query Service",
+      "domain": "信息获取",
+      "kind": "api-integration",
+      "source": "Wikimedia Wikidata SPARQL Endpoint",
+      "purpose": "通过 SPARQL 查询 Wikidata 结构化知识图谱中的实体、属性与跨语言关系。",
+      "applicability": "百科级实体消歧、时间线事实核查与结构化知识抽取。",
+      "limitations": "单次查询默认 60 秒超时，复杂图遍历易超时。",
+      "alternatives": [
+        "info.kb.wikipedia"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Endpoint: https://query.wikidata.org/sparql",
+      "side_effects": "纯只读查询。",
+      "reversible": true,
+      "examples": [
+        "SELECT ?item ?itemLabel WHERE { ?item wdt:P31 wd:Q5 } LIMIT 10"
+      ]
+    },
+    {
+      "id": "km.vector.chroma_mcp",
+      "name": "Chroma 向量库服务 / Chroma MCP Server",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "chroma-core/chroma-mcp",
+      "purpose": "以轻量级嵌入式或客户端/服务器模式管理 Chroma 向量集合与语义检索。",
+      "applicability": "本地 RAG 原型、文档切片存储与多集合元数据过滤。",
+      "limitations": "超千万级向量生产环境建议切换 Milvus 或 Qdrant 集群。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "km.vector.milvus_mcp",
+        "km.vector.weaviate_mcp"
+      ],
+      "dependencies": [
+        "chromadb"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx chroma-mcp --client-type persistent --data-dir ./chroma_db",
+      "side_effects": "向本地 data-dir 写入向量索引与 SQLite 元数据。",
+      "reversible": true,
+      "examples": [
+        "chroma_create_collection(name='research_notes')",
+        "chroma_query_documents(query_texts=['RAG'])"
+      ]
+    },
+    {
+      "id": "km.vector.milvus_mcp",
+      "name": "Milvus 分布式向量检索 / Milvus MCP",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "zilliztech/mcp-server-milvus",
+      "purpose": "连接 Milvus 或 Milvus Lite 执行大规模混合向量检索（稠密+稀疏）与标量过滤。",
+      "applicability": "企业级知识库、十亿级向量检索与高并发语义召回。",
+      "limitations": "完整部署依赖 etcd/MinIO/Pulsar 或使用 Zilliz Cloud。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "km.vector.weaviate_mcp"
+      ],
+      "dependencies": [
+        "pymilvus"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-server-milvus --uri http://localhost:19530",
+      "side_effects": "写操作会变更集合数据与索引。",
+      "reversible": false,
+      "examples": [
+        "milvus_vector_search(collection_name='docs', query_text='harness')"
+      ]
+    },
+    {
+      "id": "km.vector.weaviate_mcp",
+      "name": "Weaviate 混合向量库 / Weaviate MCP",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "weaviate/weaviate-mcp-server",
+      "purpose": "结合 BM25 关键词与向量语义的混合检索及 GraphQL/对象模式管理。",
+      "applicability": "多租户 RAG、语义+精确关键词混合搜索知识库。",
+      "limitations": "需配置 Weaviate 实例连接与可选向量化模块密钥。",
+      "alternatives": [
+        "km.vector.qdrant",
+        "km.vector.milvus_mcp"
+      ],
+      "dependencies": [
+        "weaviate-client"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx weaviate-mcp-server",
+      "side_effects": "变更操作会写入 Weaviate 集合。",
+      "reversible": false,
+      "examples": [
+        "weaviate_hybrid_search(collection='Articles', query='DSH')"
+      ]
+    },
+    {
+      "id": "km.search.elasticsearch_mcp",
+      "name": "Elasticsearch 全文与向量搜索 / ES MCP",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "elastic/mcp-server-elasticsearch",
+      "purpose": "通过 Elasticsearch Query DSL 与 ES|QL 进行全文检索、聚合分析与日志查询。",
+      "applicability": "大规模文档库全文检索、可观测日志排查与企业搜索。",
+      "limitations": "需连接 ES 8.x+ 集群及配置 API Key 或 Basic Auth。",
+      "alternatives": [
+        "km.fts.sqlite_fts5",
+        "km.vector.qdrant"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "ES_URL=http://localhost:9200 npx -y @elastic/mcp-server-elasticsearch",
+      "side_effects": "只读查询安全；写入工具需额外权限。",
+      "reversible": true,
+      "examples": [
+        "search(index='logs-*', query={'match': {'level': 'ERROR'}})"
+      ]
+    },
+    {
+      "id": "km.graph.neo4j_mcp",
+      "name": "Neo4j 图数据库 / Neo4j Cypher MCP",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "neo4j-contrib/mcp-neo4j",
+      "purpose": "执行 Cypher 图查询、模式探索与 GraphRAG 实体关系多跳推理。",
+      "applicability": "复杂依赖图谱、知识图谱问答、血缘分析与路径发现。",
+      "limitations": "无限制 Cypher 查询可能触发全图扫描，需设只读账号与超时。",
+      "alternatives": [
+        "km.graph.mcp_memory",
+        "mem.graph.graphiti"
+      ],
+      "dependencies": [
+        "neo4j"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-neo4j-cypher --db-url bolt://localhost:7687",
+      "side_effects": "write-cypher 工具会修改图节点与边。",
+      "reversible": false,
+      "examples": [
+        "MATCH (a:Paper)-[:CITES]->(b:Paper) RETURN a.title, b.title LIMIT 20"
+      ]
+    },
+    {
+      "id": "km.doc.confluence_mcp",
+      "name": "Confluence 企业维基 / Confluence MCP",
+      "domain": "知识管理",
+      "kind": "mcp-server",
+      "source": "sooperset/mcp-atlassian (PyPI)",
+      "purpose": "检索、读取与更新 Atlassian Confluence 空间页面及团队技术文档。",
+      "applicability": "企业内部 Wiki 问答、Runbook 同步与设计文档沉淀。",
+      "limitations": "需配置 CONFLUENCE_URL 与个人访问令牌。",
+      "alternatives": [
+        "km.wiki.notion",
+        "km.vault.obsidian"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-atlassian",
+      "side_effects": "页面创建/更新会直接修改团队共享 Wiki。",
+      "reversible": true,
+      "examples": [
+        "confluence_search(query='space=ENG AND title~architecture')"
+      ]
+    },
+    {
+      "id": "km.parse.markitdown",
+      "name": "多格式转 Markdown / Microsoft MarkItDown",
+      "domain": "知识管理",
+      "kind": "python-runtime",
+      "source": "microsoft/markitdown (PyPI)",
+      "purpose": "将 PDF、DOCX、PPTX、XLSX、HTML、音频与图片统一转为结构化 Markdown。",
+      "applicability": "RAG 文档入库预处理、办公文件快速阅读与知识提取。",
+      "limitations": "复杂扫描 PDF 排版还原不如专用 OCR/布局解析模型。",
+      "alternatives": [
+        "doc.convert.pandoc",
+        "doc.ocr.tesseract"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install 'markitdown[all]'",
+      "side_effects": "纯转换，仅在显式重定向时写入输出文件。",
+      "reversible": true,
+      "examples": [
+        "markitdown report.pdf -o report.md"
+      ]
+    },
+    {
+      "id": "mem.db.redis_mcp",
+      "name": "Redis 键值与向量缓存 / Redis MCP",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "redis/mcp-redis",
+      "purpose": "管理 Redis 键值、Hash、Stream、TTL 过期与 RediSearch 向量索引。",
+      "applicability": "低延迟会话状态记忆、分布式限流缓存与任务消息队列。",
+      "limitations": "内存型存储，需配置 AOF/RDB 持久化策略。",
+      "alternatives": [
+        "mem.store.sqlite_vec",
+        "km.vector.qdrant"
+      ],
+      "dependencies": [
+        "redis-py"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx --from git+https://github.com/redis/mcp-redis.git redis-mcp-server",
+      "side_effects": "SET/DEL/FLUSH 会修改或清除内存键值。",
+      "reversible": false,
+      "examples": [
+        "redis_set(key='session:42', value='active', ex=3600)"
+      ]
+    },
+    {
+      "id": "mem.db.mongodb_mcp",
+      "name": "MongoDB 文档记忆库 / MongoDB MCP",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "mongodb-js/mongodb-mcp-server",
+      "purpose": "连接 MongoDB / Atlas 执行文档 CRUD、聚合管道与索引管理。",
+      "applicability": "半结构化对话记录归档、Agent 长期事件日志与配置存储。",
+      "limitations": "写操作与删除需通过 readOnly 模式或 RBAC 严格限制。",
+      "alternatives": [
+        "mem.store.sqlite_vec",
+        "data.sql.dbhub"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y mongodb-mcp-server --connectionString mongodb://localhost:27017",
+      "side_effects": "insert/update/delete 会直接变更数据库集合。",
+      "reversible": false,
+      "examples": [
+        "find(database='agent', collection='memories', filter={'tag': 'pref'})"
+      ]
+    },
+    {
+      "id": "mem.db.sqlite_mcp",
+      "name": "SQLite 本地记忆 MCP / SQLite MCP Server",
+      "domain": "长期记忆",
+      "kind": "mcp-server",
+      "source": "mcp-server-sqlite (PyPI)",
+      "purpose": "通过结构化 MCP 工具读写本地 SQLite 表、建表并记录分析洞察。",
+      "applicability": "单机 Agent 长期记忆表、零运维经验沉淀与轻量 BI。",
+      "limitations": "无内置向量检索，需搭配 sqlite-vec 扩展。",
+      "alternatives": [
+        "core.db.sqlite3_cli",
+        "mem.store.sqlite_vec"
+      ],
+      "dependencies": [
+        "sqlite3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-server-sqlite --db-path ./memory.db",
+      "side_effects": "write_query 会修改本地 SQLite 数据库文件。",
+      "reversible": false,
+      "examples": [
+        "read_query(query='SELECT * FROM insights ORDER BY ts DESC LIMIT 10')"
+      ]
+    },
+    {
+      "id": "mem.platform.zep",
+      "name": "Zep 会话记忆层 / Zep Graph Memory",
+      "domain": "长期记忆",
+      "kind": "api-integration",
+      "source": "getzep/zep",
+      "purpose": "为 AI Agent 提供时序知识图谱、自动摘要压缩与事实抽取记忆服务。",
+      "applicability": "多轮长周期对话助手、用户画像持续演化与时间感知召回。",
+      "limitations": "自托管需运行后端服务与 Neo4j/Postgres，或使用 Zep Cloud。",
+      "alternatives": [
+        "mem.graph.graphiti",
+        "mem.cloud.mem0"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install zep-python",
+      "side_effects": "写入会更新远端用户记忆图谱。",
+      "reversible": false,
+      "examples": [
+        "zep.memory.add(session_id='s1', messages=[...])"
+      ]
+    },
+    {
+      "id": "mem.platform.letta",
+      "name": "Letta 分层状态记忆 / Letta (MemGPT)",
+      "domain": "长期记忆",
+      "kind": "python-runtime",
+      "source": "letta-ai/letta",
+      "purpose": "实现 OS 式核心记忆/归档记忆/召回记忆分页与 Agent 自我编辑记忆机制。",
+      "applicability": "需要长期自主维护人设、状态与工作备忘录的常驻 Agent。",
+      "limitations": "独立 Agent 运行时较重，接入外部 Harness 需通过 API。",
+      "alternatives": [
+        "mem.experience.dual_layer",
+        "mem.local.superlocalmemory"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install letta",
+      "side_effects": "持久化写入 Agent core/archival 存储。",
+      "reversible": true,
+      "examples": [
+        "client.agents.messages.create(agent_id=aid, messages=[...])"
+      ]
+    },
+    {
+      "id": "mem.search.cognee",
+      "name": "Cognee 语义记忆引擎 / Cognee",
+      "domain": "长期记忆",
+      "kind": "python-runtime",
+      "source": "topoteretes/cognee",
+      "purpose": "将非结构化文档自动 ETL 为向量+图谱双模记忆层，支持增量更新与问答。",
+      "applicability": "跨项目文档知识化、个人/团队经验库自动图谱构建。",
+      "limitations": "cognify 管道依赖 LLM 抽取实体，初始建库消耗较多 Token。",
+      "alternatives": [
+        "mem.graph.graphiti",
+        "km.index.llamaindex"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install cognee",
+      "side_effects": "生成本地/远端图与向量存储，并调用配置好的 LLM API。",
+      "reversible": true,
+      "examples": [
+        "await cognee.add('notes.md'); await cognee.cognify()"
+      ]
+    },
+    {
+      "id": "swe.parse.tree_sitter",
+      "name": "Tree-sitter 增量语法解析 / tree-sitter",
+      "domain": "软件工程",
+      "kind": "python-runtime",
+      "source": "tree-sitter/tree-sitter",
+      "purpose": "为数十种编程语言提供高速、容错的增量 CST/AST 解析与 S-expression 查询。",
+      "applicability": "代码分块（Chunking）、符号索引构建、跨语言静态分析。",
+      "limitations": "仅提供语法层结构，不包含跨文件语义类型系统。",
+      "alternatives": [
+        "core.search.ast_grep",
+        "swe.lsp.diagnostics"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install tree-sitter tree-sitter-languages",
+      "side_effects": "纯内存只读解析。",
+      "reversible": true,
+      "examples": [
+        "parser.parse(source_bytes).root_node.sexp()"
+      ]
+    },
+    {
+      "id": "swe.type.mypy",
+      "name": "Mypy Python 静态类型检查 / mypy",
+      "domain": "软件工程",
+      "kind": "cli-tool",
+      "source": "python/mypy (PyPI)",
+      "purpose": "对 Python 类型注解进行静态验证，在运行前捕获接口不匹配与 None 解引用错误。",
+      "applicability": "大型 Python 仓库 CI 门禁、重构安全网与 API 契约核查。",
+      "limitations": "动态元编程或缺失 stub 的第三方库需配合忽略规则。",
+      "alternatives": [
+        "swe.lint.ruff"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install mypy",
+      "side_effects": "仅写入本地 .mypy_cache 缓存目录。",
+      "reversible": true,
+      "examples": [
+        "mypy --strict src/"
+      ]
+    },
+    {
+      "id": "swe.lint.biome",
+      "name": "Biome JS/TS 格式化与检查 / Biome",
+      "domain": "软件工程",
+      "kind": "cli-tool",
+      "source": "biomejs/biome (Rust CLI)",
+      "purpose": "一体化的高速 JavaScript/TypeScript/JSON/CSS Formatter 与 Linter。",
+      "applicability": "替代 ESLint + Prettier 组合，用于前端与 Node.js 项目 CI 检查。",
+      "limitations": "部分小众 ESLint 框架插件生态尚在完善中。",
+      "alternatives": [
+        "swe.lint.eslint"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "npm install -D @biomejs/biome",
+      "side_effects": "使用 --write 会原地格式化并修复代码。",
+      "reversible": true,
+      "examples": [
+        "npx biome check --write src/"
+      ]
+    },
+    {
+      "id": "swe.security.trivy",
+      "name": "Trivy 容器与依赖漏洞扫描 / Trivy",
+      "domain": "软件工程",
+      "kind": "cli-tool",
+      "source": "aquasecurity/trivy (Go CLI)",
+      "purpose": "一站式扫描容器镜像、文件系统、Git 仓库、IaC 与 SBOM 中的 CVE 漏洞及密钥。",
+      "applicability": "发版前安全审计、Docker 镜像基线检查与供应链风险扫描。",
+      "limitations": "首次运行需联网下载漏洞数据库（支持离线 DB）。",
+      "alternatives": [
+        "swe.security.semgrep",
+        "meta.security.gitleaks"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install trivy  # or apt-get install trivy",
+      "side_effects": "只读扫描目标，仅更新本地 Trivy DB 缓存。",
+      "reversible": true,
+      "examples": [
+        "trivy fs --severity HIGH,CRITICAL .",
+        "trivy image python:3.12-slim"
+      ]
+    },
+    {
+      "id": "math.formal.lean4",
+      "name": "Lean 4 形式化定理证明 / Lean 4",
+      "domain": "数学计算",
+      "kind": "cli-tool",
+      "source": "leanprover/lean4",
+      "purpose": "基于依赖类型论的交互式定理证明器与编程语言，可机器验证数学证明。",
+      "applicability": "严格数学定理形式化、算法正确性证明与 Mathlib 检索验证。",
+      "limitations": "学习曲线陡峭；Mathlib 全量编译耗时与内存占用高。",
+      "alternatives": [
+        "math.formal.coq",
+        "math.smt.z3"
+      ],
+      "dependencies": [
+        "elan"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh",
+      "side_effects": "编译会写入 .lake 构建缓存。",
+      "reversible": true,
+      "examples": [
+        "lake env lean Main.lean"
+      ]
+    },
+    {
+      "id": "math.formal.coq",
+      "name": "Coq/Rocq 证明助理 / Coq Proof Assistant",
+      "domain": "数学计算",
+      "kind": "cli-tool",
+      "source": "coq/coq (Rocq Prover)",
+      "purpose": "基于归纳构造演算（CIC）的形式化验证系统，支持将证明提取为 OCaml/Haskell 代码。",
+      "applicability": "编译器验证、密码协议安全证明与程序语言元理论。",
+      "limitations": "证明脚本维护成本高，大项目构建较慢。",
+      "alternatives": [
+        "math.formal.lean4",
+        "math.smt.z3"
+      ],
+      "dependencies": [
+        "opam"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "opam install coq  # or brew install coq",
+      "side_effects": "编译生成 .vo/.glob 产物。",
+      "reversible": true,
+      "examples": [
+        "coqc theorem.v"
+      ]
+    },
+    {
+      "id": "math.cas.sage",
+      "name": "SageMath 开源计算机代数 / SageMath",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "sagemath/sage",
+      "purpose": "整合数论、代数几何、组合数学、群论与密码学的高级开源数学计算平台。",
+      "applicability": "椭圆曲线密码学验证、抽象代数运算与研究级符号计算。",
+      "limitations": "完整环境体积数 GB，安装较慢。",
+      "alternatives": [
+        "math.python.sympy",
+        "math.python.scipy"
+      ],
+      "dependencies": [
+        "conda"
+      ],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "conda install -c conda-forge sage",
+      "side_effects": "纯本地计算，无外部副作用。",
+      "reversible": true,
+      "examples": [
+        "sage -c 'print(factor(2^67 - 1))'"
+      ]
+    },
+    {
+      "id": "math.api.wolfram_alpha",
+      "name": "Wolfram Alpha 计算知识 API / Wolfram Alpha",
+      "domain": "数学计算",
+      "kind": "api-integration",
+      "source": "Wolfram Research API",
+      "purpose": "提供符号积分、微分方程求解、单位换算与科学常数查询的权威计算引擎。",
+      "applicability": "复杂闭式解交叉核验、物理量纲校验与自然语言数学问答。",
+      "limitations": "需配置 WOLFRAM_APP_ID；闭源商用 API 有调用配额限制。",
+      "alternatives": [
+        "math.python.sympy",
+        "math.cas.sage"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Set WOLFRAM_APP_ID env var",
+      "side_effects": "纯只读外部查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://api.wolframalpha.com/v2/query?input=integrate+x^2*sin(x)"
+      ]
+    },
+    {
+      "id": "math.num.numpy",
+      "name": "NumPy 多维数组计算 / NumPy",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "numpy/numpy (PyPI)",
+      "purpose": "提供高性能 N 维 ndarray、BLAS/LAPACK 线性代数、FFT 与随机数生成。",
+      "applicability": "数值模拟、矩阵分解、信号处理与科学计算底座。",
+      "limitations": "仅支持 CPU 内存运算，GPU 加速需用 CuPy/JAX/PyTorch。",
+      "alternatives": [
+        "math.python.scipy"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install numpy",
+      "side_effects": "纯内存计算。",
+      "reversible": true,
+      "examples": [
+        "np.linalg.svd(A, full_matrices=False)"
+      ]
+    },
+    {
+      "id": "math.opt.ortools",
+      "name": "Google OR-Tools 组合优化 / OR-Tools",
+      "domain": "数学计算",
+      "kind": "python-runtime",
+      "source": "google/or-tools (PyPI)",
+      "purpose": "内置 CP-SAT 约束规划、线性/整数规划（LP/MIP）、路径规划（VRP）与网络流求解器。",
+      "applicability": "排班调度、车辆路径优化、资源分配与离散组合优化问题。",
+      "limitations": "大规模 NP-hard 实例需合理设置求解超时与启发式策略。",
+      "alternatives": [
+        "math.opt.cvxpy",
+        "math.smt.z3"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install ortools",
+      "side_effects": "纯内存求解。",
+      "reversible": true,
+      "examples": [
+        "from ortools.sat.python import cp_model"
+      ]
+    },
+    {
+      "id": "data.sql.clickhouse_mcp",
+      "name": "ClickHouse 分析数据库 / ClickHouse MCP",
+      "domain": "数据科学",
+      "kind": "mcp-server",
+      "source": "ClickHouse/mcp-clickhouse",
+      "purpose": "对 ClickHouse 列式 OLAP 集群执行高速只读 SQL 聚合分析与表结构检查。",
+      "applicability": "海量日志、埋点事件、实时监控指标与亿级宽表分析。",
+      "limitations": "需配置连接凭证并建议绑定只读用户防止重查询拖垮集群。",
+      "alternatives": [
+        "data.sql.duckdb",
+        "data.sql.dbhub"
+      ],
+      "dependencies": [
+        "clickhouse-connect"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-clickhouse",
+      "side_effects": "默认仅执行只读 SELECT 查询。",
+      "reversible": true,
+      "examples": [
+        "run_select_query(query='SELECT count() FROM events WHERE dt >= today() - 7')"
+      ]
+    },
+    {
+      "id": "data.sql.duckdb_cli",
+      "name": "DuckDB 本地分析 CLI / duckdb CLI",
+      "domain": "数据科学",
+      "kind": "cli-tool",
+      "source": "duckdb/duckdb (C++ CLI)",
+      "purpose": "零服务直接对本地/S3 的 Parquet、CSV、JSON 执行列式 vectorized SQL 分析。",
+      "applicability": "本地大数据快速聚合、格式转换（CSV→Parquet）与临时 ETL。",
+      "limitations": "不适合高并发在线事务写入（OLTP）。",
+      "alternatives": [
+        "data.sql.duckdb",
+        "core.db.sqlite3_cli"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install duckdb  # or curl https://install.duckdb.org | sh",
+      "side_effects": "使用 COPY TO 会写入导出文件，指定数据库文件会持久化变更。",
+      "reversible": true,
+      "examples": [
+        "duckdb -c \"SELECT * FROM 'data.parquet' LIMIT 20;\""
+      ]
+    },
+    {
+      "id": "data.ml.xgboost",
+      "name": "XGBoost 梯度提升树 / XGBoost",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "dmlc/xgboost (PyPI)",
+      "purpose": "高效可扩展的梯度提升决策树（GBDT）库，支持表格分类、回归与排序。",
+      "applicability": "结构化表格预测、特征重要性分析与竞赛级基线建模。",
+      "limitations": "需警惕过拟合与类别不平衡；超参调优建议配合交叉验证。",
+      "alternatives": [
+        "data.ml.sklearn"
+      ],
+      "dependencies": [
+        "python3",
+        "numpy"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install xgboost",
+      "side_effects": "训练本身在内存完成，保存模型会写入文件。",
+      "reversible": true,
+      "examples": [
+        "xgb.XGBClassifier(n_estimators=200, max_depth=5).fit(X_train, y_train)"
+      ]
+    },
+    {
+      "id": "data.viz.matplotlib",
+      "name": "Matplotlib 出版级绘图 / Matplotlib",
+      "domain": "数据科学",
+      "kind": "python-runtime",
+      "source": "matplotlib/matplotlib (PyPI)",
+      "purpose": "高度可控的 2D 静态科学图表绘制库，支持导出 PDF/SVG/PNG 矢量图。",
+      "applicability": "学术论文插图、误差棒/置信区间图与多子图精确排版。",
+      "limitations": "默认样式需美化，交互式网页图表建议用 Plotly。",
+      "alternatives": [
+        "data.viz.plotly",
+        "doc.diagram.mermaid"
+      ],
+      "dependencies": [
+        "python3",
+        "numpy"
+      ],
+      "permissions": [
+        "fs.write"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install matplotlib",
+      "side_effects": "savefig 会写入图像文件。",
+      "reversible": true,
+      "examples": [
+        "plt.savefig('figure1.pdf', dpi=300, bbox_inches='tight')"
+      ]
+    },
+    {
+      "id": "data.geo.gdal",
+      "name": "GDAL 地理空间数据工具 / GDAL/OGR",
+      "domain": "数据科学",
+      "kind": "cli-tool",
+      "source": "OSGeo/gdal",
+      "purpose": "支持 200+ 栅格与矢量地理空间格式的投影转换、裁剪、重采样与元数据检查。",
+      "applicability": "遥感影像预处理、GeoJSON/Shapefile 转换与空间 ETL。",
+      "limitations": "C/C++ 编译依赖较重，建议通过 Conda 或系统包管理器安装。",
+      "alternatives": [
+        "sci.geo.qgis"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "conda install -c conda-forge gdal  # or brew install gdal",
+      "side_effects": "转换命令会生成新的栅格或矢量文件。",
+      "reversible": true,
+      "examples": [
+        "gdalinfo input.tif",
+        "ogr2ogr -f GeoJSON out.json in.shp"
+      ]
+    },
+    {
+      "id": "data.etl.dbt",
+      "name": "dbt SQL 数据变换 / dbt-core",
+      "domain": "数据科学",
+      "kind": "cli-tool",
+      "source": "dbt-labs/dbt-core (PyPI)",
+      "purpose": "以软件工程方式管理 SQL 数据仓库变换模型、血缘图、文档与数据质量测试。",
+      "applicability": "数仓分层建模（staging/marts）、指标口径统一与自动化测试。",
+      "limitations": "需搭配具体适配器（dbt-duckdb、dbt-postgres 等）。",
+      "alternatives": [
+        "data.sql.duckdb",
+        "data.sql.clickhouse_mcp"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install dbt-core dbt-duckdb",
+      "side_effects": "dbt run 会在目标数仓创建/替换视图与表。",
+      "reversible": false,
+      "examples": [
+        "dbt run --select +revenue_marts",
+        "dbt test"
+      ]
+    },
+    {
+      "id": "sci.astro.astropy",
+      "name": "Astropy 天文计算库 / Astropy",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "astropy/astropy (PyPI)",
+      "purpose": "提供天球坐标变换、FITS 影像读写、物理单位量纲检查与宇宙学计算。",
+      "applicability": "天文观测数据分析、光谱处理与带单位物理公式核验。",
+      "limitations": "专业天文学场景为主；通用科学计算可配合 SciPy。",
+      "alternatives": [
+        "math.python.scipy"
+      ],
+      "dependencies": [
+        "python3",
+        "numpy"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install astropy",
+      "side_effects": "纯计算，仅在保存 FITS 时写入磁盘。",
+      "reversible": true,
+      "examples": [
+        "from astropy.coordinates import SkyCoord"
+      ]
+    },
+    {
+      "id": "sci.geo.qgis",
+      "name": "QGIS 地理信息系统 / QGIS Headless",
+      "domain": "科学研究",
+      "kind": "cli-tool",
+      "source": "qgis/QGIS (PyQGIS / qgis_process)",
+      "purpose": "通过 qgis_process CLI 或 PyQGIS 执行空间分析、缓冲区、叠置分析与制图导出。",
+      "applicability": "环境科学、城市规划、生态制图与矢量栅格复合分析。",
+      "limitations": "安装包体积较大，无头模式需正确配置 QT_QPA_PLATFORM=offscreen。",
+      "alternatives": [
+        "data.geo.gdal"
+      ],
+      "dependencies": [
+        "gdal"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "conda install -c conda-forge qgis  # or apt-get install qgis",
+      "side_effects": "算法执行会输出新图层文件。",
+      "reversible": true,
+      "examples": [
+        "qgis_process run native:buffer --INPUT=roads.shp --DISTANCE=50 --OUTPUT=buf.shp"
+      ]
+    },
+    {
+      "id": "sci.author.orcid",
+      "name": "ORCID 学者身份 API / ORCID Public API",
+      "domain": "科学研究",
+      "kind": "api-integration",
+      "source": "ORCID/ORCID-Source (REST API)",
+      "purpose": "根据 ORCID iD 解析学者官方认证的履历、机构、基金与发表成果列表。",
+      "applicability": "学者重名消歧、学术简历核验与合作关系审查。",
+      "limitations": "公开 API 仅返回用户设为 Public 的字段。",
+      "alternatives": [
+        "info.academic.openalex",
+        "info.academic.semantic_scholar"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "No key required for public read endpoint https://pub.orcid.org/v3.0/",
+      "side_effects": "纯只读查询。",
+      "reversible": true,
+      "examples": [
+        "GET https://pub.orcid.org/v3.0/0000-0002-1825-0097/works"
+      ]
+    },
+    {
+      "id": "sci.physics.pint",
+      "name": "Pint 物理量纲校验 / Pint",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "hgrecco/pint (PyPI)",
+      "purpose": "为 Python 数值附着 SI/英制等物理单位，自动完成换算与量纲一致性检查。",
+      "applicability": "工程计算审查、物理公式防错与跨单位数据对齐。",
+      "limitations": "频繁逐元素操作会带来 Python 层开销。",
+      "alternatives": [
+        "sci.astro.astropy",
+        "math.python.sympy"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install pint",
+      "side_effects": "纯内存计算。",
+      "reversible": true,
+      "examples": [
+        "(3 * ureg.meter / (2 * ureg.second)).to('km/hour')"
+      ]
+    },
+    {
+      "id": "sci.bio.scanpy",
+      "name": "Scanpy 单细胞组学 / Scanpy",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "scverse/scanpy (PyPI)",
+      "purpose": "基于 AnnData 提供单细胞 RNA-seq 质控、标准化、聚类、UMAP 降维与差异表达分析。",
+      "applicability": "生物信息学单细胞数据挖掘与细胞群注释。",
+      "limitations": "百万级细胞矩阵需较大内存或配合 RAPIDS GPU 加速。",
+      "alternatives": [
+        "sci.bio.biopython"
+      ],
+      "dependencies": [
+        "python3",
+        "numpy",
+        "scipy"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install scanpy",
+      "side_effects": "保存 .h5ad 与图像时会写入本地文件。",
+      "reversible": true,
+      "examples": [
+        "sc.pp.normalize_total(adata); sc.tl.leiden(adata)"
+      ]
+    },
+    {
+      "id": "sci.chem.ase",
+      "name": "ASE 原子模拟环境 / Atomic Simulation Environment",
+      "domain": "科学研究",
+      "kind": "python-runtime",
+      "source": "ase/ase (PyPI)",
+      "purpose": "统一构建、操作、可视化晶体/分子结构并对接 DFT/分子动力学计算器。",
+      "applicability": "材料科学、计算化学结构建模与 CIF/XYZ/POSCAR 格式转换。",
+      "limitations": "高精度第一性原理计算需外接 VASP/QE/GPAW 后端。",
+      "alternatives": [
+        "sci.chem.rdkit"
+      ],
+      "dependencies": [
+        "python3",
+        "numpy",
+        "scipy"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install ase",
+      "side_effects": "导出结构文件或轨迹时写入磁盘。",
+      "reversible": true,
+      "examples": [
+        "from ase.build import bulk; atoms = bulk('Cu', 'fcc', a=3.6)"
+      ]
+    },
+    {
+      "id": "sci.repro.dvc",
+      "name": "DVC 数据与实验版本管理 / DVC",
+      "domain": "科学研究",
+      "kind": "cli-tool",
+      "source": "iterative/dvc (PyPI)",
+      "purpose": "类似 Git 管理大型数据集、模型权重与可复现实验 DAG 流水线。",
+      "applicability": "科研可复现性保障、ML 实验指标对比与数据集远程同步。",
+      "limitations": "大文件远端推送依赖 S3/GCS/SSH 等对象存储配置。",
+      "alternatives": [
+        "swe.git.mcp"
+      ],
+      "dependencies": [
+        "git",
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install dvc",
+      "side_effects": "会修改 .dvc 元数据与缓存目录，push 会上传远端存储。",
+      "reversible": true,
+      "examples": [
+        "dvc repro",
+        "dvc metrics diff"
+      ]
+    },
+    {
+      "id": "llm.local.ollama",
+      "name": "Ollama 本地模型引擎 / Ollama",
+      "domain": "模型协作",
+      "kind": "cli-tool",
+      "source": "ollama/ollama (Go CLI/Daemon)",
+      "purpose": "一键拉取、量化运行并通过 OpenAI 兼容 REST API 提供本地 LLM 与 Embedding 服务。",
+      "applicability": "离线隐私推理、低成本开发调试与本地 embedding 生成。",
+      "limitations": "受本机 GPU 显存或统一内存容量限制，超大模型吞吐有限。",
+      "alternatives": [
+        "llm.serve.vllm",
+        "llm.route.ollama_local"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound",
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install ollama  # or curl -fsSL https://ollama.com/install.sh | sh",
+      "side_effects": "pull 会下载数 GB 模型权重到本地 ~/.ollama。",
+      "reversible": true,
+      "examples": [
+        "ollama run qwen2.5-coder:32b",
+        "ollama pull bge-m3"
+      ]
+    },
+    {
+      "id": "llm.serve.vllm",
+      "name": "vLLM 高吞吐推理服务 / vLLM",
+      "domain": "模型协作",
+      "kind": "python-runtime",
+      "source": "vllm-project/vllm",
+      "purpose": "基于 PagedAttention 的生产级开源 LLM 推理与服务引擎，兼容 OpenAI API。",
+      "applicability": "多卡 GPU 集群高并发部署开源模型、批量离线评测推理。",
+      "limitations": "强依赖 CUDA/ROCm GPU 与较高显存带宽。",
+      "alternatives": [
+        "llm.local.ollama",
+        "llm.gateway.litellm"
+      ],
+      "dependencies": [
+        "python3",
+        "cuda"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install vllm",
+      "side_effects": "占用 GPU 显存并监听 HTTP 服务端口。",
+      "reversible": true,
+      "examples": [
+        "vllm serve deepseek-ai/DeepSeek-R1-Distill-Qwen-32B --port 8000"
+      ]
+    },
+    {
+      "id": "llm.gateway.litellm",
+      "name": "LiteLLM 统一模型网关 / LiteLLM",
+      "domain": "模型协作",
+      "kind": "python-runtime",
+      "source": "BerriAI/litellm (PyPI)",
+      "purpose": "以统一 OpenAI 格式代理 100+ 云端与本地模型，提供回退、限流、预算与成本追踪。",
+      "applicability": "多模型热切换、故障降级路由与团队 API Key 集中治理。",
+      "limitations": "网关层增加极小延迟；部分厂商独有参数需透传配置。",
+      "alternatives": [
+        "llm.route.pi_ai",
+        "llm.route.auxiliary"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install 'litellm[proxy]'",
+      "side_effects": "向各上游模型 API 发送请求并产生计费。",
+      "reversible": true,
+      "examples": [
+        "litellm --config config.yaml --port 4000"
+      ]
+    },
+    {
+      "id": "llm.route.gemini",
+      "name": "Google Gemini API / Gemini Provider",
+      "domain": "模型协作",
+      "kind": "api-integration",
+      "source": "Google AI Gemini API",
+      "purpose": "调用 Gemini 2.5 Pro / Flash 模型进行超长上下文（1M+）、多模态视觉与推理任务。",
+      "applicability": "整仓库代码理解、PDF/视频多模态解析与快速低成本生成。",
+      "limitations": "需配置 GEMINI_API_KEY；遵循 API 速率与区域配额。",
+      "alternatives": [
+        "llm.route.deepseek",
+        "llm.route.anthropic",
+        "llm.route.openai"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Set GEMINI_API_KEY; pip install google-genai",
+      "side_effects": "外部 API 调用产生 Token 费用并发送提示词内容。",
+      "reversible": true,
+      "examples": [
+        "client.models.generate_content(model='gemini-2.5-pro', contents=...)"
+      ]
+    },
+    {
+      "id": "llm.route.openrouter",
+      "name": "OpenRouter 多模型聚合 / OpenRouter API",
+      "domain": "模型协作",
+      "kind": "api-integration",
+      "source": "OpenRouter REST API (OpenAI-compatible)",
+      "purpose": "通过单一 API Key 访问 DeepSeek、Claude、Gemini、OpenAI、Qwen、Llama 等模型。",
+      "applicability": "快速横向评测多模型能力、备用路由容灾。",
+      "limitations": "多一层中转延迟与隐私合规审查要求。",
+      "alternatives": [
+        "llm.gateway.litellm",
+        "llm.route.pi_ai"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Set OPENROUTER_API_KEY; base_url=https://openrouter.ai/api/v1",
+      "side_effects": "外部 API 调用会产生费用。",
+      "reversible": true,
+      "examples": [
+        "POST https://openrouter.ai/api/v1/chat/completions"
+      ]
+    },
+    {
+      "id": "llm.eval.promptfoo",
+      "name": "Promptfoo 提示词与模型评测 / promptfoo",
+      "domain": "模型协作",
+      "kind": "cli-tool",
+      "source": "promptfoo/promptfoo (npm)",
+      "purpose": "以声明式 YAML 批量测试 Prompt、比较不同模型输出、断言准确率与进行红队安全评估。",
+      "applicability": "模型选型回归测试、RAG 质量门禁与 Prompt Injection 防护检查。",
+      "limitations": "大规模矩阵评测消耗较多 API Token。",
+      "alternatives": [
+        "agent.pattern.cross_verify"
+      ],
+      "dependencies": [
+        "node"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "npx -y promptfoo@latest eval",
+      "side_effects": "调用被测模型 API 并生成本地评测结果报告。",
+      "reversible": true,
+      "examples": [
+        "npx promptfoo eval -c promptfooconfig.yaml"
+      ]
+    },
+    {
+      "id": "agent.framework.langchain_mcp",
+      "name": "LangChain MCP 适配器 / langchain-mcp-adapters",
+      "domain": "智能体协作",
+      "kind": "python-runtime",
+      "source": "langchain-ai/langchain-mcp-adapters (PyPI)",
+      "purpose": "将任意 stdio/SSE/HTTP MCP Server 工具无缝转换为 LangChain/LangGraph Tool 对象。",
+      "applicability": "多框架智能体工具互通、现有 LangGraph 子图接入 GIH-DSH。",
+      "limitations": "需确保工具参数 JSON Schema 与 LangChain 兼容。",
+      "alternatives": [
+        "mcp.client.core"
+      ],
+      "dependencies": [
+        "python3",
+        "mcp"
+      ],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install langchain-mcp-adapters",
+      "side_effects": "取决于被桥接的 MCP 工具本身权限。",
+      "reversible": true,
+      "examples": [
+        "async with MultiServerMCPClient({...}) as client: tools = client.get_tools()"
+      ]
+    },
+    {
+      "id": "agent.framework.langgraph",
+      "name": "LangGraph 状态机编排 / LangGraph",
+      "domain": "智能体协作",
+      "kind": "python-runtime",
+      "source": "langchain-ai/langgraph (PyPI)",
+      "purpose": "基于有向循环图（StateGraph）、持久化 Checkpointer 与 Human-in-the-loop 编排多智能体。",
+      "applicability": "复杂反思循环、状态可恢复长流程与多角色协作工作流。",
+      "limitations": "图状态设计过重时调试复杂度上升。",
+      "alternatives": [
+        "task.workflow.dag",
+        "agent.subagent.spawn"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install langgraph",
+      "side_effects": "Checkpointer 会持久化中间状态。",
+      "reversible": true,
+      "examples": [
+        "graph = StateGraph(State); app = graph.compile(checkpointer=memory)"
+      ]
+    },
+    {
+      "id": "agent.sandbox.e2b",
+      "name": "E2B 云端安全沙箱 / E2B Code Interpreter",
+      "domain": "智能体协作",
+      "kind": "api-integration",
+      "source": "e2b-dev/e2b (Firecracker MicroVM)",
+      "purpose": "毫秒级启动隔离的 Firecracker 微虚拟机沙箱，安全执行不可信代码与子智能体实验。",
+      "applicability": "多租户代码解释器、高风险脚本验证与并行安全评测。",
+      "limitations": "需配置 E2B_API_KEY；按运行时长计费。",
+      "alternatives": [
+        "meta.test.sandbox",
+        "agent.sandbox.modal"
+      ],
+      "dependencies": [
+        "e2b-code-interpreter"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install e2b-code-interpreter",
+      "side_effects": "代码在远端临时微虚拟机内执行，销毁即回收。",
+      "reversible": true,
+      "examples": [
+        "with Sandbox() as sbx: sbx.run_code('print(1+1)')"
+      ]
+    },
+    {
+      "id": "agent.sandbox.modal",
+      "name": "Modal Serverless GPU 沙箱 / Modal Sandbox",
+      "domain": "智能体协作",
+      "kind": "api-integration",
+      "source": "modal-labs/modal-client",
+      "purpose": "按需启动带 GPU/CPU 的无服务器容器沙箱，供智能体执行重计算或隔离任务。",
+      "applicability": "模型微调实验、大规模并行仿真与弹性批处理。",
+      "limitations": "需 Modal 账户认证并注意 GPU 成本上限。",
+      "alternatives": [
+        "agent.sandbox.e2b",
+        "meta.test.sandbox"
+      ],
+      "dependencies": [
+        "modal"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install modal && modal token new",
+      "side_effects": "消耗云端算力额度，容器状态默认临时。",
+      "reversible": true,
+      "examples": [
+        "sb = modal.Sandbox.create('bash', '-c', 'nvidia-smi')"
+      ]
+    },
+    {
+      "id": "agent.protocol.a2a",
+      "name": "A2A 智能体互操作协议 / Agent2Agent Protocol",
+      "domain": "智能体协作",
+      "kind": "api-integration",
+      "source": "google/A2A (Open Spec)",
+      "purpose": "通过 Agent Card 发现、任务生命周期与流式消息标准实现跨框架智能体协作。",
+      "applicability": "跨组织、跨语言异构 Agent 间委派与状态同步。",
+      "limitations": "生态仍在演进，生产需补充鉴权与审计层。",
+      "alternatives": [
+        "agent.external.delegation",
+        "mcp.client.core"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Fetch /.well-known/agent.json on target A2A server",
+      "side_effects": "向远端 Agent 派发任务可能触发外部副作用。",
+      "reversible": false,
+      "examples": [
+        "POST /tasks/send (JSON-RPC 2.0 A2A message)"
+      ]
+    },
+    {
+      "id": "agent.framework.crewai",
+      "name": "CrewAI 角色扮演协作 / CrewAI",
+      "domain": "智能体协作",
+      "kind": "python-runtime",
+      "source": "crewAIInc/crewAI (PyPI)",
+      "purpose": "以 Role/Goal/Backstory 定义多角色智能体团队，支持顺序与层级委派流程。",
+      "applicability": "内容流水线、市场调研小组与多角色审查模拟。",
+      "limitations": "抽象层偏高，精细控制 Token 与确定性路由不如显式 DAG。",
+      "alternatives": [
+        "agent.team.board",
+        "agent.framework.langgraph"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read",
+        "fs.write"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install crewai",
+      "side_effects": "并发调用 LLM API 与配置的工具。",
+      "reversible": true,
+      "examples": [
+        "crew = Crew(agents=[researcher, writer], tasks=[t1, t2]); crew.kickoff()"
+      ]
+    },
+    {
+      "id": "doc.media.ffmpeg",
+      "name": "FFmpeg 音视频处理 / FFmpeg",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "FFmpeg/FFmpeg (C CLI)",
+      "purpose": "音视频转码、裁剪、抽帧、音轨分离、字幕合成与流媒体封装万能工具。",
+      "applicability": "视频摘要前抽帧/提取音频、播客降噪切片与 GIF 生成。",
+      "limitations": "参数选项复杂，大视频重编码消耗较高 CPU/GPU。",
+      "alternatives": [
+        "doc.audio.whisper_cpp",
+        "doc.media.yt_dlp"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install ffmpeg  # or apt-get install -y ffmpeg",
+      "side_effects": "生成新的媒体输出文件，-y 会覆盖同名文件。",
+      "reversible": true,
+      "examples": [
+        "ffmpeg -i input.mp4 -vn -acodec pcm_s16le -ar 16000 audio.wav"
+      ]
+    },
+    {
+      "id": "doc.image.imagemagick",
+      "name": "ImageMagick 图像批处理 / ImageMagick",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "ImageMagick/ImageMagick",
+      "purpose": "批量缩放、裁剪、格式转换、拼接、加水印与色彩调整位图/矢量图像。",
+      "applicability": "海报/报告插图规范化、缩略图生成与 PDF 页面转 PNG 检查。",
+      "limitations": "处理恶意构造图像需注意 policy.xml 安全策略限制。",
+      "alternatives": [
+        "doc.media.ffmpeg"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install imagemagick  # or apt-get install -y imagemagick",
+      "side_effects": "mogrify 会原地覆盖文件，magick convert 输出新文件。",
+      "reversible": true,
+      "examples": [
+        "magick input.png -resize 1200x -quality 85 output.webp"
+      ]
+    },
+    {
+      "id": "doc.latex.latexmk",
+      "name": "Latexmk LaTeX 自动编译 / latexmk",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "TeX Live / latexmk (Perl)",
+      "purpose": "自动多次调用 xelatex/pdflatex/biber 完成交叉引用、目录与参考文献编译。",
+      "applicability": "学术论文、学位论文、正式技术报告的端到端 PDF 构建。",
+      "limitations": "依赖完整 TeX Live / MiKTeX 发行版，体积较大。",
+      "alternatives": [
+        "doc.typeset.typst",
+        "doc.latex.studio"
+      ],
+      "dependencies": [
+        "texlive"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "Included in TeX Live; brew install --cask mactex-no-gui",
+      "side_effects": "生成 .aux/.log/.bbl/.pdf 等构建产物。",
+      "reversible": true,
+      "examples": [
+        "latexmk -xelatex -interaction=nonstopmode paper.tex"
+      ]
+    },
+    {
+      "id": "doc.office.libreoffice_headless",
+      "name": "LibreOffice 无头转换 / libreoffice --headless",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "LibreOffice (The Document Foundation)",
+      "purpose": "无图形界面批量将 DOCX/PPTX/XLSX 转换为 PDF、ODT、HTML 或 PNG 渲染预览。",
+      "applicability": "自动化文档版式验证、PPT 转 PDF 视觉质检与跨格式导出。",
+      "limitations": "少量微软专有字体或复杂公式可能与 Office 存在细微排版差异。",
+      "alternatives": [
+        "doc.convert.pandoc",
+        "doc.office.skills"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install --cask libreoffice  # or apt-get install -y libreoffice",
+      "side_effects": "向 --outdir 写入转换后的文件。",
+      "reversible": true,
+      "examples": [
+        "libreoffice --headless --convert-to pdf --outdir dist/ report.docx"
+      ]
+    },
+    {
+      "id": "doc.ocr.tesseract",
+      "name": "Tesseract 开源 OCR / Tesseract OCR",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "tesseract-ocr/tesseract",
+      "purpose": "离线识别图片与扫描 PDF 中的多语言文字（含 chi_sim/eng），输出纯文本或 hOCR。",
+      "applicability": "票据、截图、扫描文献数字化与无文本层 PDF 提取。",
+      "limitations": "复杂表格/公式/手写识别精度低于多模态大模型。",
+      "alternatives": [
+        "km.parse.markitdown"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install tesseract tesseract-lang",
+      "side_effects": "写入识别文本文件或输出到 stdout。",
+      "reversible": true,
+      "examples": [
+        "tesseract scan.png stdout -l chi_sim+eng"
+      ]
+    },
+    {
+      "id": "doc.audio.whisper_cpp",
+      "name": "Whisper.cpp 本地语音转写 / whisper.cpp",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "ggml-org/whisper.cpp (C/C++)",
+      "purpose": "基于 GGML 的高速纯本地语音识别（ASR），支持 Metal/CUDA 加速与 SRT 字幕导出。",
+      "applicability": "会议录音纪要、播客转录、离线多语言字幕生成。",
+      "limitations": "需提前下载 ggml 模型文件；需配合 ffmpeg 转为 16kHz WAV。",
+      "alternatives": [
+        "doc.media.ffmpeg"
+      ],
+      "dependencies": [
+        "ffmpeg"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install whisper-cpp",
+      "side_effects": "输出转写文本/SRT/VTT 文件。",
+      "reversible": true,
+      "examples": [
+        "whisper-cli -m ggml-medium.bin -f audio.wav -osrt"
+      ]
+    },
+    {
+      "id": "doc.media.yt_dlp",
+      "name": "yt-dlp 音视频与字幕获取 / yt-dlp",
+      "domain": "内容生产",
+      "kind": "cli-tool",
+      "source": "yt-dlp/yt-dlp (Python CLI)",
+      "purpose": "从千余视频站点提取元数据、字幕（VTT/SRT）与音视频流以供后续分析。",
+      "applicability": "公开演讲字幕提取、学习视频整理与播客音频抓取。",
+      "limitations": "需遵守目标平台版权与服务条款；站点改版需保持更新。",
+      "alternatives": [
+        "doc.media.ffmpeg"
+      ],
+      "dependencies": [
+        "ffmpeg",
+        "python3"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "pip install -U yt-dlp  # or brew install yt-dlp",
+      "side_effects": "下载媒体或字幕文件到本地磁盘。",
+      "reversible": true,
+      "examples": [
+        "yt-dlp --skip-download --write-auto-sub --sub-lang en,zh-Hans <URL>"
+      ]
+    },
+    {
+      "id": "ctx.pack.repomix",
+      "name": "Repomix 仓库上下文打包 / repomix",
+      "domain": "上下文组织",
+      "kind": "cli-tool",
+      "source": "yamadashy/repomix (npm)",
+      "purpose": "将整个代码仓库按 .gitignore 过滤打包为单个 AI 友好 XML/Markdown 文件并统计 Token。",
+      "applicability": "一次性投喂长上下文模型做全局架构审查、重构规划与安全审计。",
+      "limitations": "超大单体仓库需使用 --include/--ignore 裁剪避免超出上下文窗口。",
+      "alternatives": [
+        "ctx.pack.gitingest",
+        "core.search.ripgrep"
+      ],
+      "dependencies": [
+        "node"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "npx -y repomix@latest",
+      "side_effects": "默认生成 repomix-output.xml 文件。",
+      "reversible": true,
+      "examples": [
+        "npx repomix --style markdown --include 'src/**,docs/**'"
+      ]
+    },
+    {
+      "id": "ctx.pack.gitingest",
+      "name": "GitIngest 仓库摘要提取 / gitingest",
+      "domain": "上下文组织",
+      "kind": "python-runtime",
+      "source": "coderamp-labs/gitingest (PyPI)",
+      "purpose": "将本地目录或 GitHub URL 转换为目录树 + 文本快照，并精确估算 Token 数。",
+      "applicability": "快速阅读开源仓库全貌、跨仓库结构对比。",
+      "limitations": "远程 URL 模式受仓库大小与网络速度影响。",
+      "alternatives": [
+        "ctx.pack.repomix"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install gitingest",
+      "side_effects": "只读分析仓库（可选输出 summary/tree/content 文件）。",
+      "reversible": true,
+      "examples": [
+        "gitingest https://github.com/deepseek-ai/deepseek-harness"
+      ]
+    },
+    {
+      "id": "ctx.token.tiktoken",
+      "name": "Tiktoken 分词与预算计数 / tiktoken",
+      "domain": "上下文组织",
+      "kind": "python-runtime",
+      "source": "openai/tiktoken (Rust/PyPI)",
+      "purpose": "高速 BPE 分词器，精确计算文本与消息的 Token 占用，辅助上下文截断与预算。",
+      "applicability": "RAG 切片上限控制、Prompt 预算守门与费用预估。",
+      "limitations": "非 OpenAI 家族模型的真实 Token 数可能存在 5%-15% 偏差。",
+      "alternatives": [
+        "env.meter.token"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install tiktoken",
+      "side_effects": "首次加载编码表时会缓存到本地临时目录。",
+      "reversible": true,
+      "examples": [
+        "len(tiktoken.get_encoding('cl100k_base').encode(text))"
+      ]
+    },
+    {
+      "id": "ctx.compress.llmlingua",
+      "name": "LLMLingua 提示词压缩 / LLMLingua",
+      "domain": "上下文组织",
+      "kind": "python-runtime",
+      "source": "microsoft/LLMLingua (PyPI)",
+      "purpose": "利用小模型困惑度与重要度打分无损/低损压缩长 Prompt 与 RAG 文档，最高省 5-20x Token。",
+      "applicability": "超长检索片段降噪、降低长上下文推理成本。",
+      "limitations": "高压缩比下可能丢失精确数值、代码符号或否定词，代码场景慎用。",
+      "alternatives": [
+        "ctx.compaction.basic",
+        "ctx.pruner.tool_result"
+      ],
+      "dependencies": [
+        "python3",
+        "torch"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install llmlingua",
+      "side_effects": "纯内存推理，首次会下载小模型权重。",
+      "reversible": true,
+      "examples": [
+        "compressor.compress_prompt(context, target_token=2000)"
+      ]
+    },
+    {
+      "id": "ctx.docs.context7_mcp",
+      "name": "Context7 实时库文档注入 / Context7 MCP",
+      "domain": "上下文组织",
+      "kind": "mcp-server",
+      "source": "upstash/context7-mcp",
+      "purpose": "按库名与版本精确抓取最新官方文档与代码示例，消除模型对新 API 的幻觉。",
+      "applicability": "编码时实时注入 Next.js/Tailwind/PyTorch/SDK 等最新文档。",
+      "limitations": "依赖外部 Context7 索引服务覆盖范围。",
+      "alternatives": [
+        "info.fetch.web",
+        "info.search.brave"
+      ],
+      "dependencies": [
+        "node"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @upstash/context7-mcp@latest",
+      "side_effects": "纯只读外部文档查询。",
+      "reversible": true,
+      "examples": [
+        "get-library-docs(context7CompatibleLibraryID='/vercel/next.js')"
+      ]
+    },
+    {
+      "id": "ctx.chunk.langchain_splitters",
+      "name": "LangChain 文本语义切分 / text-splitters",
+      "domain": "上下文组织",
+      "kind": "python-runtime",
+      "source": "langchain-ai/langchain (text-splitters)",
+      "purpose": "提供按 Markdown 标题、AST 语言边界、递归字符及 Token 重叠的文档切分策略。",
+      "applicability": "RAG 索引构建、长论文分段精读与代码块保真切分。",
+      "limitations": "需结合目标模型与检索召回粒度调节 chunk_size/overlap。",
+      "alternatives": [
+        "swe.parse.tree_sitter",
+        "km.index.llamaindex"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install langchain-text-splitters",
+      "side_effects": "纯内存字符串切分。",
+      "reversible": true,
+      "examples": [
+        "RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=150)"
+      ]
+    },
+    {
+      "id": "ctx.schema.json_schema",
+      "name": "JSON Schema 契约校验 / jsonschema",
+      "domain": "上下文组织",
+      "kind": "python-runtime",
+      "source": "python-jsonschema/jsonschema (PyPI)",
+      "purpose": "校验结构化上下文、工具入参/出参与配置文件是否严格符合 JSON Schema 规范。",
+      "applicability": "跨智能体交接契约验证、目录资产校验与 API 输出防幻觉。",
+      "limitations": "仅验证结构与类型约束，不校验业务语义真伪。",
+      "alternatives": [],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install jsonschema",
+      "side_effects": "纯内存校验。",
+      "reversible": true,
+      "examples": [
+        "jsonschema.validate(instance=doc, schema=schema)"
+      ]
+    },
+    {
+      "id": "task.issue.jira_mcp",
+      "name": "Jira 项目任务管理 / Jira MCP",
+      "domain": "任务组织",
+      "kind": "mcp-server",
+      "source": "sooperset/mcp-atlassian (PyPI)",
+      "purpose": "使用 JQL 检索 Issue、创建/流转工单、更新 Sprint 与追加工作备注。",
+      "applicability": "企业敏捷研发跟踪、缺陷分诊与自动化发版清单。",
+      "limitations": "需配置 Jira URL 与 API Token；写操作需受项目权限控制。",
+      "alternatives": [
+        "mcp.issue.linear",
+        "swe.github.api"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-atlassian",
+      "side_effects": "创建或流转 Issue 会修改团队看板状态。",
+      "reversible": true,
+      "examples": [
+        "jira_search(jql='project=ENG AND status=\"In Progress\"')"
+      ]
+    },
+    {
+      "id": "task.calendar.google_mcp",
+      "name": "Google Calendar 日程 MCP / gcal-mcp",
+      "domain": "任务组织",
+      "kind": "mcp-server",
+      "source": "nspady/google-calendar-mcp",
+      "purpose": "查询空闲时间、检索日程、创建/修改会议邀请与跨日历排期协调。",
+      "applicability": "个人日程规划、自动会议排期与每日简报汇总。",
+      "limitations": "需 OAuth 2.0 授权；创建带外部参与者的事件会发邮件。",
+      "alternatives": [
+        "task.schedule.local"
+      ],
+      "dependencies": [
+        "node"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @cocal/google-calendar-mcp",
+      "side_effects": "增删改事件会同步变更日历并通知参会者。",
+      "reversible": true,
+      "examples": [
+        "list_events(timeMin='2026-12-29T00:00:00Z')"
+      ]
+    },
+    {
+      "id": "task.build.just",
+      "name": "Just 任务运行器 / just",
+      "domain": "任务组织",
+      "kind": "cli-tool",
+      "source": "casey/just (Rust CLI)",
+      "purpose": "以简洁跨平台 justfile 封装项目构建、测试、校验与多步命令配方。",
+      "applicability": "替代复杂 Makefile，为团队与 Agent 提供自文档化标准命令入口。",
+      "limitations": "不支持基于文件时间戳的增量编译依赖图（非 make 替代）。",
+      "alternatives": [
+        "task.workflow.dag",
+        "core.shell.bash"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install just  # or cargo install just",
+      "side_effects": "取决于 justfile 中定义的命令。",
+      "reversible": false,
+      "examples": [
+        "just --list",
+        "just test"
+      ]
+    },
+    {
+      "id": "task.workflow.temporal",
+      "name": "Temporal 持久化工作流 / Temporal SDK",
+      "domain": "任务组织",
+      "kind": "python-runtime",
+      "source": "temporalio/sdk-python",
+      "purpose": "为长生命周期任务提供故障自动重试、定时器、事件信号与确定性重放保证。",
+      "applicability": "跨小时/跨天 Agent 流水线、金融级编排与分布式审批。",
+      "limitations": "需运行 Temporal Server 或使用 Temporal Cloud。",
+      "alternatives": [
+        "task.workflow.dag",
+        "task.queue.background"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install temporalio",
+      "side_effects": "调度与状态持久化到 Temporal 集群。",
+      "reversible": true,
+      "examples": [
+        "await client.start_workflow(PipelineWorkflow.run, id='wf-1')"
+      ]
+    },
+    {
+      "id": "task.workflow.prefect",
+      "name": "Prefect 数据与任务编排 / Prefect",
+      "domain": "任务组织",
+      "kind": "python-runtime",
+      "source": "PrefectHQ/prefect (PyPI)",
+      "purpose": "以 @flow/@task 装饰器快速定义可观测、带重试、缓存与定时调度的 Python DAG。",
+      "applicability": "ETL 批处理、定时文献抓取与周期性模型评测管道。",
+      "limitations": "完整 UI 与调度器需启动 prefect server。",
+      "alternatives": [
+        "task.workflow.dag",
+        "task.workflow.temporal"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install prefect",
+      "side_effects": "会运行被编排的 Python 函数并记录运行日志。",
+      "reversible": true,
+      "examples": [
+        "@flow\ndef daily_sync(): fetch(); transform()"
+      ]
+    },
+    {
+      "id": "task.schedule.apscheduler",
+      "name": "APScheduler 嵌入式定时调度 / APScheduler",
+      "domain": "任务组织",
+      "kind": "python-runtime",
+      "source": "agronholm/apscheduler (PyPI)",
+      "purpose": "在进程内支持 Cron、Interval 与单次 Date 触发的轻量 Python 任务调度库。",
+      "applicability": "本地自动化守护进程、定时健康巡检与提醒推送。",
+      "limitations": "多进程部署需外部 JobStore 防重复触发。",
+      "alternatives": [
+        "task.schedule.local"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install apscheduler",
+      "side_effects": "按计划周期性触发注册任务。",
+      "reversible": true,
+      "examples": [
+        "scheduler.add_job(sync_fn, 'cron', hour=9, minute=0)"
+      ]
+    },
+    {
+      "id": "task.automation.n8n_mcp",
+      "name": "n8n 可视化自动化工作流 / n8n MCP",
+      "domain": "任务组织",
+      "kind": "mcp-server",
+      "source": "n8n-io/n8n (Workflow Automation)",
+      "purpose": "连接与触发自托管 n8n 的数百个 SaaS 节点与 Webhook 自动化流程。",
+      "applicability": "跨邮件/Slack/表格/CRM 的无代码触发与异步工作流编排。",
+      "limitations": "需自托管或订阅 n8n 实例并配置 API Key。",
+      "alternatives": [
+        "task.webhook.trigger"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y n8n  # self-hosted automation server",
+      "side_effects": "触发工作流将执行其配置的全部外部集成动作。",
+      "reversible": false,
+      "examples": [
+        "POST https://n8n.local/webhook/daily-digest"
+      ]
+    },
+    {
+      "id": "meta.mcp.fastmcp",
+      "name": "FastMCP 快速构建框架 / FastMCP",
+      "domain": "能力创造",
+      "kind": "python-runtime",
+      "source": "jlowin/fastmcp (PyPI)",
+      "purpose": "用极简 Python 装饰器在数分钟内创建带类型校验与文档的 MCP Server。",
+      "applicability": "将内部脚本、数据库或专有 API 快速封装为可复用 MCP 工具。",
+      "limitations": "对外暴露 HTTP 模式前必须自行加上鉴权与速率限制。",
+      "alternatives": [
+        "meta.creator.plugin",
+        "meta.mcp.sdk_ts"
+      ],
+      "dependencies": [
+        "python3",
+        "mcp"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install fastmcp",
+      "side_effects": "创建的新 MCP 服务权限取决于开发者编写的工具实现。",
+      "reversible": true,
+      "examples": [
+        "@mcp.tool()\ndef add(a: int, b: int) -> int: return a + b"
+      ]
+    },
+    {
+      "id": "meta.mcp.sdk_ts",
+      "name": "MCP TypeScript 官方 SDK / @modelcontextprotocol/sdk",
+      "domain": "能力创造",
+      "kind": "node-runtime",
+      "source": "modelcontextprotocol/typescript-sdk (npm)",
+      "purpose": "官方 TypeScript/Node.js MCP Client 与 Server 实现，支持 stdio 与 Streamable HTTP。",
+      "applicability": "开发高性能、可发布到 npm/npx 的标准 MCP 插件与客户端。",
+      "limitations": "需严格遵循 Zod Schema 定义以保证跨客户端兼容性。",
+      "alternatives": [
+        "meta.mcp.fastmcp",
+        "meta.creator.plugin"
+      ],
+      "dependencies": [
+        "node",
+        "zod"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "npm install @modelcontextprotocol/sdk zod",
+      "side_effects": "取决于构建的 Server 工具逻辑。",
+      "reversible": true,
+      "examples": [
+        "server.tool('hello', { name: z.string() }, async ({ name }) => ...)"
+      ]
+    },
+    {
+      "id": "meta.mcp.inspector",
+      "name": "MCP Inspector 交互调试器 / MCP Inspector",
+      "domain": "能力创造",
+      "kind": "cli-tool",
+      "source": "modelcontextprotocol/inspector (npm)",
+      "purpose": "可视化测试与调试任意 MCP Server 的工具 Schema、Resources、Prompts 与 JSON-RPC 消息。",
+      "applicability": "新建 MCP 插件联调、契约回归验证与协议错误排查。",
+      "limitations": "仅限本地开发调试，勿直接暴露到公网。",
+      "alternatives": [
+        "env.audit.mcp_hash"
+      ],
+      "dependencies": [
+        "node"
+      ],
+      "permissions": [
+        "process.exec",
+        "network.outbound"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "npx -y @modelcontextprotocol/inspector",
+      "side_effects": "启动本地 Web UI 并执行你手动触发的工具调用。",
+      "reversible": true,
+      "examples": [
+        "npx @modelcontextprotocol/inspector uvx mcp-server-sqlite --db-path test.db"
+      ]
+    },
+    {
+      "id": "meta.scaffold.cookiecutter",
+      "name": "Cookiecutter 项目脚手架 / cookiecutter",
+      "domain": "能力创造",
+      "kind": "cli-tool",
+      "source": "cookiecutter/cookiecutter (PyPI)",
+      "purpose": "基于 Jinja2 模板与交互变量一键生成标准化的插件、包或服务工程骨架。",
+      "applicability": "标准化创建 DSH 插件、Python 包、MCP Server 模板。",
+      "limitations": "执行模板内 post_gen_project hook 前需信任模板来源。",
+      "alternatives": [
+        "meta.creator.plugin",
+        "meta.skill.drafter"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "fs.read",
+        "fs.write",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "pip install cookiecutter",
+      "side_effects": "在磁盘生成目录与文件，并可能运行模板 hooks。",
+      "reversible": true,
+      "examples": [
+        "cookiecutter gh:audreyfeldroy/cookiecutter-pypackage --no-input"
+      ]
+    },
+    {
+      "id": "meta.security.gitleaks",
+      "name": "Gitleaks 密钥泄露检测 / gitleaks",
+      "domain": "能力创造",
+      "kind": "cli-tool",
+      "source": "gitleaks/gitleaks (Go CLI)",
+      "purpose": "扫描新生成的插件代码、Git 提交历史与工作目录，阻止 API Key/私钥意外泄露。",
+      "applicability": "能力创造完成后的提交前门禁、开源发布前安全审计。",
+      "limitations": "正则与熵检测可能产生少量测试假阳性，需配置 .gitleaks.toml。",
+      "alternatives": [
+        "swe.security.trivy",
+        "swe.security.semgrep"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "brew install gitleaks  # or apt-get install gitleaks",
+      "side_effects": "纯只读扫描（可选输出 JSON/SARIF 报告）。",
+      "reversible": true,
+      "examples": [
+        "gitleaks detect --source . --no-git"
+      ]
+    },
+    {
+      "id": "meta.sbom.syft",
+      "name": "Syft 软件物料清单生成 / Syft",
+      "domain": "能力创造",
+      "kind": "cli-tool",
+      "source": "anchore/syft (Go CLI)",
+      "purpose": "为容器镜像、目录或新建能力包生成 CycloneDX/SPDX 标准 SBOM 依赖清单。",
+      "applicability": "供应链合规审计、构建产物盘点与漏洞联动扫描。",
+      "limitations": "对静态链接或未带元数据的二进制识别率受限。",
+      "alternatives": [
+        "meta.sbom.grype",
+        "swe.security.trivy"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install syft",
+      "side_effects": "只读分析产物并输出 SBOM 文档。",
+      "reversible": true,
+      "examples": [
+        "syft dir:. -o spdx-json=sbom.spdx.json"
+      ]
+    },
+    {
+      "id": "meta.sbom.grype",
+      "name": "Grype SBOM 漏洞匹配器 / Grype",
+      "domain": "能力创造",
+      "kind": "cli-tool",
+      "source": "anchore/grype (Go CLI)",
+      "purpose": "基于 Syft 生成的 SBOM 或目录快速匹配已知 CVE 漏洞并给出修复版本建议。",
+      "applicability": "插件发布前依赖漏洞准入检查与持续安全监控。",
+      "limitations": "依赖本地漏洞库定期同步更新。",
+      "alternatives": [
+        "swe.security.trivy",
+        "meta.sbom.syft"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T1-verified-plugin",
+      "install_hint": "brew install grype",
+      "side_effects": "只读扫描，仅更新漏洞 DB 缓存。",
+      "reversible": true,
+      "examples": [
+        "grype sbom:./sbom.spdx.json --fail-on high"
+      ]
+    },
+    {
+      "id": "mcp.infra.docker_mcp",
+      "name": "Docker 容器编排 / Docker MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "QuantGeekDev/docker-mcp",
+      "purpose": "通过 MCP 管理容器生命周期、Compose 堆栈、镜像、网络与实时日志。",
+      "applicability": "本地服务启停、容器日志排错与测试环境一键拉起。",
+      "limitations": "暴露 docker.sock 权限极高，切勿授予不可信 Agent。",
+      "alternatives": [
+        "core.container.docker",
+        "mcp.infra.kubernetes_mcp"
+      ],
+      "dependencies": [
+        "docker"
+      ],
+      "permissions": [
+        "process.exec",
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx docker-mcp",
+      "side_effects": "可启动、停止或删除容器、卷与镜像。",
+      "reversible": false,
+      "examples": [
+        "list_containers()",
+        "get_logs(container_name='postgres')"
+      ]
+    },
+    {
+      "id": "mcp.infra.kubernetes_mcp",
+      "name": "Kubernetes 集群管理 / Kubernetes MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "Flux159/mcp-server-kubernetes",
+      "purpose": "管理 Pod、Deployment、Service、Helm Chart、日志与端口转发的 K8s MCP 服务。",
+      "applicability": "线上故障排查、Pod 状态诊断与受控滚动发布。",
+      "limitations": "依赖本地 kubeconfig；建议生产环境绑定只读 ClusterRole。",
+      "alternatives": [
+        "mcp.infra.docker_mcp",
+        "mcp.infra.terraform_mcp"
+      ],
+      "dependencies": [
+        "kubectl"
+      ],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y mcp-server-kubernetes",
+      "side_effects": "apply/delete/scale 会直接变更线上集群状态。",
+      "reversible": false,
+      "examples": [
+        "kubectl_get(resourceType='pods', namespace='default')"
+      ]
+    },
+    {
+      "id": "mcp.infra.terraform_mcp",
+      "name": "Terraform 基础设施即代码 / Terraform MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "hashicorp/terraform-mcp-server",
+      "purpose": "检索 Terraform Registry 官方 Provider/Module 文档、资源参数与最佳实践。",
+      "applicability": "云基础设施 IaC 编写、版本升级与资源参数核对。",
+      "limitations": "默认偏文档与 Registry 检索，apply 操作需人工审批。",
+      "alternatives": [
+        "mcp.cloud.cloudflare_mcp"
+      ],
+      "dependencies": [
+        "terraform"
+      ],
+      "permissions": [
+        "network.outbound",
+        "fs.read"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "docker run -i --rm hashicorp/terraform-mcp-server",
+      "side_effects": "Registry 查询为只读；执行 apply 会修改云资源。",
+      "reversible": false,
+      "examples": [
+        "searchProviders(providerName='aws')"
+      ]
+    },
+    {
+      "id": "mcp.cloud.cloudflare_mcp",
+      "name": "Cloudflare 边缘云 / Cloudflare MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "cloudflare/mcp-server-cloudflare",
+      "purpose": "管理 Cloudflare Workers、KV、D1、R2、DNS 记录与 Zero Trust 配置。",
+      "applicability": "边缘函数部署、DNS 检查与无服务器存储管理。",
+      "limitations": "需 OAuth 或限定权限的 Cloudflare API Token。",
+      "alternatives": [],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @cloudflare/mcp-server-cloudflare run <account_id>",
+      "side_effects": "修改 Workers/DNS/KV 会直接影响线上流量。",
+      "reversible": true,
+      "examples": [
+        "workers_list()",
+        "kv_get(namespaceId='...', key='config')"
+      ]
+    },
+    {
+      "id": "mcp.db.supabase_mcp",
+      "name": "Supabase BaaS 平台 / Supabase MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "supabase-community/supabase-mcp",
+      "purpose": "操作 Supabase 项目、PostgreSQL SQL、Migration、Edge Functions 与日志。",
+      "applicability": "全栈原型后端管理、数据库迁移与实时日志诊断。",
+      "limitations": "需配置 SUPABASE_ACCESS_TOKEN；支持 --read-only 安全模式。",
+      "alternatives": [
+        "swe.postgres.pro"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y @supabase/mcp-server-supabase@latest --read-only",
+      "side_effects": "非只读模式可执行 DDL/DML 变更生产库。",
+      "reversible": false,
+      "examples": [
+        "execute_sql(project_id='...', query='SELECT * FROM public.profiles LIMIT 5')"
+      ]
+    },
+    {
+      "id": "mcp.design.figma_mcp",
+      "name": "Figma 设计稿协作 / Figma MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "GLips/Figma-Context-MCP",
+      "purpose": "拉取 Figma 设计稿节点树、布局属性、颜色/字体 Token 与导出图像资源。",
+      "applicability": "设计稿转前端代码（Design-to-Code）与 UI 规范核对。",
+      "limitations": "需配置 FIGMA_API_KEY。",
+      "alternatives": [
+        "core.browser.playwright"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "npx -y figma-developer-mcp --figma-api-key=<key>",
+      "side_effects": "纯只读外部设计稿拉取。",
+      "reversible": true,
+      "examples": [
+        "get_figma_data(fileKey='<key>', nodeId='1:2')"
+      ]
+    },
+    {
+      "id": "mcp.collab.discord_mcp",
+      "name": "Discord 社区协作 / Discord MCP",
+      "domain": "外部服务",
+      "kind": "mcp-server",
+      "source": "SaseQ/discord-mcp",
+      "purpose": "读取频道消息、检索社区讨论、发送通知或管理论坛帖子。",
+      "applicability": "开源社区问题监控、开发群同步与 Bot 通知推送。",
+      "limitations": "需创建 Discord Bot Token 并配置服务器权限。",
+      "alternatives": [
+        "mcp.collab.slack"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "Configure DISCORD_TOKEN and run MCP server",
+      "side_effects": "发送消息会在公开频道产生不可撤回可见内容。",
+      "reversible": false,
+      "examples": [
+        "read_messages(channelId='...', limit=20)"
+      ]
+    },
+    {
+      "id": "env.monitor.prometheus_mcp",
+      "name": "Prometheus 指标监控 / Prometheus MCP",
+      "domain": "环境感知",
+      "kind": "mcp-server",
+      "source": "pab1it0/prometheus-mcp-server",
+      "purpose": "执行 PromQL 即时/区间查询、列出监控指标与抓取目标健康状态。",
+      "applicability": "CPU/内存/延迟/错误率异常定位、容量评估与 SLO 审计。",
+      "limitations": "需可访问的 Prometheus HTTP API 端点；高基数查询需设超时。",
+      "alternatives": [
+        "env.monitor.grafana_mcp",
+        "mcp.monitor.sentry"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "PROMETHEUS_URL=http://localhost:9090 uvx prometheus-mcp-server",
+      "side_effects": "纯只读监控查询。",
+      "reversible": true,
+      "examples": [
+        "execute_query(query='rate(http_requests_total[5m])')"
+      ]
+    },
+    {
+      "id": "env.monitor.grafana_mcp",
+      "name": "Grafana 看板与告警 / Grafana MCP",
+      "domain": "环境感知",
+      "kind": "mcp-server",
+      "source": "grafana/mcp-grafana",
+      "purpose": "检索 Grafana Dashboard、Loki 日志、Prometheus 指标与活跃告警规则。",
+      "applicability": "事故响应（Incident Response）、跨信号关联排障与看板审查。",
+      "limitations": "需配置 GRAFANA_URL 与 Service Account Token。",
+      "alternatives": [
+        "env.monitor.prometheus_mcp",
+        "mcp.monitor.sentry"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "uvx mcp-grafana",
+      "side_effects": "默认只读查询；创建注释/静默告警会修改状态。",
+      "reversible": true,
+      "examples": [
+        "list_alerts(state='firing')",
+        "query_loki_logs(logql='{app=\"api\"} |= \"error\"')"
+      ]
+    },
+    {
+      "id": "env.monitor.datadog_mcp",
+      "name": "Datadog APM 与日志 / Datadog MCP",
+      "domain": "环境感知",
+      "kind": "mcp-server",
+      "source": "winor30/mcp-server-datadog",
+      "purpose": "查询 Datadog Metrics、Logs、APM Traces、Monitors 与 Incident 事件。",
+      "applicability": "云原生微服务性能诊断、线上告警上下文聚合。",
+      "limitations": "需 DD_API_KEY 与 DD_APP_KEY，并遵循账号 API 限流。",
+      "alternatives": [
+        "env.monitor.grafana_mcp",
+        "mcp.monitor.sentry"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "DD_API_KEY=<k> DD_APP_KEY=<a> npx -y @winor30/mcp-server-datadog",
+      "side_effects": "查询为只读。",
+      "reversible": true,
+      "examples": [
+        "get_logs(query='status:error service:checkout', from=...)"
+      ]
+    },
+    {
+      "id": "env.net.nmap",
+      "name": "Nmap 网络与端口探测 / Nmap",
+      "domain": "环境感知",
+      "kind": "cli-tool",
+      "source": "nmap/nmap (C/C++ CLI)",
+      "purpose": "发现局域网存活主机、开放端口、运行服务指纹与 TLS 证书配置。",
+      "applicability": "本地/授权环境服务暴露面审计与防火墙策略核验。",
+      "limitations": "严禁未经授权扫描第三方公网资产。",
+      "alternatives": [
+        "env.net.tshark",
+        "core.http.curl"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "network.outbound",
+        "process.exec"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "brew install nmap  # or apt-get install -y nmap",
+      "side_effects": "向目标主机发送探测包，可能触发 IDS/WAF 告警。",
+      "reversible": true,
+      "examples": [
+        "nmap -sV -p 80,443,5432,6379 localhost"
+      ]
+    },
+    {
+      "id": "env.net.tshark",
+      "name": "Wireshark 命令行抓包 / tshark",
+      "domain": "环境感知",
+      "kind": "cli-tool",
+      "source": "Wireshark/wireshark (tshark)",
+      "purpose": "命令行解析 PCAP 抓包文件或实时捕获过滤网络协议帧（HTTP/DNS/TLS/gRPC）。",
+      "applicability": "疑难网络丢包、DNS 解析延迟、TLS 握手失败离线分析。",
+      "limitations": "实时网卡抓包需提升权限；加密流量需 SSLKEYLOGFILE。",
+      "alternatives": [
+        "env.net.nmap"
+      ],
+      "dependencies": [],
+      "permissions": [
+        "fs.read",
+        "process.exec"
+      ],
+      "trust_tier": "T2-mcp-isolated",
+      "install_hint": "brew install wireshark  # or apt-get install -y tshark",
+      "side_effects": "分析已有 .pcap 文件为纯只读。",
+      "reversible": true,
+      "examples": [
+        "tshark -r capture.pcap -Y 'dns' -T fields -e dns.qry.name"
+      ]
+    },
+    {
+      "id": "env.sys.psutil",
+      "name": "psutil 跨平台系统探针 / psutil",
+      "domain": "环境感知",
+      "kind": "python-runtime",
+      "source": "giampaolo/psutil (PyPI)",
+      "purpose": "以 Python 读取实时 CPU、内存、磁盘 I/O、网络端口连接与进程树信息。",
+      "applicability": "运行时资源水位感知、自动限流保护与僵尸进程检测。",
+      "limitations": "仅覆盖单机 OS 指标，分布式集群需配合 Prometheus。",
+      "alternatives": [
+        "env.monitor.prometheus_mcp",
+        "env.observer.runtime"
+      ],
+      "dependencies": [
+        "python3"
+      ],
+      "permissions": [
+        "process.exec"
+      ],
+      "trust_tier": "T0-core",
+      "install_hint": "pip install psutil",
+      "side_effects": "纯只读 OS 状态采样。",
+      "reversible": true,
+      "examples": [
+        "psutil.virtual_memory().percent",
+        "psutil.cpu_percent(interval=0.5)"
+      ]
+    }
+  ]
+}

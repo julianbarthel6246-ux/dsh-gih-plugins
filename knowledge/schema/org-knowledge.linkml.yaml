@@ -1,0 +1,63 @@
+id: https://gih-dsh.org/schemas/org-knowledge
+name: gih_dsh_org_knowledge
+title: GIH-DSH Organization Knowledge Space Schema (LinkML + SKOS + PROV-O)
+version: 1.0.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  skos: http://www.w3.org/2004/02/skos/core#
+  prov: http://www.w3.org/ns/prov#
+  gih: https://gih-dsh.org/vocab/
+default_prefix: gih
+
+enums:
+  EntryTypeEnum:
+    permissible_values:
+      pattern: {}
+      anti-pattern: {}
+      principle: {}
+      case-study: {}
+  DisciplineEnum:
+    permissible_values:
+      scientific-method: {}
+      software-engineering: {}
+      organization-management: {}
+      cybernetics-systems: {}
+      cognitive-science: {}
+      economics-operations-research: {}
+      governance-institutions: {}
+      biology-complex-systems: {}
+      ai-computer-science: {}
+  EvidenceGradeEnum:
+    permissible_values:
+      high: {}
+      medium-high: {}
+      medium: {}
+      low: {}
+
+classes:
+  OrganizationKnowledgeEntry:
+    attributes:
+      id:
+        identifier: true
+        required: true
+      title:
+        required: true
+      type:
+        range: EntryTypeEnum
+        required: true
+      disciplines:
+        range: DisciplineEnum
+        multivalued: true
+        required: true
+      alt_labels:
+        slot_uri: skos:altLabel
+        multivalued: true
+      status:
+        required: true
+      license_basis:
+        required: true
+      related_capabilities:
+        multivalued: true
+      evidence_grade:
+        range: EvidenceGradeEnum
+        required: true

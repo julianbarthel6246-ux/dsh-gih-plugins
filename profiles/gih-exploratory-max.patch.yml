@@ -1,0 +1,16 @@
+# GIH Exploratory Max Profile Overlay
+# Standalone example only. Do not insert twice. This profile changes GIH settings only.
+# It does not enable external tools, code isolation or enterprise access controls.
+
+- insert:
+  - id: gih-dsh
+    name: '@gih-dsh/bundle'
+    config:
+      enableProactiveHints: true
+      maxActiveTools: 48
+      maxSubagentDepth: 5
+      maxSteps: 240
+      ephemeralTimeoutMs: 20000
+      maxContextTokens: 256000
+      injectL0Overview: true
+      guardMode: exploratory

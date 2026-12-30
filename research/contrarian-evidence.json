@@ -1,0 +1,318 @@
+{
+  "survey_date": "2026-12-29",
+  "count": 23,
+  "findings": [
+    {
+      "id": "mast-2025",
+      "category": "multi_agent_failure",
+      "title": "Why Do Multi-Agent LLM Systems Fail?",
+      "authors": [
+        "Mert Cemri et al."
+      ],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2503.13657",
+      "finding": "14 MAS failure modes across 1,600+ traces (FC1 System Design, FC2 Misalignment, FC3 Verification); fixing specs alone yielded +9.4%.",
+      "constraint": "Default to single-agent; require explicit role/contract schemas and external verifiers; log traces against FC1-FC3."
+    },
+    {
+      "id": "scaling-agent-systems-2025",
+      "category": "coordination_tax",
+      "title": "Towards a Science of Scaling Agent Systems",
+      "authors": [
+        "Yubin Kim et al."
+      ],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2512.08296",
+      "finding": "Mean MAS improvement is -0.3%; every MAS variant degraded sequential constraint planning by -39% to -70%.",
+      "constraint": "Never default to multi-agent on sequential/stateful reasoning; gate fan-out on parallelizability."
+    },
+    {
+      "id": "sas-beats-mas-2026",
+      "category": "equal_budget_sas",
+      "title": "Single-Agent LLMs Outperform Multi-Agent Systems on Multi-Hop Reasoning Under Equal Thinking Token Budgets",
+      "authors": [
+        "Dat Tran",
+        "Douwe Kiela"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.02460",
+      "finding": "By Data Processing Inequality and empirical evals, SAS matches or beats MAS on multi-hop reasoning under equal thinking tokens.",
+      "constraint": "Benchmark MAS against equal-budget SAS; keep direct single-agent solve frictionless."
+    },
+    {
+      "id": "orchestration-herding-2025",
+      "category": "herding_consensus",
+      "title": "Beyond the Strongest LLM: Multi-Turn Multi-Agent Orchestration vs. Single LLMs on Benchmarks",
+      "authors": [
+        "Aaron Xuxiang Tian et al."
+      ],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2509.23537",
+      "finding": "Revealing authorship increases self-voting; exposing ongoing votes amplifies herding into premature wrong consensus.",
+      "constraint": "Support blinded independent verification (blind authorship & intermediate votes) in org mechanisms."
+    },
+    {
+      "id": "rag-mcp-overload-2025",
+      "category": "tool_overload",
+      "title": "RAG-MCP: Mitigating Prompt Bloat in LLM Tool Selection",
+      "authors": [
+        "Tiantian Gan",
+        "Qiyao Sun"
+      ],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2505.03275",
+      "finding": "Eagerly dumping tool schemas collapsed accuracy to 13.62% vs 43.13% with retrieval-gated disclosure.",
+      "constraint": "Never eagerly inject full catalogs; keep hot-path bootstrap to 1-3 tools with deferred discovery."
+    },
+    {
+      "id": "mcp-bloat-2026",
+      "category": "schema_bloat",
+      "title": "How Many MCP Servers Is Too Many? The Tool Overload Problem",
+      "authors": [
+        "Unblocked"
+      ],
+      "year": 2026,
+      "url": "https://getunblocked.com/blog/mcp-tool-overload/",
+      "finding": "3 vanilla MCP servers consumed 143K/200K tokens (72%) before first user turn; quality degrades around 40-50 tools.",
+      "constraint": "Monitor active tool schema token budget in RuntimeObserver and warn before exceeding 40 active tools."
+    },
+    {
+      "id": "lost-in-the-middle-2023",
+      "category": "position_bias",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "authors": [
+        "Nelson F. Liu et al."
+      ],
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2307.03172",
+      "finding": "Accuracy drops >20% when evidence sits in the middle of long contexts, even below closed-book baselines.",
+      "constraint": "Prune stale tool payloads; place high-priority state at context boundaries."
+    },
+    {
+      "id": "context-rot-2025",
+      "category": "context_rot",
+      "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+      "authors": [
+        "Anton Troynikov",
+        "Jeff Huber",
+        "Chroma Research"
+      ],
+      "year": 2025,
+      "url": "https://www.trychroma.com/research/context-rot",
+      "finding": "Across 18 LLMs, performance degrades non-uniformly with length; coherent haystacks hurt more than shuffled ones.",
+      "constraint": "Separate compact Agent Experience (AX) from verbose UX logs; support context branching & compaction."
+    },
+    {
+      "id": "no-intrinsic-self-correction-2023",
+      "category": "reflection_failure",
+      "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+      "authors": [
+        "Jie Huang et al."
+      ],
+      "year": 2023,
+      "url": "https://arxiv.org/abs/2310.01798",
+      "finding": "Intrinsic self-correction without external feedback frequently degrades reasoning accuracy.",
+      "constraint": "Disable mandatory reflect-and-revise loops by default; require grounded external verifier signals."
+    },
+    {
+      "id": "self-correction-survey-2024",
+      "category": "reflection_conditions",
+      "title": "When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey",
+      "authors": [
+        "Ryo Kamoi et al."
+      ],
+      "year": 2024,
+      "url": "https://arxiv.org/abs/2406.01297",
+      "finding": "Self-correction succeeds reliably only with external oracle/tool/test feedback, not prompted LLM-only critique.",
+      "constraint": "Typed Algebra `verify` and `retry` steps must bind to deterministic/external checks."
+    },
+    {
+      "id": "framework-tax-2024",
+      "category": "over_engineering",
+      "title": "Building effective AI agents",
+      "authors": [
+        "Anthropic Engineering"
+      ],
+      "year": 2024,
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "finding": "Heavy frameworks obscure prompts, add abstraction bugs, and compound errors.",
+      "constraint": "Keep GIH-DSH transparent, thin, and completely sheddable (`shed()`)."
+    },
+    {
+      "id": "cleo-minimal-harness-2026",
+      "category": "minimal_vs_heavy",
+      "title": "Fitting a Minimal Agent to a Self-Hostable LLM (CLEO)",
+      "authors": [
+        "CLEO Authors"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/html/2611.03434v1",
+      "finding": "Minimal 5-primitive harness achieves 83.8% (within 1.2 pts of heavyweight SDK) at 2 orders of magnitude smaller footprint.",
+      "constraint": "Enforce monotonic harness minimalism: every added capability must justify its token/complexity cost."
+    },
+    {
+      "id": "ann-interaction-tax-2026",
+      "category": "multi_agent_failure",
+      "title": "The Interaction Tax: When Communication Erases Diversity in Multi-Agent Teams",
+      "authors": [
+        "Summer Eunhyung Ann",
+        "Haokun Liu",
+        "Chenhao Tan"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.23541",
+      "finding": "Letting diverse agents read each other's full solutions collapses diversity in one round.",
+      "constraint": "Default cross-model sampling to independent generation before verifier selection."
+    },
+    {
+      "id": "mak-bash-all-you-need-2026",
+      "category": "complexity_tax",
+      "title": "Is Bash All You Need? An Empirical Study of Tool Interfaces for Enterprise Digital Worker Agents",
+      "authors": [
+        "Hazel Mak",
+        "Susheel Suresh",
+        "Sahil Bhatnagar",
+        "Barry Wang",
+        "Chhaya Methani",
+        "Alejandro Gutierrez Munoz"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2609.11999",
+      "finding": "Plain Bash outscores shell-free tool interfaces at lower cost; PTC underperforms Bash on score and token efficiency.",
+      "constraint": "Keep typed catalogs minimal when sandboxed shell access is available."
+    },
+    {
+      "id": "repantis-how-many-tools-2026",
+      "category": "tool_overload",
+      "title": "How Many Tools Should an LLM Agent See? A Chance-Corrected Answer",
+      "authors": [
+        "Vyzantinos Repantis",
+        "Ameya Gawde",
+        "Harshvardhan Singh",
+        "Joey Blackwell II"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2605.24660",
+      "finding": "Adaptive shorter tool shortlists beat fixed 5-tool lists (93.1% vs 87.1% overall; 76.8% vs 60.9% medium).",
+      "constraint": "Use adaptive confidence-gated tool shortlist sizes."
+    },
+    {
+      "id": "tianpan-over-tooled-agent-2026",
+      "category": "tool_overload",
+      "title": "The Over-Tooled Agent Problem: Why More Tools Make Your LLM Worse",
+      "authors": [
+        "Tian Pan"
+      ],
+      "year": 2026,
+      "url": "https://tianpan.co/blog/2026/04/19/over-tooled-agent-problem",
+      "finding": "Documents selection confusion, description rot, schema noise, and chimera calls beyond ~10-20 visible tools.",
+      "constraint": "Soft-cap visible tools per step at 10-20 and avoid overlapping names."
+    },
+    {
+      "id": "tirmazi-context-compaction-theory-2026",
+      "category": "context_degradation",
+      "title": "Context Compaction Theory",
+      "authors": [
+        "Hayder Tirmazi",
+        "Sam Markelon",
+        "Allison Bishop",
+        "Michael Mitzenmacher"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2608.01326",
+      "finding": "Lossy LLM compaction answers set-membership queries near random guessing vs Bloom filters.",
+      "constraint": "Keep exact IDs, symbols, and error codes outside compacted summaries."
+    },
+    {
+      "id": "chen-self-correction-illusion-2026",
+      "category": "self_correction_limit",
+      "title": "The Self-Correction Illusion: LLMs Correct Others but Not Themselves",
+      "authors": [
+        "Kuan-Yen Chen",
+        "Fang-Yi Su",
+        "Jung-Hsien Chiang"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.05976",
+      "finding": "Relabeling identical wrong claims as external lifts correction rates by +23 to +93 percentage points.",
+      "constraint": "Pair verification with external graders or strip self-authorship tags."
+    },
+    {
+      "id": "yang-confabulation-consensus-2026",
+      "category": "correlated_errors",
+      "title": "Auditing Multi-Agent LLM Reasoning Trees Outperforms Majority Vote and LLM-as-Judge",
+      "authors": [
+        "Wei Yang",
+        "Shixuan Li",
+        "Heng Ping",
+        "Peiyu Zhang",
+        "Paul Bogdan",
+        "Jesse Thomason"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2602.09341",
+      "finding": "Correlated biases cause confabulation consensus; branch-level auditing beats majority vote by up to +5%.",
+      "constraint": "Audit divergence points against external evidence instead of trusting majority vote."
+    },
+    {
+      "id": "hao-not-all-flips-2026",
+      "category": "correlated_errors",
+      "title": "Not All Flips Are Conformity: Decomposing Stance Convergence in Multi-Agent LLM Debate",
+      "authors": [
+        "Xiqi Hao",
+        "Zengqing Wu",
+        "Chuan Xiao",
+        "Jianbin Qin",
+        "et al."
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2606.00820",
+      "finding": "Stance-only conformity flips correct answers to wrong 63.6% of the time without external feedback.",
+      "constraint": "Disable free-form multi-round debate by default; require correctness feedback."
+    },
+    {
+      "id": "kasprova-sycophancy-propagation-2026",
+      "category": "correlated_errors",
+      "title": "Too Polite to Disagree: Understanding Sycophancy Propagation in Multi-Agent Systems",
+      "authors": [
+        "Vira Kasprova",
+        "Amruta Parulekar",
+        "Abdulrahman AlRabah",
+        "et al."
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.02668",
+      "finding": "Down-weighting sycophancy-prone peers improves discussion accuracy by +10.5 pp.",
+      "constraint": "Suppress user-leading priors inside reviewer sub-calls."
+    },
+    {
+      "id": "zhou-when-more-thinking-hurts-2026",
+      "category": "overthinking",
+      "title": "When More Thinking Hurts: Overthinking in LLM Test-Time Compute Scaling",
+      "authors": [
+        "Shu Zhou",
+        "Rui Ling",
+        "Junan Chen",
+        "Xin Wang",
+        "Tao Fan",
+        "Hao Wang"
+      ],
+      "year": 2026,
+      "url": "https://arxiv.org/abs/2604.10739",
+      "finding": "Beyond ~7K tokens negative flips dominate; 12K->16K drops DeepSeek-R1-32B accuracy by -0.9%.",
+      "constraint": "Cap long-reasoning thinking budgets empirically around 7K-12K tokens."
+    },
+    {
+      "id": "chen-do-not-think-that-much-2025",
+      "category": "overthinking",
+      "title": "Do NOT Think That Much for 2+3=? On the Overthinking of o1-Like LLMs",
+      "authors": [
+        "Chen et al."
+      ],
+      "year": 2025,
+      "url": "https://arxiv.org/abs/2412.21187",
+      "finding": "Severe overthinking on trivial inputs (1,953% more tokens on '2+3=?'); mitigations cut output 48.6%.",
+      "constraint": "Route trivial/deterministic steps away from unbounded reasoning."
+    }
+  ]
+}

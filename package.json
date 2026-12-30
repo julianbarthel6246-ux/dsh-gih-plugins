@@ -1,11 +1,132 @@
 {
-  "name": "dsh-gih-plugins",
-  "version": "0.2.1",
-  "private": true,
-  "type": "module",
-  "description": "Independent, composable, uninstallable DeepSeek Harness (dsh) runtime plugins grounded in GIH empirical research",
+  "name": "@gih-dsh/bundle",
+  "version": "3.0.0-rc.2",
+  "description": "A DeepSeek Harness bundle for tool discovery, interface learning and on-demand local computation graphs.",
   "license": "MIT",
-  "author": "GIH Open Research",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "bin": {
+    "gih-dsh": "./bin/gih-dsh.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./client": "./src/client.js",
+    "./inspector": "./client/inspector-renderer.js",
+    "./adapter": "./src/dsh-adapter.js",
+    "./registry": "./src/capability-registry.js",
+    "./awareness": "./src/capability-awareness.js",
+    "./learning": "./src/capability-learning.js",
+    "./factory": "./src/capability-factory.js",
+    "./orchestrator": "./src/subagent-orchestrator.js",
+    "./context": "./src/context-memory-bridge.js",
+    "./observer": "./src/runtime-observer.js",
+    "./knowledge": "./src/org-knowledge.js",
+    "./organization": "./src/organization-interface.js",
+    "./experience": "./src/experience-store.js",
+    "./guard": "./src/light-guard.js",
+    "./ledger": "./src/event-ledger.js",
+    "./topology": "./src/topology-engine.js",
+    "./resolver": "./src/dependency-resolver.js",
+    "./storage": "./src/storage-adapter.js",
+    "./mcp": "./integrations/mcp/mcp-bridge.js",
+    "./mcp-rpc": "./integrations/mcp/mcp-rpc-client.js",
+    "./model-router": "./integrations/multi-model/model-router.js",
+    "./ecosystem": "./integrations/dsh-ecosystem/ecosystem-bridge.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./algebra": "./src/capability-algebra.js",
+    "./sdk": "./src/sdk.js",
+    "./canonicalize": "./src/canonicalize.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "client/",
+    "integrations/",
+    "catalogs/",
+    "knowledge/",
+    "skills/",
+    "profiles/",
+    "evals/",
+    "docs/",
+    "examples/",
+    "cordis.patch.yml",
+    "README.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "scripts/",
+    "tests/",
+    "research/",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "0.4.0-rc.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.3.0",
+    "@deepseek-ai/dsh-agent": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-skill": "0.4.0-rc.2"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-agent": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-skill": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js tests/integration/*.test.js tests/security/*.test.js tests/e2e/*.test.js",
+    "validate": "node scripts/validate-assets.js",
+    "demo": "node examples/01-direct-vs-discover.mjs && node examples/02-composite-and-ephemeral.mjs && node examples/03-blackboard-and-experience.mjs && node examples/04-sdk-and-algebra.mjs",
+    "eval": "node evals/org-behavior-eval.mjs",
+    "doctor": "node bin/gih-dsh.mjs doctor",
+    "ci": "npm run validate && npm test && npm run demo && npm run eval",
+    "test:dsh": "node --test tests/dsh/*.test.js",
+    "check:types": "tsc --noEmit --strict --target es2022 --module nodenext src/index.d.ts",
+    "verify": "npm run ci && npm run test:dsh && npm run check:types",
+    "test:headless": "node scripts/check-headless.mjs",
+    "bench": "node scripts/benchmark-bootstrap.mjs",
+    "export": "node scripts/export-knowledge.mjs",
+    "check:market": "node scripts/check-market.mjs"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "cordis",
+    "deepseek-harness",
+    "agent-tools",
+    "agent-skills",
+    "capability-discovery"
+  ],
+  "private": true,
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.3.0",
+    "@deepseek-ai/dsh-agent": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-agent-loop-testkit": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-skill": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-registry-native": "0.4.0-rc.2",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.2"
+  },
   "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
   "repository": {
     "type": "git",
@@ -13,34 +134,5 @@
   },
   "bugs": {
     "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins/issues"
-  },
-  "engines": {
-    "node": ">=20.19.0",
-    "pnpm": ">=9.0.0"
-  },
-  "scripts": {
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test && node --test tests/compare-ab-runs.test.mjs tests/market-index.test.mjs",
-    "verify": "node scripts/verify-repo.mjs"
-  },
-  "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.1",
-    "@deepseek-ai/dsh-agent": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-agent-loop": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-package-manifest": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-plugin-market-index": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-session": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-session-data": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-session-projection": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-session-store": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-tool-registry-native": "0.3.0-rc.4",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
-    "@deepseek-ai/schemastery": "3.20.1",
-    "@types/node": "^22.15.0",
-    "typescript": "^5.8.3",
-    "zod": "^4.0.0"
   }
 }

@@ -1,0 +1,6 @@
+# Profile overlay for an already installed bundle. Merge existing gih-dsh settings.
+- id: gih-dsh
+  config:
+    bootstrapMode: single
+    lazyBootstrap: true
+    registerSkills: false

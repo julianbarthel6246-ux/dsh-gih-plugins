@@ -1,0 +1,670 @@
+{
+  "survey_date": "2026-12-29",
+  "count": 44,
+  "works": [
+    {
+      "id": "anthropic-effective-agents-2024",
+      "area": "harness_engineering",
+      "title": "Building effective agents",
+      "authors": [
+        "Anthropic"
+      ],
+      "year": 2024,
+      "venue": "Anthropic Engineering Blog",
+      "url": "https://www.anthropic.com/research/building-effective-agents",
+      "finding": "Simple composable patterns and poka-yoke ACI outperform opaque heavy frameworks.",
+      "gih_transfer": "Default to minimal primitives; never hardcode rigid state machines."
+    },
+    {
+      "id": "anthropic-context-eng-2025",
+      "area": "harness_engineering",
+      "title": "Effective context engineering for AI agents",
+      "authors": [
+        "Anthropic"
+      ],
+      "year": 2025,
+      "venue": "Anthropic Engineering Blog",
+      "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+      "finding": "Context is a decaying finite budget; just-in-time retrieval, compaction, note-taking, and subagent isolation sustain long horizons.",
+      "gih_transfer": "Layered working memory + lazy catalog loading + compaction observation."
+    },
+    {
+      "id": "openai-harness-eng-2026",
+      "area": "harness_engineering",
+      "title": "Harness engineering: leveraging Codex in an agent-first world",
+      "authors": [
+        "OpenAI"
+      ],
+      "year": 2026,
+      "venue": "OpenAI Engineering Blog",
+      "url": "https://openai.com/index/harness-engineering/",
+      "finding": "Concise discoverable maps pointing to structured docs outperform monolithic AGENTS.md blobs that rot.",
+      "gih_transfer": "Discoverable index-first capability & knowledge map."
+    },
+    {
+      "id": "manus-context-eng-2025",
+      "area": "harness_engineering",
+      "title": "Context Engineering for AI Agents: Lessons from Building Manus",
+      "authors": [
+        "Manus"
+      ],
+      "year": 2025,
+      "venue": "Manus Blog",
+      "url": "https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus",
+      "finding": "Stable prompt prefixes and append-only context preserve KV-cache hits across long trajectories.",
+      "gih_transfer": "Keep bootstrap declarations stable; append discovered specs rather than mutating system prompt."
+    },
+    {
+      "id": "swe-agent-2024",
+      "area": "harness_engineering",
+      "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+      "authors": [
+        "John Yang",
+        "Carlos E. Jimenez",
+        "Alexander Wettig",
+        "Kilian Lieret",
+        "Shunyu Yao",
+        "Karthik Narasimhan",
+        "Ofir Press"
+      ],
+      "year": 2024,
+      "venue": "arXiv:2405.15793",
+      "url": "https://arxiv.org/html/2405.15793v2",
+      "finding": "Well-designed ACI achieved 12.5% SWE-bench and 87.7% HumanEvalFix pass@1.",
+      "gih_transfer": "Structured, informative diagnostics and bounded views as non-coercive affordances."
+    },
+    {
+      "id": "mini-swe-agent-2025",
+      "area": "harness_engineering",
+      "title": "mini-SWE-agent",
+      "authors": [
+        "SWE-agent Team"
+      ],
+      "year": 2025,
+      "venue": "GitHub",
+      "url": "https://github.com/swe-agent/mini-swe-agent",
+      "finding": "~100-line bash-only harness achieves >74% on SWE-bench Verified.",
+      "gih_transfer": "Supports ultra-minimal 1-entry/2-entry bootstrap presets."
+    },
+    {
+      "id": "toolformer-2023",
+      "area": "tool_learning",
+      "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "authors": [
+        "Timo Schick",
+        "Jane Dwivedi-Yu",
+        "et al.",
+        "Thomas Scialom"
+      ],
+      "year": 2023,
+      "venue": "NeurIPS 2023 / arXiv:2302.04761",
+      "url": "https://arxiv.org/abs/2302.04761",
+      "finding": "Self-supervised information-gain tool calling lets 6.7B model beat much larger zero-shot baselines.",
+      "gih_transfer": "Treat tool calls as optional model-driven information-gain decisions."
+    },
+    {
+      "id": "gorilla-2023",
+      "area": "tool_learning",
+      "title": "Gorilla: Large Language Model Connected with Massive APIs",
+      "authors": [
+        "Shishir G. Patil",
+        "Tianjun Zhang",
+        "Xin Wang",
+        "Joseph E. Gonzalez"
+      ],
+      "year": 2023,
+      "venue": "NeurIPS 2024 / arXiv:2305.15334",
+      "url": "https://arxiv.org/abs/2305.15334",
+      "finding": "Retriever-aware live API docs cut argument hallucinations and handle doc updates.",
+      "gih_transfer": "Live contract inspection (L2) and contract version-drift detection."
+    },
+    {
+      "id": "toolllm-2023",
+      "area": "tool_learning",
+      "title": "ToolLLM: Facilitating Large Language Models to Master 16000+ Real-world APIs",
+      "authors": [
+        "Yujia Qin et al."
+      ],
+      "year": 2023,
+      "venue": "arXiv:2307.16789",
+      "url": "https://arxiv.org/abs/2307.16789",
+      "finding": "Retrieval decouples catalog scale (16k+ APIs) from active prompt size.",
+      "gih_transfer": "BM25/semantic deferred discovery over large capability catalogs."
+    },
+    {
+      "id": "codeact-2024",
+      "area": "tool_learning",
+      "title": "Executable Code Actions Elicit Better LLM Agents",
+      "authors": [
+        "Xingyao Wang",
+        "Yangyi Chen",
+        "Lifan Yuan",
+        "Yizhe Zhang",
+        "Yunzhu Li",
+        "Hao Peng",
+        "Heng Ji"
+      ],
+      "year": 2024,
+      "venue": "arXiv:2402.01030",
+      "url": "https://arxiv.org/html/2402.01030v4",
+      "finding": "Composable control flow yields up to +20% success with 30% fewer actions.",
+      "gih_transfer": "Declarative Typed Capability Algebra gives loops/branches/map/reduce safely without arbitrary eval."
+    },
+    {
+      "id": "anthropic-mcp-tool-search-2025",
+      "area": "tool_learning",
+      "title": "Introducing advanced tool use for Claude (MCP Tool Search Tool)",
+      "authors": [
+        "Anthropic"
+      ],
+      "year": 2025,
+      "venue": "Anthropic Engineering Blog",
+      "url": "https://www.anthropic.com/research/advanced-tool-use",
+      "finding": "Deferred MCP Tool Search cuts 50+ tool overhead from ~77K to ~8.7K tokens and lifts eval accuracy from 49%->74% / 79.5%->88.1%.",
+      "gih_transfer": "Core design proof for GIH-DSH minimal bootstrap + deferred discovery."
+    },
+    {
+      "id": "rag-mcp-2025",
+      "area": "tool_learning",
+      "title": "RAG-MCP: Mitigating Prompt Bloat in LLM Tool Selection via Retrieval-Augmented Generation",
+      "authors": [
+        "Tiantian Gan",
+        "Qiyao Sun"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2505.03275",
+      "url": "https://arxiv.org/abs/2505.03275",
+      "finding": "Retrieval-gated tool selection triples accuracy (13.62% -> 43.13%) while halving prompt tokens.",
+      "gih_transfer": "Enforce active-tool schema budget and on-demand inspection."
+    },
+    {
+      "id": "adas-2024",
+      "area": "self_organizing_mas",
+      "title": "Automated Design of Agentic Systems",
+      "authors": [
+        "Shengran Hu",
+        "Cong Lu",
+        "Jeff Clune"
+      ],
+      "year": 2024,
+      "venue": "ICLR 2025 / arXiv:2408.08435",
+      "url": "https://arxiv.org/abs/2408.08435",
+      "finding": "Archive of stepping-stone agent designs outperforms hand-crafted baselines (+14% ARC, +25.9% GSM8K).",
+      "gih_transfer": "Store reusable org topologies and composites as inspectable, editable archive artifacts."
+    },
+    {
+      "id": "aflow-2024",
+      "area": "self_organizing_mas",
+      "title": "AFlow: Automating Agentic Workflow Generation",
+      "authors": [
+        "Jiayi Zhang et al."
+      ],
+      "year": 2024,
+      "venue": "ICLR 2025 / arXiv:2410.10762",
+      "url": "https://arxiv.org/abs/2410.10762",
+      "finding": "The authors search over workflows using a tree search algorithm. The results are specific to their models, tasks and search budget.",
+      "gih_transfer": "Offer composable operators (verify, branch, fallback, ensemble) as optional primitives.",
+      "aliases": [
+        "zhang-aflow-2025"
+      ],
+      "additional_transfer": "Account for upfront search cost and model-specificity when automating workflow design."
+    },
+    {
+      "id": "dylan-2023",
+      "area": "self_organizing_mas",
+      "title": "Dynamic LLM-Agent Network (DyLAN)",
+      "authors": [
+        "Zijun Liu",
+        "Yanzhe Zhang",
+        "Peng Li",
+        "Yang Liu",
+        "Diyi Yang"
+      ],
+      "year": 2023,
+      "venue": "COLM 2024 / arXiv:2310.02170",
+      "url": "https://openreview.net/forum?id=XII0Wp1XA9",
+      "finding": "Smaller dynamically selected teams with early consensus stopping beat larger fixed teams (92.1% vs 85.9% MetaGPT).",
+      "gih_transfer": "Support lean dynamic team sizing and explicit early-stopping / shedding."
+    },
+    {
+      "id": "gptswarm-2024",
+      "area": "self_organizing_mas",
+      "title": "GPTSwarm: Language Agents as Optimizable Graphs",
+      "authors": [
+        "Mingchen Zhuge et al."
+      ],
+      "year": 2024,
+      "venue": "arXiv:2402.16823",
+      "url": "https://arxiv.org/abs/2402.16823",
+      "finding": "Unifies single-agent and multi-agent topologies as modular computational graphs.",
+      "gih_transfer": "General node/edge/channel organizational primitives in TopologyEngine."
+    },
+    {
+      "id": "agentnet-2025",
+      "area": "self_organizing_mas",
+      "title": "AgentNet: Decentralized Evolutionary Coordination for LLM-based Multi-Agent Systems",
+      "authors": [
+        "Yingxuan Yang",
+        "Huacan Chai",
+        "Shuai Shao",
+        "Yuanyi Song",
+        "Siyuan Qi",
+        "Renting Rui",
+        "Weinan Zhang"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2504.00587",
+      "url": "https://arxiv.org/pdf/2504.00587",
+      "finding": "Decentralized router-executor DAGs improve fault tolerance and eliminate central bottlenecks.",
+      "gih_transfer": "Support peer-to-peer and blackboard org topologies alongside hierarchical ones."
+    },
+    {
+      "id": "generative-agents-2023",
+      "area": "memory_experience",
+      "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+      "authors": [
+        "Joon Sung Park et al."
+      ],
+      "year": 2023,
+      "venue": "ACM UIST 2023 / arXiv:2304.03442",
+      "url": "https://arxiv.org/abs/2304.03442",
+      "finding": "Periodic reflection over episodic streams yields coherent long-horizon behavior.",
+      "gih_transfer": "Optional episodic-to-semantic experience synthesis."
+    },
+    {
+      "id": "reflexion-2023",
+      "area": "memory_experience",
+      "title": "Reflexion: Language Agents with Verbal Reinforcement Learning",
+      "authors": [
+        "Noah Shinn et al."
+      ],
+      "year": 2023,
+      "venue": "arXiv:2303.11366",
+      "url": "https://arxiv.org/abs/2303.11366",
+      "finding": "Verbal reflection grounded in test/environment feedback lifts HumanEval to 91% pass@1.",
+      "gih_transfer": "Allow reflection ONLY when backed by external tool/verifier feedback."
+    },
+    {
+      "id": "voyager-2023",
+      "area": "memory_experience",
+      "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+      "authors": [
+        "Guanzhi Wang et al."
+      ],
+      "year": 2023,
+      "venue": "arXiv:2305.16291",
+      "url": "https://arxiv.org/abs/2305.16291",
+      "finding": "Verified executable skill library yields 3.3x faster discovery and strong cross-world transfer.",
+      "gih_transfer": "Promote verified composites and experience into reusable skills/recipes."
+    },
+    {
+      "id": "memgpt-2023",
+      "area": "memory_experience",
+      "title": "MemGPT: Towards LLMs as Operating Systems",
+      "authors": [
+        "Charles Packer et al."
+      ],
+      "year": 2023,
+      "venue": "arXiv:2310.08560",
+      "url": "https://arxiv.org/abs/2310.08560",
+      "finding": "Agent-managed memory paging raises DMR accuracy from 38.7% to 93.4%.",
+      "gih_transfer": "Explicit versioned working-memory read/write/conflict primitives."
+    },
+    {
+      "id": "expel-2023",
+      "area": "memory_experience",
+      "title": "ExpeL: LLM Agents Are Experiential Learners",
+      "authors": [
+        "Andrew Zhao et al."
+      ],
+      "year": 2023,
+      "venue": "AAAI 2024 / arXiv:2308.10144",
+      "url": "https://arxiv.org/abs/2308.10144",
+      "finding": "Editable cross-task insights (ADD/UPVOTE/DOWNVOTE/EDIT) beat multi-trial Reflexion single-shot.",
+      "gih_transfer": "ExperienceStore hypothesis lifecycle with counterexample refutation and staleness decay."
+    },
+    {
+      "id": "a-mem-2025",
+      "area": "memory_experience",
+      "title": "A-MEM: Agentic Memory for LLM Agents",
+      "authors": [
+        "Wujiang Xu",
+        "Zujie Liang",
+        "Kai Mei",
+        "Hang Gao",
+        "Juntao Tan",
+        "Yongfeng Zhang"
+      ],
+      "year": 2025,
+      "venue": "NeurIPS 2025 / arXiv:2502.12110",
+      "url": "https://arxiv.org/abs/2502.12110",
+      "finding": "Zettelkasten atomic linked notes cut per-query tokens dramatically on multi-hop tasks.",
+      "gih_transfer": "Atomic, cross-linked experience & knowledge notes without rigid pre-committed ontologies."
+    },
+    {
+      "id": "mem0-2025",
+      "area": "memory_experience",
+      "title": "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory",
+      "authors": [
+        "Prateek Chhikara et al."
+      ],
+      "year": 2025,
+      "venue": "arXiv:2504.19413",
+      "url": "https://arxiv.org/abs/2504.19413",
+      "finding": "Online extraction + graph memory achieves +26% judge score and >90% token savings over full context.",
+      "gih_transfer": "Compact provenance-tracked memory projections."
+    },
+    {
+      "id": "snell-ttc-2024",
+      "area": "test_time_compute",
+      "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+      "authors": [
+        "Charlie Snell",
+        "Jaehoon Lee",
+        "Kelvin Xu",
+        "Aviral Kumar"
+      ],
+      "year": 2024,
+      "venue": "arXiv:2408.03314",
+      "url": "https://arxiv.org/abs/2408.03314",
+      "finding": "Difficulty-conditioned test-time compute beats 14x larger models and uses 4x less compute than naive best-of-N.",
+      "gih_transfer": "Adaptive effort & dynamic resource downscaling rather than uniform heavy scaffolding."
+    },
+    {
+      "id": "s1-2025",
+      "area": "test_time_compute",
+      "title": "s1: Simple test-time scaling",
+      "authors": [
+        "Niklas Muennighoff et al."
+      ],
+      "year": 2025,
+      "venue": "arXiv:2501.19393",
+      "url": "https://arxiv.org/abs/2501.19393",
+      "finding": "Simple budget forcing scales AIME24 accuracy from 50% to 57%.",
+      "gih_transfer": "Steerable soft budget controls rather than brittle hard turn loops."
+    },
+    {
+      "id": "deepseek-r1-2025",
+      "area": "test_time_compute",
+      "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+      "authors": [
+        "DeepSeek-AI et al."
+      ],
+      "year": 2025,
+      "venue": "Nature 645 / arXiv:2501.12948",
+      "url": "https://arxiv.org/abs/2501.12948",
+      "finding": "Native RL reasoning subsumes shallow external planning/reflection loops.",
+      "gih_transfer": "Keep DSH scaffolding ultra-light so it never duplicates or fights native reasoning."
+    },
+    {
+      "id": "barbaste-harness-engineering-2026",
+      "area": "harness_engineering",
+      "title": "Harness Engineering: Anatomy, Architecture, and Evolution of Coding Agents -- A Source-Code Study of Eleven Systems",
+      "authors": [
+        "Paul Barbaste",
+        "Tristan Darrigol",
+        "Germain Vu",
+        "Tom Wiltberger"
+      ],
+      "year": 2026,
+      "venue": "arXiv:2609.00006",
+      "url": "https://arxiv.org/abs/2609.00006",
+      "finding": "Source-code study of eleven coding agents framing the harness as the runtime coupling an LLM to the world; provides 18 design recommendations and a 90-line minimum-viable-harness scaffold.",
+      "gih_transfer": "Keep GIH-DSH core as a minimal code-owned runtime kernel rather than prompt prose."
+    },
+    {
+      "id": "ahn-prompts-to-contracts-2026",
+      "area": "harness_engineering",
+      "title": "From Prompts to Contracts: Harness Engineering for Auditable Enterprise LLM Agents",
+      "authors": [
+        "Joongho Ahn",
+        "Moonsoo Kim"
+      ],
+      "year": 2026,
+      "venue": "arXiv:2607.08028",
+      "url": "https://arxiv.org/abs/2607.08028",
+      "finding": "Moves source gates, routing rules, validation, and trace generation out of prompts into explicit versioned code-owned contracts.",
+      "gih_transfer": "Keep hard guarantees in deterministic code contracts rather than system prompt text."
+    },
+    {
+      "id": "langchain-context-engineering-2025",
+      "area": "harness_engineering",
+      "title": "Context Engineering for Agents",
+      "authors": [
+        "LangChain"
+      ],
+      "year": 2025,
+      "venue": "LangChain Engineering Blog",
+      "url": "https://www.langchain.com/blog/context-engineering-for-agents",
+      "finding": "Categorizes context ops into write, select, compress, and isolate; highlights poisoning, distraction, confusion, and clash failure modes.",
+      "gih_transfer": "Explicitly partition context operations and budget for multi-agent token multipliers."
+    },
+    {
+      "id": "fei-mcp-zero-2025",
+      "area": "tool_learning",
+      "title": "MCP-Zero: Active Tool Discovery for Autonomous LLM Agents",
+      "authors": [
+        "Xiang Fei",
+        "Xiawu Zheng",
+        "Hao Feng"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2506.01056",
+      "url": "https://arxiv.org/abs/2506.01056",
+      "finding": "Two-stage hierarchical routing (server first, then tool) enables proactive model-driven cross-server toolchain discovery.",
+      "gih_transfer": "Expose lightweight server-then-tool discovery meta-tool."
+    },
+    {
+      "id": "hasan-smelly-mcp-2026",
+      "area": "tool_learning",
+      "title": "Model Context Protocol (MCP) Tool Descriptions Are Smelly! Towards Improving AI Agent Efficiency with Augmented MCP Tool Descriptions",
+      "authors": [
+        "Mohammed Mehedi Hasan",
+        "Hao Li",
+        "Gopi Krishnan Rajbahadur",
+        "Bram Adams",
+        "Ahmed E. Hassan"
+      ],
+      "year": 2026,
+      "venue": "arXiv:2602.14878",
+      "url": "https://arxiv.org/abs/2602.14878",
+      "finding": "Shorter, targeted MCP descriptions preserve semantics with equivalent accuracy and lower context overhead across 202 tools.",
+      "gih_transfer": "Lint and trim verbose tool descriptions as versioned artifacts."
+    },
+    {
+      "id": "xu-agent-skills-2026",
+      "area": "tool_learning",
+      "title": "Agent Skills for Large Language Models: Architecture, Acquisition, Security, and the Path Forward",
+      "authors": [
+        "Renjun Xu",
+        "Yang Yan"
+      ],
+      "year": 2026,
+      "venue": "arXiv:2602.12430",
+      "url": "https://arxiv.org/abs/2602.12430",
+      "finding": "26.1% of 31,132 marketplace skills had vulnerabilities; script-bearing skills were 2.12x more likely to be vulnerable.",
+      "gih_transfer": "Gate third-party skills behind provenance checks and least-privilege execution."
+    },
+    {
+      "id": "zhang-maas-2025",
+      "area": "self_organization",
+      "title": "Multi-agent Architecture Search via Agentic Supernet",
+      "authors": [
+        "Guibin Zhang",
+        "Luyang Niu",
+        "Junfeng Fang",
+        "Kun Wang",
+        "Lei Bai",
+        "Xiang Wang"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2502.04180",
+      "url": "https://arxiv.org/abs/2502.04180",
+      "finding": "Query-dependent multi-agent DAG sampling beats fixed topologies by 0.54%-16.89% with lower average inference cost.",
+      "gih_transfer": "Dynamic per-query topology allocation (including early exit) beats one universal graph."
+    },
+    {
+      "id": "li-arg-designer-2025",
+      "area": "self_organization",
+      "title": "Assemble Your Crew: Automatic Multi-agent Communication Topology Design via Autoregressive Graph Generation",
+      "authors": [
+        "Shiyuan Li",
+        "et al."
+      ],
+      "year": 2025,
+      "venue": "AAAI 2026 Oral / arXiv:2507.18224",
+      "url": "https://arxiv.org/abs/2507.18224",
+      "finding": "Autoregressive query-conditioned generation constructs minimal non-redundant communication graphs node-by-node.",
+      "gih_transfer": "Prefer sparse query-conditioned topology over dense templates."
+    },
+    {
+      "id": "fang-memp-2025",
+      "area": "experience_learning",
+      "title": "Memp: Exploring Agent Procedural Memory",
+      "authors": [
+        "Runnan Fang",
+        "Yuan Liang",
+        "Xiaobin Wang",
+        "Jialong Wu",
+        "Shuofei Qiao",
+        "Pengjun Xie",
+        "Fei Huang",
+        "Huajun Chen",
+        "Ningyu Zhang"
+      ],
+      "year": 2025,
+      "venue": "ACL 2026 Findings / arXiv:2508.06433",
+      "url": "https://arxiv.org/abs/2508.06433",
+      "finding": "Distilled procedural memory boosts accuracy, reduces trials, and transfers from stronger models to weaker ones.",
+      "gih_transfer": "Curate procedural memory from verified winning traces without weight updates."
+    },
+    {
+      "id": "ouyang-reasoningbank-2025",
+      "area": "experience_learning",
+      "title": "ReasoningBank: Scaling Agent Self-Evolving with Reasoning Memory",
+      "authors": [
+        "Siru Ouyang",
+        "et al."
+      ],
+      "year": 2025,
+      "venue": "ICLR 2026 / arXiv:2509.25140",
+      "url": "https://arxiv.org/abs/2509.25140",
+      "finding": "Structured reasoning strategies distilled from both successful and failed trajectories drive memory-based scaling.",
+      "gih_transfer": "Persist distilled failure lessons alongside successes."
+    },
+    {
+      "id": "allard-erl-2026",
+      "area": "experience_learning",
+      "title": "Experiential Reflective Learning for Self-Improving LLM Agents",
+      "authors": [
+        "Marc-Antoine Allard",
+        "Arnaud Teinturier",
+        "Victor Xing",
+        "Gautier Viaud"
+      ],
+      "year": 2026,
+      "venue": "ICLR 2026 MemAgents Workshop / arXiv:2603.24639",
+      "url": "https://arxiv.org/abs/2603.24639",
+      "finding": "Distilled heuristics generalize better than raw trajectory replay; retrieval quality outweighs memory quantity.",
+      "gih_transfer": "Store concise heuristics and prioritize precision retrieval."
+    },
+    {
+      "id": "deng-contramem-2026",
+      "area": "experience_learning",
+      "title": "CONTRAMEM: Learning Self-Evolving Procedural Memory from Contrasting Multi-Model Trajectories",
+      "authors": [
+        "Zheyuan Deng",
+        "et al."
+      ],
+      "year": 2026,
+      "venue": "arXiv:2608.22533",
+      "url": "https://arxiv.org/abs/2608.22533",
+      "finding": "Contrasting heterogeneous multi-model trajectories yields stronger memory; localized curation prevents drift.",
+      "gih_transfer": "Use add/patch/merge/narrow curation rather than append-only memory growth."
+    },
+    {
+      "id": "mei-context-engineering-survey-2025",
+      "area": "context_memory",
+      "title": "A Survey of Context Engineering for Large Language Models",
+      "authors": [
+        "Lingrui Mei",
+        "Jiayu Yao",
+        "Yuyao Ge",
+        "Yiwei Wang",
+        "et al."
+      ],
+      "year": 2025,
+      "venue": "arXiv:2507.13334",
+      "url": "https://arxiv.org/abs/2507.13334",
+      "finding": "166-page survey unifying context engineering into retrieval/generation, processing, and management.",
+      "gih_transfer": "Design context pipeline as an integrated retrieval-processing-management subsystem."
+    },
+    {
+      "id": "sun-hierarchical-memory-2025",
+      "area": "context_memory",
+      "title": "Hierarchical Memory for High-Efficiency Long-Term Reasoning in LLM Agents",
+      "authors": [
+        "Haoran Sun",
+        "Shaoning Zeng"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2507.22925",
+      "url": "https://arxiv.org/abs/2507.22925",
+      "finding": "Hierarchical memory architecture outperforms five baselines across five settings on LoCoMo.",
+      "gih_transfer": "Use tiered hot working memory + indexed archive instead of flat history."
+    },
+    {
+      "id": "sun-context-folding-2025",
+      "area": "context_memory",
+      "title": "Scaling Long-Horizon LLM Agent via Context-Folding",
+      "authors": [
+        "Weiwei Sun",
+        "Miao Lu",
+        "Zhan Ling",
+        "Kang Liu",
+        "Xuesong Yao",
+        "Yiming Yang",
+        "Jiecao Chen"
+      ],
+      "year": 2025,
+      "venue": "arXiv:2510.11967",
+      "url": "https://arxiv.org/abs/2510.11967",
+      "finding": "Branch-and-return context folding hits 62.0% BrowseComp-Plus and 58.0% SWE-Bench Verified within 32K tokens.",
+      "gih_transfer": "Fold noisy subtask tool logs back into compact summaries on return."
+    },
+    {
+      "id": "hu-evermemos-2026",
+      "area": "context_memory",
+      "title": "EverMemOS: A Self-Organizing Memory Operating System for Structured Long-Horizon Reasoning",
+      "authors": [
+        "Chuanrui Hu",
+        "Xingze Gao",
+        "Zuyi Zhou",
+        "Dannong Xu",
+        "Yi Bai",
+        "Xintong Li",
+        "et al."
+      ],
+      "year": 2026,
+      "venue": "ACL 2026 Long Papers",
+      "url": "https://aclanthology.org/2026.acl-long.2125.pdf",
+      "finding": "Hybrid storage combining raw text records with dense+BM25 RRF retrieval outperforms prior baselines on LoCoMo and LongMemEval.",
+      "gih_transfer": "Persist exact raw records alongside vector/lexical indexes."
+    },
+    {
+      "id": "jali-adaptive-thinking-2026",
+      "area": "dynamic_compute",
+      "title": "Not All Turns Are Equally Hard: Adaptive Thinking Budgets For Efficient Multi-Turn Reasoning in Agents",
+      "authors": [
+        "Neharika Jali",
+        "Anupam Nayak",
+        "Gauri Joshi"
+      ],
+      "year": 2026,
+      "venue": "arXiv:2604.05164",
+      "url": "https://arxiv.org/abs/2604.05164",
+      "finding": "Highlights turn-level difficulty heterogeneity in multi-turn agents, motivating adaptive per-turn thinking budgets.",
+      "gih_transfer": "Allocate low budgets to routine tool dispatch and higher budgets to hard planning/debugging turns."
+    }
+  ]
+}

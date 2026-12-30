@@ -1,7 +1,0 @@
-- insert:
-    - id: gih-side-effect-guard
-      name: dsh-plugin-gih-side-effect-guard
-      config:
-        enabled: true
-        blockAppliedDuplicates: false
-        lockTtlMs: 300000

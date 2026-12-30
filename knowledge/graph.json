@@ -1,0 +1,1980 @@
+{
+  "schema_version": "1.0.0",
+  "name": "GIH-DSH Cross-Disciplinary Organization Knowledge Graph",
+  "stats": {
+    "node_count": 81,
+    "edge_count": 133,
+    "cross_discipline_edges": 64,
+    "relation_counts": {
+      "enables": 27,
+      "complements": 55,
+      "mitigates_failure_of": 37,
+      "tensions_with": 14
+    },
+    "isolated_nodes": [],
+    "avg_degree": 3.28,
+    "top_hubs": [
+      {
+        "id": "direct-solving-anti-overengineering",
+        "degree": 6
+      },
+      {
+        "id": "progressive-disclosure-context-budget",
+        "degree": 6
+      },
+      {
+        "id": "speculative-parallel-branching",
+        "degree": 6
+      },
+      {
+        "id": "two-pizza-team-communication-n2",
+        "degree": 6
+      },
+      {
+        "id": "constitutional-rules-vs-operational-rules",
+        "degree": 5
+      },
+      {
+        "id": "context-rot-attention-dilution-case",
+        "degree": 5
+      },
+      {
+        "id": "double-loop-learning-argyris",
+        "degree": 5
+      },
+      {
+        "id": "goodharts-law-metric-gaming-case",
+        "degree": 5
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "id": "ablation-sensitivity-analysis",
+      "title": "消融实验与敏感性分析",
+      "type": "pattern",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "math.python.scipy",
+        "swe.test.pytest",
+        "data.stat.statsmodels"
+      ]
+    },
+    {
+      "id": "adhocracy-task-force",
+      "title": "临时任务型组织（特种小组）",
+      "type": "pattern",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "agent.team.board",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "anchoring-bias-premature-convergence",
+      "title": "锚定效应与过早收敛陷阱",
+      "type": "anti-pattern",
+      "disciplines": [
+        "cognitive-science",
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.branch.session",
+        "agent.pattern.cross_verify",
+        "agent.pattern.fanout"
+      ]
+    },
+    {
+      "id": "ant-colony-pheromone-evaporation",
+      "title": "信息素挥发机制：经验遗忘为何必要",
+      "type": "pattern",
+      "disciplines": [
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mem.experience.dual_layer",
+        "mem.graph.graphiti"
+      ]
+    },
+    {
+      "id": "bayesian-evidence-updating",
+      "title": "贝叶斯证据更新与先验校准",
+      "type": "pattern",
+      "disciplines": [
+        "scientific-method",
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "math.python.scipy",
+        "data.stat.statsmodels",
+        "agent.pattern.cross_verify"
+      ]
+    },
+    {
+      "id": "blackboard-vs-message-passing",
+      "title": "黑板共享状态 vs 消息传递协作权衡",
+      "type": "pattern",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.blackboard",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "bounded-rationality-heuristics",
+      "title": "有限理性与快速节俭启发式",
+      "type": "principle",
+      "disciplines": [
+        "cognitive-science",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.meter.token",
+        "task.plan.tracker",
+        "mem.procedural.skill_store"
+      ]
+    },
+    {
+      "id": "brooks-law-mythical-man-month",
+      "title": "布鲁克斯定律：增加人手为何反而变慢",
+      "type": "principle",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.fanout",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "bulkhead-pattern-resource-isolation",
+      "title": "舱壁隔离模式与资源配额切分",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering",
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "core.container.docker",
+        "env.meter.token",
+        "agent.subagent.spawn"
+      ]
+    },
+    {
+      "id": "bureaucratic-ritualism-case",
+      "title": "失败案例：官僚形式主义与规则反客为主",
+      "type": "case-study",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "task.plan.tracker",
+        "env.observer.runtime"
+      ]
+    },
+    {
+      "id": "checks-and-balances-veto-players",
+      "title": "制衡机制与否决者（Veto Players）效率边界",
+      "type": "pattern",
+      "disciplines": [
+        "governance-institutions",
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "env.audit.mcp_hash",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "cognitive-offloading-external-memory",
+      "title": "认知卸载与外部记忆",
+      "type": "pattern",
+      "disciplines": [
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mem.local.superlocalmemory",
+        "km.graph.mcp_memory",
+        "ctx.compaction.basic"
+      ]
+    },
+    {
+      "id": "committee-design-by-consensus-case",
+      "title": "失败案例：委员会平庸化与群体思维",
+      "type": "case-study",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "comparative-advantage-specialization",
+      "title": "比较优势与异构模型分工",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "llm.route.pi_ai",
+        "llm.route.deepseek",
+        "core.shell.bash"
+      ]
+    },
+    {
+      "id": "condorcet-jury-diversity-limits",
+      "title": "孔多塞陪审团定理与同质投票陷阱",
+      "type": "principle",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "llm.route.pi_ai"
+      ]
+    },
+    {
+      "id": "constitutional-rules-vs-operational-rules",
+      "title": "宪制层规则与操作层规则分层治理",
+      "type": "principle",
+      "disciplines": [
+        "governance-institutions",
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "meta.skill.drafter",
+        "env.audit.mcp_hash",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "context-rot-attention-dilution-case",
+      "title": "失败案例：上下文腐化与注意力稀释（Context Rot）",
+      "type": "case-study",
+      "disciplines": [
+        "ai-computer-science",
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.compaction.basic",
+        "ctx.pruner.tool_result",
+        "ctx.branch.session"
+      ]
+    },
+    {
+      "id": "conways-law-coordination-overhead",
+      "title": "康威定律与协调税",
+      "type": "principle",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.team.board",
+        "task.workflow.dag",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "crdt-eventual-consistency",
+      "title": "CRDT 无冲突复制数据类型与最终一致性",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering",
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.blackboard",
+        "agent.pattern.fanout",
+        "core.fs.workspace"
+      ]
+    },
+    {
+      "id": "delegation-intent-vs-micromanagement",
+      "title": "意图授权与微管理边界",
+      "type": "pattern",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "agent.external.delegation"
+      ]
+    },
+    {
+      "id": "direct-solving-anti-overengineering",
+      "title": "直接求解优先（何时不进行额外组织）",
+      "type": "anti-pattern",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "llm.route.deepseek",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "distributed-cognition-hutchins",
+      "title": "分布式认知：认知跨越主体与工具边界",
+      "type": "principle",
+      "disciplines": [
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.blackboard",
+        "doc.diagram.mermaid"
+      ]
+    },
+    {
+      "id": "distributed-monolith-failure-case",
+      "title": "失败案例：分布式单体与虚假解耦",
+      "type": "case-study",
+      "disciplines": [
+        "software-engineering",
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "task.workflow.dag",
+        "agent.team.board",
+        "swe.git.mcp"
+      ]
+    },
+    {
+      "id": "double-loop-learning-argyris",
+      "title": "双环学习与底层假设重审",
+      "type": "principle",
+      "disciplines": [
+        "cybernetics-systems",
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mem.experience.dual_layer",
+        "agent.pattern.cross_verify",
+        "env.observer.runtime"
+      ]
+    },
+    {
+      "id": "dual-process-system1-system2",
+      "title": "双过程理论：快直觉与慢审慎路由",
+      "type": "principle",
+      "disciplines": [
+        "cognitive-science",
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "llm.route.pi_ai",
+        "llm.route.deepseek",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "edge-of-chaos-adaptive-balance",
+      "title": "混沌边缘：僵化秩序与失控发散的平衡",
+      "type": "principle",
+      "disciplines": [
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "task.workflow.dag",
+        "meta.creator.plugin"
+      ]
+    },
+    {
+      "id": "einstellung-effect-cognitive-fixation",
+      "title": "定势效应与熟悉工具依赖陷阱",
+      "type": "anti-pattern",
+      "disciplines": [
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "meta.test.sandbox",
+        "env.inspect.cordis"
+      ]
+    },
+    {
+      "id": "event-sourcing-audit-replay",
+      "title": "事件溯源与可重放状态",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.observer.runtime",
+        "mem.experience.dual_layer"
+      ]
+    },
+    {
+      "id": "evidence-hierarchy-triangulation",
+      "title": "证据分级与三角互证",
+      "type": "principle",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "info.search.brave",
+        "info.search.exa",
+        "core.shell.bash"
+      ]
+    },
+    {
+      "id": "explore-exploit-bandit-tradeoff",
+      "title": "探索与利用权衡：多臂老虎机视角",
+      "type": "pattern",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mem.experience.dual_layer",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "falsification-control-experiment",
+      "title": "证伪与对照实验",
+      "type": "principle",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "core.shell.bash",
+        "math.python.scipy",
+        "swe.lsp.diagnostics"
+      ]
+    },
+    {
+      "id": "fault-isolation-circuit-breaker",
+      "title": "故障隔离与熔断",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.meter.token",
+        "core.shell.bash",
+        "agent.subagent.spawn"
+      ]
+    },
+    {
+      "id": "feedforward-predictive-control",
+      "title": "前馈控制与前瞻预警",
+      "type": "pattern",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.memory.working",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "goodharts-law-metric-gaming-case",
+      "title": "失败案例：古德哈特定律与代理指标异化",
+      "type": "case-study",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.observer.runtime",
+        "swe.test.vitest"
+      ]
+    },
+    {
+      "id": "gossip-protocol-epidemic-dissemination",
+      "title": "Gossip 协议与流行病式状态传播",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering",
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.blackboard",
+        "env.observer.runtime",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "hayek-local-knowledge-problem",
+      "title": "哈耶克地方性知识与中央计划瓶颈",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research",
+        "organization-management"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "info.search.exa",
+        "ctx.memory.working"
+      ]
+    },
+    {
+      "id": "hierarchical-vs-flat-agent-topology",
+      "title": "层级与扁平智能体拓扑权衡",
+      "type": "pattern",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "agent.team.board",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "hysteresis-path-dependence",
+      "title": "滞后效应与路径依赖锁定",
+      "type": "principle",
+      "disciplines": [
+        "cybernetics-systems",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.branch.session",
+        "swe.git.mcp",
+        "mem.experience.dual_layer"
+      ]
+    },
+    {
+      "id": "immune-self-nonself-discrimination",
+      "title": "免疫系统自我/非我识别与异常隔离",
+      "type": "pattern",
+      "disciplines": [
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "env.audit.mcp_hash",
+        "core.container.docker"
+      ]
+    },
+    {
+      "id": "independent-verification",
+      "title": "独立交叉验证",
+      "type": "pattern",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "llm.route.pi_ai",
+        "agent.subagent.spawn",
+        "math.python.sympy"
+      ]
+    },
+    {
+      "id": "institutional-evolution-adaptive-rules",
+      "title": "制度演化与规则可修订机制",
+      "type": "pattern",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "mem.experience.dual_layer",
+        "meta.skill.drafter"
+      ]
+    },
+    {
+      "id": "matrix-organization-dual-reporting",
+      "title": "矩阵组织与双重汇报权衡",
+      "type": "pattern",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "agent.team.board",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "meadows-leverage-points",
+      "title": "梅多斯系统杠杆点层级",
+      "type": "principle",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "doc.diagram.mermaid",
+        "env.inspect.cordis",
+        "meta.skill.drafter"
+      ]
+    },
+    {
+      "id": "metacognitive-monitoring-stopping",
+      "title": "元认知监控与停止法则",
+      "type": "pattern",
+      "disciplines": [
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.meter.token",
+        "ctx.compaction.basic",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "microservices-premature-split-case",
+      "title": "失败案例：过早微服务拆分的分布式复杂性陷阱",
+      "type": "case-study",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "modular-interface-contracts",
+      "title": "模块化与接口契约",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "swe.lsp.diagnostics",
+        "task.workflow.dag",
+        "meta.ptc.runtime"
+      ]
+    },
+    {
+      "id": "morphogenesis-local-rules-global-order",
+      "title": "形态发生与局部规则涌现全局秩序",
+      "type": "principle",
+      "disciplines": [
+        "biology-complex-systems",
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "agent.pattern.blackboard",
+        "doc.diagram.mermaid",
+        "meta.skill.drafter"
+      ]
+    },
+    {
+      "id": "multi-agent-echo-chamber-case",
+      "title": "失败案例：多智能体回音室与无限互赞循环",
+      "type": "case-study",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "mycorrhizal-resource-sharing-networks",
+      "title": "菌根网络与跨节点资源再分配",
+      "type": "pattern",
+      "disciplines": [
+        "biology-complex-systems",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "mem.experience.dual_layer",
+        "km.graph.mcp_memory",
+        "agent.pattern.blackboard"
+      ]
+    },
+    {
+      "id": "negative-feedback-homeostasis",
+      "title": "负反馈与稳态控制",
+      "type": "principle",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "core.shell.bash",
+        "swe.lsp.diagnostics",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "o-ring-production-theory",
+      "title": "O 型环生产理论与乘法脆弱性",
+      "type": "principle",
+      "disciplines": [
+        "organization-management",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "swe.test.pytest",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "opportunity-cost-satisficing",
+      "title": "机会成本与满意解（何时停止优化）",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.meter.token",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "peer-review-adversarial-critique",
+      "title": "同行评议与对抗性批判",
+      "type": "pattern",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "llm.route.pi_ai"
+      ]
+    },
+    {
+      "id": "peter-principle-promotion-mismatch-case",
+      "title": "失败案例：彼得原理与能力错配晋升",
+      "type": "case-study",
+      "disciplines": [
+        "organization-management",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "llm.route.pi_ai",
+        "agent.subagent.spawn",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "polycentric-governance-ostrom",
+      "title": "多中心治理",
+      "type": "pattern",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.team.board",
+        "mcp.client.core"
+      ]
+    },
+    {
+      "id": "principal-agent-moral-hazard",
+      "title": "委托-代理问题与道德风险",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research",
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.external.delegation",
+        "agent.pattern.cross_verify",
+        "env.audit.mcp_hash"
+      ]
+    },
+    {
+      "id": "program-synthesis-code-as-action",
+      "title": "程序合成与代码即行动：何时写临时脚本胜过多次工具调用",
+      "type": "pattern",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "meta.ptc.runtime",
+        "meta.creator.plugin",
+        "math.python.scipy"
+      ]
+    },
+    {
+      "id": "progressive-disclosure-context-budget",
+      "title": "渐进式信息披露与上下文注意力经济",
+      "type": "pattern",
+      "disciplines": [
+        "ai-computer-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mem.procedural.skill_store",
+        "ctx.pruner.tool_result"
+      ]
+    },
+    {
+      "id": "psychological-safety-error-reporting",
+      "title": "心理安全与无责备错误上报机制",
+      "type": "principle",
+      "disciplines": [
+        "organization-management",
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "mem.experience.dual_layer",
+        "swe.test.pytest"
+      ]
+    },
+    {
+      "id": "quorum-sensing-threshold-activation",
+      "title": "群体感应与阈值协同触发",
+      "type": "pattern",
+      "disciplines": [
+        "biology-complex-systems",
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "agent.pattern.fanout",
+        "env.observer.runtime"
+      ]
+    },
+    {
+      "id": "redundancy-degeneracy-resilience",
+      "title": "冗余与简并弹性",
+      "type": "principle",
+      "disciplines": [
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "info.search.brave",
+        "info.fetch.web",
+        "core.browser.playwright"
+      ]
+    },
+    {
+      "id": "regulatory-capture-alignment-drift-case",
+      "title": "失败案例：监管俘获与审核者对齐漂移",
+      "type": "case-study",
+      "disciplines": [
+        "governance-institutions",
+        "ai-computer-science"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "agent.pattern.cross_verify",
+        "env.audit.mcp_hash",
+        "meta.test.sandbox"
+      ]
+    },
+    {
+      "id": "replication-crisis-p-hacking-case",
+      "title": "失败案例：可重复性危机与过度拟合挑选结果",
+      "type": "case-study",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "data.stat.statsmodels",
+        "math.stat.bootstrap"
+      ]
+    },
+    {
+      "id": "requisite-variety-ashby",
+      "title": "阿什比必要多样性定律",
+      "type": "principle",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mcp.client.core",
+        "meta.creator.plugin",
+        "env.inspect.cordis"
+      ]
+    },
+    {
+      "id": "separation-of-powers-audit",
+      "title": "权责分离与独立审计",
+      "type": "pattern",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.inspect.cordis",
+        "agent.subagent.spawn"
+      ]
+    },
+    {
+      "id": "speculative-parallel-branching",
+      "title": "投机并行分支与早期剪枝",
+      "type": "pattern",
+      "disciplines": [
+        "ai-computer-science",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "agent.pattern.fanout",
+        "ctx.branch.session",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "stigmergy-decentralized-coordination",
+      "title": "间接协作（迹标机制）",
+      "type": "pattern",
+      "disciplines": [
+        "biology-complex-systems"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "agent.team.board",
+        "core.fs.workspace",
+        "km.graph.mcp_memory"
+      ]
+    },
+    {
+      "id": "strangler-fig-incremental-migration",
+      "title": "绞杀者模式与渐进替换",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "swe.lsp.diagnostics",
+        "core.container.docker"
+      ]
+    },
+    {
+      "id": "strong-inference-platt",
+      "title": "强推理与竞争性假设鉴别实验",
+      "type": "pattern",
+      "disciplines": [
+        "scientific-method"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "core.shell.bash",
+        "swe.test.pytest",
+        "agent.pattern.fanout"
+      ]
+    },
+    {
+      "id": "subsidiarity-local-autonomy",
+      "title": "辅助性原则：决策尽量下沉到最接近现场的层级",
+      "type": "principle",
+      "disciplines": [
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "agent.subagent.spawn",
+        "agent.team.board"
+      ]
+    },
+    {
+      "id": "sunk-cost-escalation-case",
+      "title": "失败案例：沉没成本效应与失败路径加码",
+      "type": "case-study",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.branch.session",
+        "task.workflow.dag"
+      ]
+    },
+    {
+      "id": "survivorship-bias-evaluation-case",
+      "title": "失败案例：幸存者偏差与沉默样本盲区",
+      "type": "case-study",
+      "disciplines": [
+        "scientific-method",
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "data.stat.statsmodels",
+        "math.stat.bootstrap",
+        "agent.pattern.cross_verify"
+      ]
+    },
+    {
+      "id": "tool-overload-selection-degradation",
+      "title": "工具过载与选择退化反模式",
+      "type": "anti-pattern",
+      "disciplines": [
+        "ai-computer-science",
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "mcp.client.core",
+        "meta.ptc.runtime",
+        "mem.procedural.skill_store"
+      ]
+    },
+    {
+      "id": "tragedy-of-the-commons-shared-budget",
+      "title": "失败案例：公地悲剧与共享上下文/配额枯竭",
+      "type": "case-study",
+      "disciplines": [
+        "economics-operations-research",
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "env.meter.token",
+        "ctx.compaction.basic",
+        "ctx.pruner.tool_result"
+      ]
+    },
+    {
+      "id": "transaction-cost-make-or-buy",
+      "title": "交易成本理论：复用现成能力 vs 自建能力",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "meta.creator.plugin",
+        "mcp.client.core"
+      ]
+    },
+    {
+      "id": "trunk-based-small-batches",
+      "title": "小批量迭代与快速反馈",
+      "type": "pattern",
+      "disciplines": [
+        "software-engineering"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "swe.git.mcp",
+        "swe.test.vitest"
+      ]
+    },
+    {
+      "id": "two-pizza-team-communication-n2",
+      "title": "双披萨团队与 n(n-1)/2 沟通复杂度上限",
+      "type": "pattern",
+      "disciplines": [
+        "organization-management"
+      ],
+      "evidence_grade": "medium-high",
+      "related_capabilities": [
+        "agent.team.board",
+        "agent.subagent.spawn",
+        "env.meter.token"
+      ]
+    },
+    {
+      "id": "value-of-information-voi",
+      "title": "信息价值 VoI：何时值得继续检索",
+      "type": "principle",
+      "disciplines": [
+        "economics-operations-research"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "info.search.brave",
+        "info.search.tavily"
+      ]
+    },
+    {
+      "id": "viable-system-model-beer",
+      "title": "生存系统模型 VSM 分层自治",
+      "type": "pattern",
+      "disciplines": [
+        "cybernetics-systems"
+      ],
+      "evidence_grade": "medium",
+      "related_capabilities": [
+        "agent.team.board",
+        "env.observer.runtime"
+      ]
+    },
+    {
+      "id": "vickrey-auction-truthful-bidding",
+      "title": "维克里二价拍卖与真实偏好激励相容",
+      "type": "pattern",
+      "disciplines": [
+        "economics-operations-research",
+        "governance-institutions"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "llm.route.pi_ai",
+        "env.meter.token",
+        "agent.pattern.cross_verify"
+      ]
+    },
+    {
+      "id": "working-memory-chunking-bottleneck",
+      "title": "工作记忆组块与注意力瓶颈",
+      "type": "principle",
+      "disciplines": [
+        "cognitive-science"
+      ],
+      "evidence_grade": "high",
+      "related_capabilities": [
+        "ctx.compaction.basic",
+        "ctx.pruner.tool_result"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "falsification-control-experiment",
+      "target": "strong-inference-platt",
+      "relation": "enables",
+      "note": "证伪思维是设计关键判别实验的前提"
+    },
+    {
+      "source": "strong-inference-platt",
+      "target": "ablation-sensitivity-analysis",
+      "relation": "complements",
+      "note": "竞争性假设与消融分析共同定位真实因果变量"
+    },
+    {
+      "source": "bayesian-evidence-updating",
+      "target": "evidence-hierarchy-triangulation",
+      "relation": "complements",
+      "note": "多源证据三角互证需按独立性与似然比加权"
+    },
+    {
+      "source": "bayesian-evidence-updating",
+      "target": "value-of-information-voi",
+      "relation": "enables",
+      "note": "后验信念不确定度直接决定新增信息的边际价值"
+    },
+    {
+      "source": "independent-verification",
+      "target": "peer-review-adversarial-critique",
+      "relation": "complements",
+      "note": "独立验证与对抗审评分别从客观证据与逻辑角度挑错"
+    },
+    {
+      "source": "independent-verification",
+      "target": "replication-crisis-p-hacking-case",
+      "relation": "mitigates_failure_of",
+      "note": "独立复现直接拦截选择性报告与伪显著性"
+    },
+    {
+      "source": "independent-verification",
+      "target": "regulatory-capture-alignment-drift-case",
+      "relation": "mitigates_failure_of",
+      "note": "冷启动独立验真防止审核者被执行叙事俘获"
+    },
+    {
+      "source": "peer-review-adversarial-critique",
+      "target": "multi-agent-echo-chamber-case",
+      "relation": "mitigates_failure_of",
+      "note": "引入反方辩护可打破礼貌互赞回音室"
+    },
+    {
+      "source": "survivorship-bias-evaluation-case",
+      "target": "bayesian-evidence-updating",
+      "relation": "tensions_with",
+      "note": "缺失沉默分母会系统性扭曲先验基准率估算"
+    },
+    {
+      "source": "evidence-hierarchy-triangulation",
+      "target": "survivorship-bias-evaluation-case",
+      "relation": "mitigates_failure_of",
+      "note": "交叉核查原始分母可揭示单源幸存者偏差"
+    },
+    {
+      "source": "ablation-sensitivity-analysis",
+      "target": "direct-solving-anti-overengineering",
+      "relation": "enables",
+      "note": "消融实验可识别哪些多余组件可直接移除"
+    },
+    {
+      "source": "falsification-control-experiment",
+      "target": "goodharts-law-metric-gaming-case",
+      "relation": "mitigates_failure_of",
+      "note": "外部对照实验揭露被刷高的代理指标"
+    },
+    {
+      "source": "strong-inference-platt",
+      "target": "anchoring-bias-premature-convergence",
+      "relation": "mitigates_failure_of",
+      "note": "同时维护多个互斥假设防止过早锚定单一猜想"
+    },
+    {
+      "source": "replication-crisis-p-hacking-case",
+      "target": "goodharts-law-metric-gaming-case",
+      "relation": "complements",
+      "note": "两者均揭示把单一指标当目标后的系统失真"
+    },
+    {
+      "source": "survivorship-bias-evaluation-case",
+      "target": "psychological-safety-error-reporting",
+      "relation": "tensions_with",
+      "note": "缺乏报错安全会导致失败样本从记录中消失"
+    },
+    {
+      "source": "bayesian-evidence-updating",
+      "target": "metacognitive-monitoring-stopping",
+      "relation": "enables",
+      "note": "后验置信度收敛为停止继续检索提供依据"
+    },
+    {
+      "source": "modular-interface-contracts",
+      "target": "conways-law-coordination-overhead",
+      "relation": "mitigates_failure_of",
+      "note": "清晰接口契约降低跨边界协调税"
+    },
+    {
+      "source": "modular-interface-contracts",
+      "target": "microservices-premature-split-case",
+      "relation": "mitigates_failure_of",
+      "note": "先定契约再决定是否物理拆分可避免伪解耦"
+    },
+    {
+      "source": "modular-interface-contracts",
+      "target": "distributed-monolith-failure-case",
+      "relation": "mitigates_failure_of",
+      "note": "稳定的低耦合契约防止分布式单体"
+    },
+    {
+      "source": "fault-isolation-circuit-breaker",
+      "target": "bulkhead-pattern-resource-isolation",
+      "relation": "complements",
+      "note": "熔断切断级联故障，舱壁隔离资源耗尽"
+    },
+    {
+      "source": "bulkhead-pattern-resource-isolation",
+      "target": "tragedy-of-the-commons-shared-budget",
+      "relation": "mitigates_failure_of",
+      "note": "硬性资源配额防止单个失控节点耗尽公共池"
+    },
+    {
+      "source": "bulkhead-pattern-resource-isolation",
+      "target": "o-ring-production-theory",
+      "relation": "mitigates_failure_of",
+      "note": "隔离可避免局部脆弱环节拖垮整个系统"
+    },
+    {
+      "source": "crdt-eventual-consistency",
+      "target": "blackboard-vs-message-passing",
+      "relation": "enables",
+      "note": "可交换幂等数据结构使无锁并行黑板归并可行"
+    },
+    {
+      "source": "crdt-eventual-consistency",
+      "target": "stigmergy-decentralized-coordination",
+      "relation": "complements",
+      "note": "两者都支持无需实时全局锁的异步协作"
+    },
+    {
+      "source": "crdt-eventual-consistency",
+      "target": "speculative-parallel-branching",
+      "relation": "enables",
+      "note": "只增无冲突结构便于安全汇总并发探索结果"
+    },
+    {
+      "source": "gossip-protocol-epidemic-dissemination",
+      "target": "two-pizza-team-communication-n2",
+      "relation": "mitigates_failure_of",
+      "note": "流行病式扩散用 O(log N) 轮次缓解全互联爆炸"
+    },
+    {
+      "source": "gossip-protocol-epidemic-dissemination",
+      "target": "ant-colony-pheromone-evaporation",
+      "relation": "complements",
+      "note": "均依赖轻量局部状态传播与 TTL/挥发防陈旧"
+    },
+    {
+      "source": "gossip-protocol-epidemic-dissemination",
+      "target": "blackboard-vs-message-passing",
+      "relation": "tensions_with",
+      "note": "随机扩散与集中式黑板广播在一致性与延迟上权衡"
+    },
+    {
+      "source": "event-sourcing-audit-replay",
+      "target": "separation-of-powers-audit",
+      "relation": "enables",
+      "note": "不可变事件日志为独立审计与回放提供证据链"
+    },
+    {
+      "source": "event-sourcing-audit-replay",
+      "target": "hysteresis-path-dependence",
+      "relation": "mitigates_failure_of",
+      "note": "可回放状态快照使错误路径回滚成本大幅下降"
+    },
+    {
+      "source": "strangler-fig-incremental-migration",
+      "target": "trunk-based-small-batches",
+      "relation": "complements",
+      "note": "绞杀者渐进替换与小批量集成共同降低切换风险"
+    },
+    {
+      "source": "strangler-fig-incremental-migration",
+      "target": "hysteresis-path-dependence",
+      "relation": "mitigates_failure_of",
+      "note": "渐进式迁移可安全摆脱遗留路径锁定"
+    },
+    {
+      "source": "trunk-based-small-batches",
+      "target": "o-ring-production-theory",
+      "relation": "mitigates_failure_of",
+      "note": "小批量快速验证缩短串行链条的错误累积窗口"
+    },
+    {
+      "source": "distributed-monolith-failure-case",
+      "target": "microservices-premature-split-case",
+      "relation": "complements",
+      "note": "过早拆分常直接演变为强耦合分布式单体"
+    },
+    {
+      "source": "distributed-monolith-failure-case",
+      "target": "conways-law-coordination-overhead",
+      "relation": "complements",
+      "note": "模糊边界使通信结构与耦合架构互相锁死"
+    },
+    {
+      "source": "conways-law-coordination-overhead",
+      "target": "two-pizza-team-communication-n2",
+      "relation": "enables",
+      "note": "团队规模边界决定沟通拓扑与产出结构"
+    },
+    {
+      "source": "two-pizza-team-communication-n2",
+      "target": "brooks-law-mythical-man-month",
+      "relation": "complements",
+      "note": "两者均以 n(n-1)/2 解释加人反而变慢"
+    },
+    {
+      "source": "two-pizza-team-communication-n2",
+      "target": "adhocracy-task-force",
+      "relation": "complements",
+      "note": "小型自治特遣队天然控制沟通边数"
+    },
+    {
+      "source": "brooks-law-mythical-man-month",
+      "target": "speculative-parallel-branching",
+      "relation": "tensions_with",
+      "note": "强耦合任务加人变慢，独立只读分支加人变快"
+    },
+    {
+      "source": "o-ring-production-theory",
+      "target": "redundancy-degeneracy-resilience",
+      "relation": "tensions_with",
+      "note": "串联环节呈乘法脆弱，并联冗余呈容错叠加"
+    },
+    {
+      "source": "o-ring-production-theory",
+      "target": "direct-solving-anti-overengineering",
+      "relation": "enables",
+      "note": "串行交接越多累计失真越高，推动单上下文直解"
+    },
+    {
+      "source": "o-ring-production-theory",
+      "target": "independent-verification",
+      "relation": "complements",
+      "note": "在关键乘性瓶颈处插入确定性验证可显著提升总成功率"
+    },
+    {
+      "source": "psychological-safety-error-reporting",
+      "target": "double-loop-learning-argyris",
+      "relation": "enables",
+      "note": "无责备报错是组织暴露并修正底层假设的前提"
+    },
+    {
+      "source": "psychological-safety-error-reporting",
+      "target": "multi-agent-echo-chamber-case",
+      "relation": "mitigates_failure_of",
+      "note": "鼓励诚实暴露缺口削弱盲目附和与谄媚"
+    },
+    {
+      "source": "psychological-safety-error-reporting",
+      "target": "peer-review-adversarial-critique",
+      "relation": "enables",
+      "note": "保护异议使对抗评审能真实发挥纠错作用"
+    },
+    {
+      "source": "peter-principle-promotion-mismatch-case",
+      "target": "comparative-advantage-specialization",
+      "relation": "tensions_with",
+      "note": "错误晋升违背按相对优势分派岗位的原则"
+    },
+    {
+      "source": "peter-principle-promotion-mismatch-case",
+      "target": "delegation-intent-vs-micromanagement",
+      "relation": "tensions_with",
+      "note": "不胜任的协调者常退化为焦虑型微观管理"
+    },
+    {
+      "source": "matrix-organization-dual-reporting",
+      "target": "checks-and-balances-veto-players",
+      "relation": "tensions_with",
+      "note": "双线汇报容易无意中制造过多相互否决点"
+    },
+    {
+      "source": "matrix-organization-dual-reporting",
+      "target": "adhocracy-task-force",
+      "relation": "complements",
+      "note": "临时任务队可缓解矩阵结构的长期权责模糊"
+    },
+    {
+      "source": "committee-design-by-consensus-case",
+      "target": "condorcet-jury-diversity-limits",
+      "relation": "complements",
+      "note": "盲目追求全员共识往往放大相关性并钝化决策"
+    },
+    {
+      "source": "committee-design-by-consensus-case",
+      "target": "two-pizza-team-communication-n2",
+      "relation": "mitigates_failure_of",
+      "note": "限制决策核心规模可避免委员会平庸折中"
+    },
+    {
+      "source": "delegation-intent-vs-micromanagement",
+      "target": "hayek-local-knowledge-problem",
+      "relation": "enables",
+      "note": "意图式委派尊重一线节点拥有的地方性知识"
+    },
+    {
+      "source": "delegation-intent-vs-micromanagement",
+      "target": "subsidiarity-local-autonomy",
+      "relation": "complements",
+      "note": "均主张将操作决策权下放至最近现场的单元"
+    },
+    {
+      "source": "negative-feedback-homeostasis",
+      "target": "feedforward-predictive-control",
+      "relation": "complements",
+      "note": "负反馈纠偏滞后误差，前馈提前拦截可预见干扰"
+    },
+    {
+      "source": "negative-feedback-homeostasis",
+      "target": "double-loop-learning-argyris",
+      "relation": "complements",
+      "note": "单环负反馈维持稳态，双环学习在必要时改写目标"
+    },
+    {
+      "source": "double-loop-learning-argyris",
+      "target": "meadows-leverage-points",
+      "relation": "complements",
+      "note": "双环学习对应沿杠杆点层级从参数跃升至规则/目标"
+    },
+    {
+      "source": "double-loop-learning-argyris",
+      "target": "einstellung-effect-cognitive-fixation",
+      "relation": "mitigates_failure_of",
+      "note": "重审底层假设打破既定思维定势"
+    },
+    {
+      "source": "meadows-leverage-points",
+      "target": "goodharts-law-metric-gaming-case",
+      "relation": "mitigates_failure_of",
+      "note": "识别高杠杆目标层风险可防止激励指标被反噬"
+    },
+    {
+      "source": "meadows-leverage-points",
+      "target": "constitutional-rules-vs-operational-rules",
+      "relation": "complements",
+      "note": "规则层级与杠杆点层级高度同构"
+    },
+    {
+      "source": "meadows-leverage-points",
+      "target": "bureaucratic-ritualism-case",
+      "relation": "mitigates_failure_of",
+      "note": "提醒开发者不要在低杠杆繁琐流程上反复打补丁"
+    },
+    {
+      "source": "hysteresis-path-dependence",
+      "target": "sunk-cost-escalation-case",
+      "relation": "complements",
+      "note": "客观路径锁定与主观沉没成本偏误常互相强化"
+    },
+    {
+      "source": "hysteresis-path-dependence",
+      "target": "context-rot-attention-dilution-case",
+      "relation": "complements",
+      "note": "历史错误草稿留在上下文中会持续产生滞后锚定"
+    },
+    {
+      "source": "requisite-variety-ashby",
+      "target": "hierarchical-vs-flat-agent-topology",
+      "relation": "enables",
+      "note": "环境复杂度决定组织需要多大的内部调节多样性"
+    },
+    {
+      "source": "requisite-variety-ashby",
+      "target": "polycentric-governance-ostrom",
+      "relation": "enables",
+      "note": "多中心自治是应对复杂环境的必要多样性架构"
+    },
+    {
+      "source": "viable-system-model-beer",
+      "target": "subsidiarity-local-autonomy",
+      "relation": "complements",
+      "note": "VSM 的 S1 自治单元与辅助性原则一致"
+    },
+    {
+      "source": "viable-system-model-beer",
+      "target": "negative-feedback-homeostasis",
+      "relation": "enables",
+      "note": "VSM 将实时稳态反馈作为系统存活的基础层"
+    },
+    {
+      "source": "goodharts-law-metric-gaming-case",
+      "target": "principal-agent-moral-hazard",
+      "relation": "complements",
+      "note": "代理目标失配常通过博弈代理指标具体显现"
+    },
+    {
+      "source": "feedforward-predictive-control",
+      "target": "value-of-information-voi",
+      "relation": "complements",
+      "note": "高价值预警信号使低成本前馈拦截成为可能"
+    },
+    {
+      "source": "quorum-sensing-threshold-activation",
+      "target": "condorcet-jury-diversity-limits",
+      "relation": "tensions_with",
+      "note": "法定人数机制在信号高度同源时会误触发"
+    },
+    {
+      "source": "quorum-sensing-threshold-activation",
+      "target": "multi-agent-echo-chamber-case",
+      "relation": "mitigates_failure_of",
+      "note": "要求独立异构信号达到阈值可减少单点噪声误动"
+    },
+    {
+      "source": "quorum-sensing-threshold-activation",
+      "target": "fault-isolation-circuit-breaker",
+      "relation": "complements",
+      "note": "多探针阈值达到 quorum 后可触发熔断"
+    },
+    {
+      "source": "morphogenesis-local-rules-global-order",
+      "target": "stigmergy-decentralized-coordination",
+      "relation": "complements",
+      "note": "两者均依靠简洁局部规则涌现宏观协作秩序"
+    },
+    {
+      "source": "morphogenesis-local-rules-global-order",
+      "target": "edge-of-chaos-adaptive-balance",
+      "relation": "complements",
+      "note": "短程激活与长程抑制维持在有序与混沌的临界带"
+    },
+    {
+      "source": "morphogenesis-local-rules-global-order",
+      "target": "constitutional-rules-vs-operational-rules",
+      "relation": "enables",
+      "note": "少量清晰高层规则足以支撑灵活局部自组织"
+    },
+    {
+      "source": "mycorrhizal-resource-sharing-networks",
+      "target": "cognitive-offloading-external-memory",
+      "relation": "complements",
+      "note": "跨节点共享已验证经验如同外部化营养网络"
+    },
+    {
+      "source": "mycorrhizal-resource-sharing-networks",
+      "target": "stigmergy-decentralized-coordination",
+      "relation": "complements",
+      "note": "共享经验池与环境痕迹共同促进无中心协作"
+    },
+    {
+      "source": "mycorrhizal-resource-sharing-networks",
+      "target": "tragedy-of-the-commons-shared-budget",
+      "relation": "tensions_with",
+      "note": "互助共享网络若缺乏防搭便车机制可能演变为资源透支"
+    },
+    {
+      "source": "ant-colony-pheromone-evaporation",
+      "target": "hysteresis-path-dependence",
+      "relation": "mitigates_failure_of",
+      "note": "信息素定期挥发防止系统永久锁定在过时旧路径"
+    },
+    {
+      "source": "ant-colony-pheromone-evaporation",
+      "target": "explore-exploit-bandit-tradeoff",
+      "relation": "complements",
+      "note": "挥发率动态平衡路径开发与新路径探索"
+    },
+    {
+      "source": "immune-self-nonself-discrimination",
+      "target": "regulatory-capture-alignment-drift-case",
+      "relation": "mitigates_failure_of",
+      "note": "区分自身可信规则与外部不可信数据防范污染"
+    },
+    {
+      "source": "immune-self-nonself-discrimination",
+      "target": "constitutional-rules-vs-operational-rules",
+      "relation": "complements",
+      "note": "免疫边界在 AI 中体现为指令层与数据层隔离"
+    },
+    {
+      "source": "redundancy-degeneracy-resilience",
+      "target": "bulkhead-pattern-resource-isolation",
+      "relation": "complements",
+      "note": "异构简并与物理隔舱共同构建系统韧性"
+    },
+    {
+      "source": "edge-of-chaos-adaptive-balance",
+      "target": "institutional-evolution-adaptive-rules",
+      "relation": "complements",
+      "note": "稳定与变异的平衡是制度持续进化的条件"
+    },
+    {
+      "source": "vickrey-auction-truthful-bidding",
+      "target": "principal-agent-moral-hazard",
+      "relation": "mitigates_failure_of",
+      "note": "激励相容机制削弱虚报估值与信息不对称博弈"
+    },
+    {
+      "source": "vickrey-auction-truthful-bidding",
+      "target": "goodharts-law-metric-gaming-case",
+      "relation": "mitigates_failure_of",
+      "note": "正确评分与二价机制减少刷榜与策略性夸大"
+    },
+    {
+      "source": "principal-agent-moral-hazard",
+      "target": "separation-of-powers-audit",
+      "relation": "mitigates_failure_of",
+      "note": "执行与审计分立降低隐蔽行动空间"
+    },
+    {
+      "source": "principal-agent-moral-hazard",
+      "target": "delegation-intent-vs-micromanagement",
+      "relation": "tensions_with",
+      "note": "放权增加代理风险，需靠结果契约而非微操平衡"
+    },
+    {
+      "source": "tragedy-of-the-commons-shared-budget",
+      "target": "polycentric-governance-ostrom",
+      "relation": "mitigates_failure_of",
+      "note": "多中心自治规则与分级制裁有效治理共享资源池"
+    },
+    {
+      "source": "tragedy-of-the-commons-shared-budget",
+      "target": "progressive-disclosure-context-budget",
+      "relation": "mitigates_failure_of",
+      "note": "渐进披露与按需加载保护有限上下文公共池"
+    },
+    {
+      "source": "hayek-local-knowledge-problem",
+      "target": "polycentric-governance-ostrom",
+      "relation": "enables",
+      "note": "地方性知识分散性支撑了多中心分散决策的合理性"
+    },
+    {
+      "source": "hayek-local-knowledge-problem",
+      "target": "distributed-cognition-hutchins",
+      "relation": "complements",
+      "note": "经济学与认知科学共同揭示信息分布于现场与工具中"
+    },
+    {
+      "source": "comparative-advantage-specialization",
+      "target": "transaction-cost-make-or-buy",
+      "relation": "tensions_with",
+      "note": "专业分工收益必须与跨边界交易协调成本权衡"
+    },
+    {
+      "source": "transaction-cost-make-or-buy",
+      "target": "direct-solving-anti-overengineering",
+      "relation": "enables",
+      "note": "当外部委派交易成本高于内部直解成本时应合并自做"
+    },
+    {
+      "source": "opportunity-cost-satisficing",
+      "target": "bounded-rationality-heuristics",
+      "relation": "complements",
+      "note": "机会成本约束直接催生满意解与快速节俭启发式"
+    },
+    {
+      "source": "explore-exploit-bandit-tradeoff",
+      "target": "speculative-parallel-branching",
+      "relation": "complements",
+      "note": "并发探索多条分支后按反馈剪枝实现动态探索-利用"
+    },
+    {
+      "source": "explore-exploit-bandit-tradeoff",
+      "target": "value-of-information-voi",
+      "relation": "enables",
+      "note": "探索预算应流向预期信息价值最高的未知选项"
+    },
+    {
+      "source": "sunk-cost-escalation-case",
+      "target": "metacognitive-monitoring-stopping",
+      "relation": "mitigates_failure_of",
+      "note": "显式元认知停机规则帮助果断止损废弃分支"
+    },
+    {
+      "source": "value-of-information-voi",
+      "target": "progressive-disclosure-context-budget",
+      "relation": "enables",
+      "note": "只为预期决策增益大于读取成本的内容分配窗口"
+    },
+    {
+      "source": "bounded-rationality-heuristics",
+      "target": "dual-process-system1-system2",
+      "relation": "complements",
+      "note": "快直觉启发式与慢审慎计算构成资源理性双层架构"
+    },
+    {
+      "source": "bounded-rationality-heuristics",
+      "target": "working-memory-chunking-bottleneck",
+      "relation": "enables",
+      "note": "工作记忆容量有界使分块与启发式成为必需"
+    },
+    {
+      "source": "anchoring-bias-premature-convergence",
+      "target": "multi-agent-echo-chamber-case",
+      "relation": "complements",
+      "note": "首轮草稿锚定在群聊中演变为共同附和回音室"
+    },
+    {
+      "source": "anchoring-bias-premature-convergence",
+      "target": "speculative-parallel-branching",
+      "relation": "mitigates_failure_of",
+      "note": "互不可见的盲测并行分支打破单一首稿锚定"
+    },
+    {
+      "source": "dual-process-system1-system2",
+      "target": "program-synthesis-code-as-action",
+      "relation": "enables",
+      "note": "将精确计算任务从系统1文本生成卸载至确定性代码"
+    },
+    {
+      "source": "dual-process-system1-system2",
+      "target": "direct-solving-anti-overengineering",
+      "relation": "complements",
+      "note": "简单常规问题用轻量快路径解决，避免过度思考"
+    },
+    {
+      "source": "working-memory-chunking-bottleneck",
+      "target": "progressive-disclosure-context-budget",
+      "relation": "enables",
+      "note": "人类工作记忆分块限制直接映射 AI 上下文预算管理"
+    },
+    {
+      "source": "working-memory-chunking-bottleneck",
+      "target": "cognitive-offloading-external-memory",
+      "relation": "enables",
+      "note": "通过外部持久化记忆突破窗口容量瓶颈"
+    },
+    {
+      "source": "cognitive-offloading-external-memory",
+      "target": "context-rot-attention-dilution-case",
+      "relation": "mitigates_failure_of",
+      "note": "将原始明细外置至文件/数据库避免主窗口腐化"
+    },
+    {
+      "source": "distributed-cognition-hutchins",
+      "target": "blackboard-vs-message-passing",
+      "relation": "enables",
+      "note": "共享制品本身是分布式认知系统的外部记忆介质"
+    },
+    {
+      "source": "einstellung-effect-cognitive-fixation",
+      "target": "anchoring-bias-premature-convergence",
+      "relation": "complements",
+      "note": "旧经验定势与首稿锚定均阻碍发现更优替代方案"
+    },
+    {
+      "source": "metacognitive-monitoring-stopping",
+      "target": "context-rot-attention-dilution-case",
+      "relation": "mitigates_failure_of",
+      "note": "监控信噪比与收敛度及时触发压缩、重置或收口"
+    },
+    {
+      "source": "checks-and-balances-veto-players",
+      "target": "separation-of-powers-audit",
+      "relation": "complements",
+      "note": "权力分立规定职责边界，否决者理论量化其效率代价"
+    },
+    {
+      "source": "checks-and-balances-veto-players",
+      "target": "committee-design-by-consensus-case",
+      "relation": "complements",
+      "note": "过多硬否决者会导致流程僵局或平庸妥协"
+    },
+    {
+      "source": "regulatory-capture-alignment-drift-case",
+      "target": "separation-of-powers-audit",
+      "relation": "tensions_with",
+      "note": "若缺少上下文与利益隔离，形式分立仍会被叙事俘获"
+    },
+    {
+      "source": "regulatory-capture-alignment-drift-case",
+      "target": "principal-agent-moral-hazard",
+      "relation": "complements",
+      "note": "监管俘获是委托-代理失配在监督层的典型表现"
+    },
+    {
+      "source": "constitutional-rules-vs-operational-rules",
+      "target": "institutional-evolution-adaptive-rules",
+      "relation": "complements",
+      "note": "稳固的宪制底线使操作层可以安全高频演化"
+    },
+    {
+      "source": "constitutional-rules-vs-operational-rules",
+      "target": "bureaucratic-ritualism-case",
+      "relation": "mitigates_failure_of",
+      "note": "下放易变细则至操作层防止高层规则僵化为形式主义"
+    },
+    {
+      "source": "polycentric-governance-ostrom",
+      "target": "subsidiarity-local-autonomy",
+      "relation": "complements",
+      "note": "多中心网络依赖辅助性原则赋予基层自治权"
+    },
+    {
+      "source": "polycentric-governance-ostrom",
+      "target": "hierarchical-vs-flat-agent-topology",
+      "relation": "complements",
+      "note": "提供介于单中心科层与纯扁平群聊之间的第三种拓扑"
+    },
+    {
+      "source": "condorcet-jury-diversity-limits",
+      "target": "independent-verification",
+      "relation": "enables",
+      "note": "投票独立性与视角多样性是集体纠错优于单体的前提"
+    },
+    {
+      "source": "institutional-evolution-adaptive-rules",
+      "target": "double-loop-learning-argyris",
+      "relation": "complements",
+      "note": "规则层持续演进是组织双环学习的制度化落地"
+    },
+    {
+      "source": "bureaucratic-ritualism-case",
+      "target": "direct-solving-anti-overengineering",
+      "relation": "complements",
+      "note": "繁琐审批仪式是典型组织过度工程反模式"
+    },
+    {
+      "source": "context-rot-attention-dilution-case",
+      "target": "progressive-disclosure-context-budget",
+      "relation": "mitigates_failure_of",
+      "note": "渐进式按需披露大幅减少无关 token 堆积"
+    },
+    {
+      "source": "context-rot-attention-dilution-case",
+      "target": "tool-overload-selection-degradation",
+      "relation": "complements",
+      "note": "冗余工具 Schema 本身是加速上下文腐化的主要噪声源"
+    },
+    {
+      "source": "tool-overload-selection-degradation",
+      "target": "progressive-disclosure-context-budget",
+      "relation": "mitigates_failure_of",
+      "note": "按角色最小化挂载工具与技能可缓解选择退化"
+    },
+    {
+      "source": "tool-overload-selection-degradation",
+      "target": "program-synthesis-code-as-action",
+      "relation": "mitigates_failure_of",
+      "note": "用通用代码执行替代数十个碎小专用工具"
+    },
+    {
+      "source": "speculative-parallel-branching",
+      "target": "hierarchical-vs-flat-agent-topology",
+      "relation": "complements",
+      "note": "星型扇出调度配合早停剪枝发挥投机并行最大效益"
+    },
+    {
+      "source": "speculative-parallel-branching",
+      "target": "tragedy-of-the-commons-shared-budget",
+      "relation": "tensions_with",
+      "note": "失控的并发分支会迅速透支共享 API 速率与预算"
+    },
+    {
+      "source": "hierarchical-vs-flat-agent-topology",
+      "target": "two-pizza-team-communication-n2",
+      "relation": "complements",
+      "note": "规模扩大时需从扁平全互联转向分层或星型拓扑"
+    },
+    {
+      "source": "direct-solving-anti-overengineering",
+      "target": "distributed-monolith-failure-case",
+      "relation": "mitigates_failure_of",
+      "note": "默认优先单上下文直解防止人为制造分布式单体"
+    },
+    {
+      "source": "program-synthesis-code-as-action",
+      "target": "strong-inference-platt",
+      "relation": "enables",
+      "note": "可执行的 Python/Bash 脚本使判别实验快速低成本落地"
+    },
+    {
+      "source": "blackboard-vs-message-passing",
+      "target": "event-sourcing-audit-replay",
+      "relation": "complements",
+      "note": "结构化黑板配合不可变事件日志兼顾协作与可追溯"
+    },
+    {
+      "source": "multi-agent-echo-chamber-case",
+      "target": "regulatory-capture-alignment-drift-case",
+      "relation": "complements",
+      "note": "同源互赞与评审被执行者叙事俘获具有相同失效根源"
+    },
+    {
+      "source": "progressive-disclosure-context-budget",
+      "target": "working-memory-chunking-bottleneck",
+      "relation": "complements",
+      "note": "工程预算策略与认知容量规律互相印证"
+    }
+  ]
+}

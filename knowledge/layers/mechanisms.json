@@ -1,0 +1,769 @@
+{
+  "version": "3.0.0",
+  "layer": "mechanism",
+  "count": 50,
+  "entries": [
+    {
+      "id": "mech_direct_execution",
+      "title": "Direct Single-Pass Execution",
+      "category": "minimalism",
+      "summary": "Skip organizational overhead entirely when one pass suffices.",
+      "dsh_ops": [
+        "dsh_op_direct_solve",
+        "dsh_op_org_shed"
+      ],
+      "counters": [
+        "ap_parkinsons_law",
+        "ap_second_system_effect"
+      ],
+      "zh": "直接执行"
+    },
+    {
+      "id": "mech_progressive_disclosure",
+      "title": "Progressive Disclosure / Lazy Loading",
+      "category": "information",
+      "summary": "Expose compact index metadata first; pull full specs/skills only when needed.",
+      "dsh_ops": [
+        "dsh_op_cap_discover",
+        "dsh_op_cap_inspect",
+        "dsh_op_skill_load",
+        "dsh_op_mcp_deferred"
+      ],
+      "counters": [
+        "ap_tool_overload",
+        "ap_context_rot"
+      ],
+      "zh": "渐进披露 按需加载"
+    },
+    {
+      "id": "mech_blinded_verification",
+      "title": "Blinded Independent Verification",
+      "category": "epistemic",
+      "summary": "Evaluate outputs without revealing author identity or peer votes to prevent herding.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_verify",
+        "dsh_op_subagent_spawn"
+      ],
+      "counters": [
+        "ap_groupthink",
+        "ap_orchestration_herding",
+        "ap_informational_cascade"
+      ],
+      "zh": "盲法验证 独立复核"
+    },
+    {
+      "id": "mech_adversarial_red_team",
+      "title": "Adversarial Red-Teaming / Falsification",
+      "category": "epistemic",
+      "summary": "Actively search for counterexamples and edge-case failures rather than confirming.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_verify",
+        "dsh_op_exp_refute"
+      ],
+      "counters": [
+        "ap_groupthink",
+        "ap_echo_chamber",
+        "ap_abilene_paradox"
+      ],
+      "zh": "对抗性审查 反方质疑"
+    },
+    {
+      "id": "mech_stigmergic_blackboard",
+      "title": "Stigmergic Shared Blackboard",
+      "category": "coordination",
+      "summary": "Coordinate asynchronously by reading/writing versioned shared state rather than chat chains.",
+      "dsh_ops": [
+        "dsh_op_ctx_memory_write",
+        "dsh_op_agent_team_dag"
+      ],
+      "counters": [
+        "ap_brooks_law",
+        "ap_silo_mentality"
+      ],
+      "zh": "黑板间接协调"
+    },
+    {
+      "id": "mech_contract_preflight",
+      "title": "Static Contract & Preflight Validation",
+      "category": "reliability",
+      "summary": "Verify schemas, types, and permissions statically before executing side effects.",
+      "dsh_ops": [
+        "dsh_op_cap_dry_run",
+        "dsh_op_cap_compose_serial"
+      ],
+      "counters": [
+        "ap_normal_accidents",
+        "ap_cascade_failure"
+      ],
+      "zh": "契约预检"
+    },
+    {
+      "id": "mech_circuit_breaker",
+      "title": "Circuit Breaker & Fallback Routing",
+      "category": "reliability",
+      "summary": "Trip fast on repeated failures and route to declared fallback or safe degradation.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_fallback",
+        "dsh_op_guard_policy"
+      ],
+      "counters": [
+        "ap_cascade_failure",
+        "ap_escalation_commitment"
+      ],
+      "zh": "熔断"
+    },
+    {
+      "id": "mech_bulkhead_isolation",
+      "title": "Bulkhead Resource Isolation",
+      "category": "reliability",
+      "summary": "Isolate context windows, budgets, and failure domains per subagent or branch.",
+      "dsh_ops": [
+        "dsh_op_subagent_spawn",
+        "dsh_op_ctx_branch",
+        "dsh_op_sandbox_exec"
+      ],
+      "counters": [
+        "ap_normal_accidents",
+        "ap_tragedy_of_commons"
+      ],
+      "zh": "舱壁隔离"
+    },
+    {
+      "id": "mech_checkpoint_rollback",
+      "title": "Checkpoint & Transactional Rollback",
+      "category": "reliability",
+      "summary": "Save recoverable checkpoints before risky mutations to enable clean rollback.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_checkpoint",
+        "dsh_op_ctx_branch"
+      ],
+      "counters": [
+        "ap_sunk_cost_fallacy",
+        "ap_escalation_commitment"
+      ],
+      "zh": "检查点与回滚"
+    },
+    {
+      "id": "mech_quorum_stopping",
+      "title": "Quorum & Early Consensus Stopping",
+      "category": "decision",
+      "summary": "Terminate parallel exploration immediately once verification threshold or quorum is met.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_parallel",
+        "dsh_op_org_shed"
+      ],
+      "counters": [
+        "ap_parkinsons_law",
+        "ap_bikeshedding"
+      ],
+      "zh": "法定人数与停止条件"
+    },
+    {
+      "id": "mech_minority_report",
+      "title": "Preserved Minority Dissent",
+      "category": "decision",
+      "summary": "Record conflicting evidence and dissenting hypotheses explicitly alongside the primary conclusion.",
+      "dsh_ops": [
+        "dsh_op_ctx_memory_write",
+        "dsh_op_exp_hypothesize"
+      ],
+      "counters": [
+        "ap_groupthink",
+        "ap_abilene_paradox"
+      ],
+      "zh": "少数意见 异议保留"
+    },
+    {
+      "id": "mech_external_oracle_loop",
+      "title": "External-Oracle Grounded Iteration",
+      "category": "epistemic",
+      "summary": "Permit iterative revision ONLY when driven by deterministic tests, compilers, or external tools.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_loop",
+        "dsh_op_cap_compose_verify"
+      ],
+      "counters": [
+        "ap_intrinsic_self_correction_fail"
+      ],
+      "zh": "外部判据反馈"
+    },
+    {
+      "id": "mech_dynamic_downscaling",
+      "title": "Budget-Responsive Dynamic Downscaling",
+      "category": "adaptation",
+      "summary": "Shrink active tools, subagents, and context footprint when resource budgets tighten.",
+      "dsh_ops": [
+        "dsh_op_token_meter",
+        "dsh_op_org_reorg",
+        "dsh_op_ctx_compact"
+      ],
+      "counters": [
+        "ap_tragedy_of_commons",
+        "ap_context_rot"
+      ],
+      "zh": "动态缩减预算"
+    },
+    {
+      "id": "mech_harness_shedding",
+      "title": "Graceful Harness Shedding",
+      "category": "minimalism",
+      "summary": "Dissolve temporary org structures and withdraw unused meta-tools once task stabilizes.",
+      "dsh_ops": [
+        "dsh_op_org_shed",
+        "dsh_op_org_enable_tool"
+      ],
+      "counters": [
+        "ap_iron_law_oligarchy",
+        "ap_cargo_cult_process"
+      ],
+      "zh": "卸下可选工具"
+    },
+    {
+      "id": "mech_parallel_fanout",
+      "title": "Decomposable Parallel Fan-Out",
+      "category": "coordination",
+      "summary": "Split genuinely independent subtasks across parallel tools or subagents with bounded merge.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_parallel",
+        "dsh_op_agent_team_dag"
+      ],
+      "counters": [
+        "ap_single_point_of_failure"
+      ],
+      "zh": "并行分发"
+    },
+    {
+      "id": "mech_speculative_branching",
+      "title": "Speculative Context Branching",
+      "category": "exploration",
+      "summary": "Explore competing hypotheses on isolated memory branches and discard losing paths cleanly.",
+      "dsh_ops": [
+        "dsh_op_ctx_branch",
+        "dsh_op_subagent_fork"
+      ],
+      "counters": [
+        "ap_sunk_cost_fallacy"
+      ],
+      "zh": "推测分支"
+    },
+    {
+      "id": "mech_double_loop_revision",
+      "title": "Double-Loop Belief & Rule Revision",
+      "category": "learning",
+      "summary": "Question and refute underlying assumptions when repeated traces contradict prior experience.",
+      "dsh_ops": [
+        "dsh_op_exp_refute",
+        "dsh_op_exp_hypothesize"
+      ],
+      "counters": [
+        "ap_echo_chamber",
+        "ap_cargo_cult_process"
+      ],
+      "zh": "双环学习 修正规则"
+    },
+    {
+      "id": "mech_separation_of_powers",
+      "title": "Separation of Proposer & Auditor",
+      "category": "governance",
+      "summary": "Separate execution/proposal privileges from verification/audit authority.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_verify",
+        "dsh_op_guard_policy",
+        "dsh_op_ledger_replay"
+      ],
+      "counters": [
+        "ap_principal_agent",
+        "ap_iron_law_oligarchy"
+      ],
+      "zh": "权力分离"
+    },
+    {
+      "id": "mech_subsidiarity",
+      "title": "Subsidiarity (Local Resolution First)",
+      "category": "governance",
+      "summary": "Resolve subproblems at the smallest, most local unit before escalating to higher coordination.",
+      "dsh_ops": [
+        "dsh_op_direct_solve",
+        "dsh_op_org_reorg"
+      ],
+      "counters": [
+        "ap_iron_law_oligarchy",
+        "ap_coordination_collapse"
+      ],
+      "zh": "就近决策"
+    },
+    {
+      "id": "mech_permission_intersection",
+      "title": "Least-Privilege Permission Intersection",
+      "category": "governance",
+      "summary": "Bound composite capabilities and subagents to the strictest intersection of allowed permissions.",
+      "dsh_ops": [
+        "dsh_op_guard_policy",
+        "dsh_op_sandbox_exec"
+      ],
+      "counters": [
+        "ap_principal_agent",
+        "ap_normal_accidents"
+      ],
+      "zh": "权限交集"
+    },
+    {
+      "id": "mech_version_pinning",
+      "title": "Contract Version Pinning & Drift Detection",
+      "category": "reliability",
+      "summary": "Hash capability contracts and halt/re-inspect when an upstream schema changes mid-task.",
+      "dsh_ops": [
+        "dsh_op_cap_inspect",
+        "dsh_op_cap_dry_run"
+      ],
+      "counters": [
+        "ap_normal_accidents",
+        "ap_cascade_failure"
+      ],
+      "zh": "版本锁定"
+    },
+    {
+      "id": "mech_polycentric_rules",
+      "title": "Polycentric Resource Quotas (Ostrom)",
+      "category": "economics",
+      "summary": "Apply transparent, locally monitored step/token/tool caps to prevent shared resource exhaustion.",
+      "dsh_ops": [
+        "dsh_op_guard_policy",
+        "dsh_op_token_meter"
+      ],
+      "counters": [
+        "ap_tragedy_of_commons"
+      ],
+      "zh": "多中心规则"
+    },
+    {
+      "id": "mech_explicit_ownership",
+      "title": "Single-Owner Verification Accountability",
+      "category": "governance",
+      "summary": "Assign unambiguous ownership for every artifact and verification gate.",
+      "dsh_ops": [
+        "dsh_op_agent_team_dag",
+        "dsh_op_ledger_replay"
+      ],
+      "counters": [
+        "ap_diffusion_responsibility"
+      ],
+      "zh": "明确责任归属"
+    },
+    {
+      "id": "mech_work_stealing",
+      "title": "Dynamic Work-Stealing Queue",
+      "category": "coordination",
+      "summary": "Allow idle parallel workers to pull unblocked tasks from a shared DAG.",
+      "dsh_ops": [
+        "dsh_op_agent_team_dag",
+        "dsh_op_subagent_spawn"
+      ],
+      "counters": [
+        "ap_silo_mentality",
+        "ap_coordination_collapse"
+      ],
+      "zh": "工作窃取"
+    },
+    {
+      "id": "mech_triangulation",
+      "title": "Multi-Source Evidence Triangulation",
+      "category": "epistemic",
+      "summary": "Cross-check claims across independent tools, datasets, or retrieval channels.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_parallel",
+        "dsh_op_ctx_memory_write"
+      ],
+      "counters": [
+        "ap_availability_cascade",
+        "ap_echo_chamber"
+      ],
+      "zh": "证据三角验证"
+    },
+    {
+      "id": "mech_map_reduce",
+      "title": "Declarative Map-Filter-Aggregate",
+      "category": "coordination",
+      "summary": "Partition uniform datasets across pure transforms and fold results deterministically.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_parallel",
+        "dsh_op_cap_compose_serial"
+      ],
+      "counters": [
+        "ap_context_rot"
+      ],
+      "zh": "映射归约"
+    },
+    {
+      "id": "mech_draft_before_commit",
+      "title": "Sketch-Before-Activate Blueprinting",
+      "category": "governance",
+      "summary": "Keep organizational designs in non-executing draft state until validated against budget and scope.",
+      "dsh_ops": [
+        "dsh_op_org_sketch",
+        "dsh_op_org_activate"
+      ],
+      "counters": [
+        "ap_premature_optimization",
+        "ap_second_system_effect"
+      ],
+      "zh": "先草拟后提交"
+    },
+    {
+      "id": "mech_skill_crystallization",
+      "title": "Verified Skill & Composite Crystallization",
+      "category": "learning",
+      "summary": "Promote repeatedly verified composites or insights into reusable skills/recipes.",
+      "dsh_ops": [
+        "dsh_op_skill_load",
+        "dsh_op_exp_hypothesize"
+      ],
+      "counters": [
+        "ap_cargo_cult_process"
+      ],
+      "zh": "经验转化为技能"
+    },
+    {
+      "id": "mech_context_boundary_placement",
+      "title": "Boundary-Anchored Context Placement",
+      "category": "information",
+      "summary": "Place high-priority constraints and active findings at context boundaries, pruning mid-transcript noise.",
+      "dsh_ops": [
+        "dsh_op_ctx_compact",
+        "dsh_op_ctx_memory_write"
+      ],
+      "counters": [
+        "ap_context_rot"
+      ],
+      "zh": "上下文隔离"
+    },
+    {
+      "id": "mech_audit_trail",
+      "title": "Append-Only Event Sourcing & Replay",
+      "category": "governance",
+      "summary": "Log all state transitions structurally for post-hoc inspection without storing private reasoning.",
+      "dsh_ops": [
+        "dsh_op_ledger_replay"
+      ],
+      "counters": [
+        "ap_principal_agent",
+        "ap_goodharts_law"
+      ],
+      "zh": "审计轨迹"
+    },
+    {
+      "id": "mech_ttl_expiration",
+      "title": "TTL Expiration & Sunset Clause",
+      "category": "lifecycle_governance",
+      "summary": "Assigns an explicit time-to-live to rules, roles, permissions, and caches so they auto-expire unless renewed with fresh evidence.",
+      "dsh_ops": [
+        "dsh_op_org_shed",
+        "dsh_op_guard_policy",
+        "dsh_op_ctx_compact"
+      ],
+      "counters": [
+        "ap_bureaucratic_inertia",
+        "ap_stale_experience_lock_in"
+      ],
+      "zh": "到期失效"
+    },
+    {
+      "id": "mech_exponential_backoff_jitter",
+      "title": "Exponential Backoff with Jitter",
+      "category": "resilience",
+      "summary": "Spaces retries with exponentially increasing delays plus jitter and a hard cap to break synchronized load spikes.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_loop",
+        "dsh_op_cap_compose_fallback"
+      ],
+      "counters": [
+        "ap_cascade_failure"
+      ],
+      "zh": "指数退避与抖动"
+    },
+    {
+      "id": "mech_budgeted_horizon",
+      "title": "Budgeted Execution Horizon",
+      "category": "control_flow",
+      "summary": "Enforces hard ceilings on steps, depth, wall-clock time, and tokens, stopping loops when marginal gain falls short.",
+      "dsh_ops": [
+        "dsh_op_token_meter",
+        "dsh_op_cap_compose_loop",
+        "dsh_op_guard_policy"
+      ],
+      "counters": [
+        "ap_infinite_recursion",
+        "ap_unbounded_exploration"
+      ],
+      "zh": "有预算的探索范围"
+    },
+    {
+      "id": "mech_idempotency_deduplication",
+      "title": "Idempotency Keys & Task Deduplication",
+      "category": "coordination",
+      "summary": "Tags tasks and tool calls with content-addressed keys checked against a shared registry to prevent duplicate work.",
+      "dsh_ops": [
+        "dsh_op_ledger_replay",
+        "dsh_op_cap_compose_verify",
+        "dsh_op_ctx_memory_write"
+      ],
+      "counters": [
+        "ap_duplicate_work"
+      ],
+      "zh": "幂等去重"
+    },
+    {
+      "id": "mech_wip_cap",
+      "title": "Work-In-Progress (WIP) Limit",
+      "category": "flow_control",
+      "summary": "Restricts concurrently active tasks per node, forcing completion or abandonment before pulling new work.",
+      "dsh_ops": [
+        "dsh_op_agent_team_dag",
+        "dsh_op_token_meter"
+      ],
+      "counters": [
+        "ap_coordination_collapse",
+        "ap_context_rot"
+      ],
+      "zh": "在制品上限"
+    },
+    {
+      "id": "mech_progressive_rollout",
+      "title": "Progressive Canary Rollout",
+      "category": "deployment_safety",
+      "summary": "Exposes changes to a small instrumented slice first, expanding only after objective health thresholds pass.",
+      "dsh_ops": [
+        "dsh_op_cap_dry_run",
+        "dsh_op_cap_compose_branch",
+        "dsh_op_cap_compose_verify"
+      ],
+      "counters": [
+        "ap_cascade_failure",
+        "ap_second_system_effect"
+      ],
+      "zh": "渐进发布"
+    },
+    {
+      "id": "mech_timeout_budget_propagation",
+      "title": "Deadline & Timeout Budget Propagation",
+      "category": "resilience",
+      "summary": "Propagates remaining end-to-end deadline down nested calls and aborts early once parent budget cannot be met.",
+      "dsh_ops": [
+        "dsh_op_token_meter",
+        "dsh_op_cap_compose_fallback"
+      ],
+      "counters": [
+        "ap_infinite_recursion",
+        "ap_cascade_failure"
+      ],
+      "zh": "超时预算传递"
+    },
+    {
+      "id": "mech_source_provenance_gating",
+      "title": "Source Provenance & Trust Gating",
+      "category": "memory_integrity",
+      "summary": "Tags memories and snippets with origin, verification status, and timestamp, blocking unverified items from mutating state.",
+      "dsh_ops": [
+        "dsh_op_ctx_memory_write",
+        "dsh_op_guard_policy",
+        "dsh_op_cap_compose_verify"
+      ],
+      "counters": [
+        "ap_memory_poisoning",
+        "ap_blind_trust_in_history"
+      ],
+      "zh": "来源追踪与核验"
+    },
+    {
+      "id": "mech_pre_mortem_red_line",
+      "title": "Pre-Mortem & Kill-Switch Criteria",
+      "category": "decision_hygiene",
+      "summary": "Enumerates failure scenarios and quantitative abort triggers before execution starts.",
+      "dsh_ops": [
+        "dsh_op_exp_hypothesize",
+        "dsh_op_exp_refute",
+        "dsh_op_cap_compose_checkpoint"
+      ],
+      "counters": [
+        "ap_premature_convergence",
+        "ap_escalation_commitment"
+      ],
+      "zh": "事前验尸 预判失败"
+    },
+    {
+      "id": "mech_counter_anchor_framing",
+      "title": "Independent Counter-Anchor Framing",
+      "category": "cognitive_debiasing",
+      "summary": "Generates estimates from stripped reframed prompts or independent actors before exposing prior numbers.",
+      "dsh_ops": [
+        "dsh_op_subagent_fork",
+        "dsh_op_ctx_branch",
+        "dsh_op_cap_compose_parallel"
+      ],
+      "counters": [
+        "ap_groupthink",
+        "ap_echo_chamber"
+      ],
+      "zh": "反锚定"
+    },
+    {
+      "id": "mech_fencing_token_lease",
+      "title": "Fencing Token & Leader Lease",
+      "category": "distributed_consensus",
+      "summary": "Issues monotonically increasing lease tokens and rejects writes bearing stale tokens during partitions.",
+      "dsh_ops": [
+        "dsh_op_guard_policy",
+        "dsh_op_ledger_replay",
+        "dsh_op_cap_compose_verify"
+      ],
+      "counters": [
+        "ap_coordination_collapse"
+      ],
+      "zh": "栅栏令牌与租约"
+    },
+    {
+      "id": "mech_strict_interface_encapsulation",
+      "title": "Strict Interface Encapsulation",
+      "category": "architecture",
+      "summary": "Exposes capabilities strictly via versioned typed contracts while hiding internal failure modes and storage.",
+      "dsh_ops": [
+        "dsh_op_cap_inspect",
+        "dsh_op_mcp_deferred",
+        "dsh_op_guard_policy"
+      ],
+      "counters": [
+        "ap_conways_law",
+        "ap_silo_mentality"
+      ],
+      "zh": "接口封装"
+    },
+    {
+      "id": "mech_spaced_retrieval_scheduling",
+      "title": "Spaced Retrieval & Decay Refresh",
+      "category": "knowledge_transmission",
+      "summary": "Schedules expanding-interval re-tests of stored facts and skills against live ground truth.",
+      "dsh_ops": [
+        "dsh_op_skill_load",
+        "dsh_op_ctx_memory_write",
+        "dsh_op_exp_refute"
+      ],
+      "counters": [
+        "ap_stale_experience_lock_in",
+        "ap_blind_trust_in_history"
+      ],
+      "zh": "间隔检索调度"
+    },
+    {
+      "id": "mech_multi_metric_balanced_gate",
+      "title": "Balanced Multi-Metric Guardrail Gate",
+      "category": "measurement_governance",
+      "summary": "Pairs primary targets with orthogonal quality, cost, and safety counter-metrics.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_verify",
+        "dsh_op_token_meter",
+        "dsh_op_guard_policy"
+      ],
+      "counters": [
+        "ap_goodharts_law",
+        "ap_campbells_law",
+        "ap_goal_displacement"
+      ],
+      "zh": "多指标平衡准入"
+    },
+    {
+      "id": "mech_randomized_sampling_audit",
+      "title": "Stratified & Randomized Outcome Audit",
+      "category": "epistemic_hygiene",
+      "summary": "Audits randomly sampled and stratified subgroups including failed and dropped cases.",
+      "dsh_ops": [
+        "dsh_op_exp_refute",
+        "dsh_op_ledger_replay",
+        "dsh_op_cap_compose_verify"
+      ],
+      "counters": [
+        "ap_availability_cascade"
+      ],
+      "zh": "随机抽样审计"
+    },
+    {
+      "id": "mech_timeboxed_decision_slate",
+      "title": "Timeboxed Decision Slate",
+      "category": "attention_allocation",
+      "summary": "Allocates review time proportionally to reversibility and blast radius.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_branch",
+        "dsh_op_org_sketch",
+        "dsh_op_direct_solve"
+      ],
+      "counters": [
+        "ap_bikeshedding",
+        "ap_parkinsons_law"
+      ],
+      "zh": "限时决策"
+    },
+    {
+      "id": "mech_reversibility_checkpoint",
+      "title": "Dual-State Shadow & Instant Cutover",
+      "category": "deployment_safety",
+      "summary": "Maintains a validated parallel snapshot so switching old and new workflows is atomic and reversible.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_checkpoint",
+        "dsh_op_cap_compose_branch",
+        "dsh_op_sandbox_exec"
+      ],
+      "counters": [
+        "ap_single_point_of_failure",
+        "ap_cascade_failure"
+      ],
+      "zh": "可逆性检查点"
+    },
+    {
+      "id": "mech_incentive_aligned_escrow",
+      "title": "Staged Escrow & Verification Payout",
+      "category": "mechanism_design",
+      "summary": "Conditions resource release or delegation expansion on post-hoc verified outcomes.",
+      "dsh_ops": [
+        "dsh_op_cap_compose_verify",
+        "dsh_op_guard_policy",
+        "dsh_op_ledger_replay"
+      ],
+      "counters": [
+        "ap_principal_agent"
+      ],
+      "zh": "激励相容托管"
+    },
+    {
+      "id": "mech_artifact_grounded_retrospective",
+      "title": "Artifact-Grounded Falsifiable Retrospective",
+      "category": "organizational_learning",
+      "summary": "Replaces generic reflections with trace diffs, testable next-run hypotheses, and owner deadlines.",
+      "dsh_ops": [
+        "dsh_op_ledger_replay",
+        "dsh_op_exp_hypothesize",
+        "dsh_op_exp_refute"
+      ],
+      "counters": [
+        "ap_ritualized_reflection",
+        "ap_cargo_cult_process"
+      ],
+      "zh": "基于产物的复盘"
+    },
+    {
+      "id": "mech_structured_elicitation_protocol",
+      "title": "Structured Dissent & Disconfirmation Slot",
+      "category": "epistemic_hygiene",
+      "summary": "Reserves an explicit slot in synthesis for disconfirming evidence and base rates.",
+      "dsh_ops": [
+        "dsh_op_exp_refute",
+        "dsh_op_cap_compose_serial",
+        "dsh_op_subagent_spawn"
+      ],
+      "counters": [
+        "ap_premature_convergence",
+        "ap_groupthink",
+        "ap_echo_chamber"
+      ],
+      "zh": "结构化征询异议"
+    }
+  ]
+}

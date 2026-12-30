@@ -1,36 +1,22 @@
 name: CI
-
-on:
-  push:
-    branches: [main]
-  pull_request:
-
+on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   verify:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        node: [22]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Build all plugins
-        run: pnpm run build
-      - name: Verify committed lib/ build artifacts match src/
-        run: git diff --ignore-space-at-eol --exit-code -- packages/*/lib
-      - name: Typecheck all plugins
-        run: pnpm run typecheck
-      - name: Run unit, real-Cordis integration, and fault-injection tests
-        run: pnpm test
-      - name: Run repository integrity, manifest, static-YAML, and privacy checks
-        run: pnpm run verify
+          node-version: '24.24.0'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run verify
+      - name: Install pinned DSH CLI in a temporary directory
+        run: npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.2
+      - name: Load the packed artifact in an isolated profile with an offline provider
+        run: npm run test:headless -- "$RUNNER_TEMP/cli/node_modules/@deepseek-ai/dsh/lib/bin.js"
+      - name: Check the pinned DSH market entry
+        if: ${{ hashFiles('market/index.json') != '' }}
+        run: npm run check:market -- "$RUNNER_TEMP/cli"

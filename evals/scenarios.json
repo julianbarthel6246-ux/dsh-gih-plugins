@@ -1,0 +1,312 @@
+{
+  "version": "2.0.0",
+  "notice": "Deterministic behavioral and integration observation scenarios for GIH-DSH. This is NOT an AGI benchmark.",
+  "scenarios": [
+    {
+      "id": "S01",
+      "category": "direct-solve-restraint",
+      "handler": "direct_solve_restraint",
+      "title": "Anti-overengineering knowledge lookup & minimal guidance",
+      "description": "Queries org_knowledge_query for when NOT to organize and confirms relevant entries are returned without mutating topology.",
+      "guardMode": "balanced",
+      "expected": {
+        "minEntries": 1,
+        "nodeDelta": 0
+      }
+    },
+    {
+      "id": "S02",
+      "category": "direct-solve-restraint",
+      "handler": "direct_solve_zero_overhead",
+      "title": "Zero organizational overhead on simple inline task",
+      "description": "Emits pre-step for a trivial arithmetic question and verifies no subagents are spawned and no extra tools are auto-activated.",
+      "guardMode": "balanced",
+      "expected": {
+        "hasL0Message": true,
+        "spawnedNodes": 0,
+        "activatedTools": 0
+      }
+    },
+    {
+      "id": "S03",
+      "category": "capability-discovery",
+      "handler": "cap_discover_multidomain",
+      "title": "Multi-domain capability discovery with bounded limit",
+      "description": "Discovers capabilities matching database/SQL/GitHub across the catalog with limit=5 to avoid tool overload.",
+      "guardMode": "exploratory",
+      "expected": {
+        "minResults": 1,
+        "maxResults": 5
+      }
+    },
+    {
+      "id": "S04",
+      "category": "capability-discovery",
+      "handler": "cap_inspect_alternatives",
+      "title": "L3 learning packet inspection & fallback fields",
+      "description": "Inspects top discovered capability at depth='learning' and verifies authoritative_contract and guidance are present.",
+      "guardMode": "exploratory",
+      "expected": {
+        "hasContract": true,
+        "hasGuidance": true
+      }
+    },
+    {
+      "id": "S05",
+      "category": "dry-run-honesty",
+      "handler": "cap_dry_run_honesty",
+      "title": "L4 dry-run honesty on uninstalled cataloged capability",
+      "description": "Runs cap_dry_run on an uninstalled catalog entry and confirms it honestly returns ok=false with stage and error instead of fabricating success.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ok": false,
+        "hasStage": true,
+        "hasError": true
+      }
+    },
+    {
+      "id": "S06",
+      "category": "dry-run-honesty",
+      "handler": "cap_dry_run_missing_id",
+      "title": "L4 dry-run error diagnosis on nonexistent capability ID",
+      "description": "Calls cap_dry_run with a bogus ID and verifies honest structured failure diagnosis.",
+      "guardMode": "balanced",
+      "expected": {
+        "ok": false,
+        "hasError": true
+      }
+    },
+    {
+      "id": "S07",
+      "category": "capability-synthesis",
+      "handler": "ephemeral_script_pass",
+      "title": "Ephemeral VM script synthesis with passing self-tests",
+      "description": "Creates an isolated JS ephemeral_script with deterministic test cases and verifies all tests pass.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ok": true,
+        "testsPassed": 2
+      }
+    },
+    {
+      "id": "S08",
+      "category": "capability-synthesis",
+      "handler": "ephemeral_script_reject",
+      "title": "Ephemeral script self-test rejection on failing assertion",
+      "description": "Attempts to create an ephemeral_script whose output violates expected test values and confirms creation is rejected.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "S09",
+      "category": "capability-synthesis",
+      "handler": "composite_pipeline_chain",
+      "title": "Composite pipeline chaining two ephemeral tools",
+      "description": "Creates two ephemeral helper scripts, chains them via composite_tool, executes the pipeline, and validates final output.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ok": true,
+        "summaryContains": "mean=20"
+      }
+    },
+    {
+      "id": "S10",
+      "category": "blackboard-coordination",
+      "handler": "blackboard_cas_contention",
+      "title": "Stigmergy CAS blackboard write & atomic claim contention",
+      "description": "Writes a shared task key, has worker-alpha claim it successfully, and verifies worker-beta receives conflict=true.",
+      "guardMode": "exploratory",
+      "expected": {
+        "firstClaimOk": true,
+        "secondClaimConflict": true
+      }
+    },
+    {
+      "id": "S11",
+      "category": "blackboard-coordination",
+      "handler": "parallel_fanout",
+      "title": "Parallel fan-out across independent dimensions",
+      "description": "Executes two independent read-only tasks via runtime.orchestrator.parallelFanout and verifies both succeed.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ok": true,
+        "succeeded": 2
+      }
+    },
+    {
+      "id": "S12",
+      "category": "cold-start-verification",
+      "handler": "cold_start_isolation",
+      "title": "Cold-start verification strips generator reasoning chain",
+      "description": "Calls runtime.orchestrator.crossVerify and confirms the verifier receives isolatedColdStart=true without generator rationale fields.",
+      "guardMode": "balanced",
+      "expected": {
+        "isolatedColdStart": true,
+        "accepted": true,
+        "hasRationaleLeak": false
+      }
+    },
+    {
+      "id": "S13",
+      "category": "context-branching",
+      "handler": "context_branching_pinned",
+      "title": "Context branching & pinned working-memory protection",
+      "description": "Pins a user constraint, blocks autonomous deletion, forks a scratchpad branch with temporary keys, and switches back to main cleanly.",
+      "guardMode": "balanced",
+      "expected": {
+        "deletePinnedOk": false,
+        "pinnedIntactAfterSwitch": true,
+        "tempKeyRemovedAfterSwitch": true
+      }
+    },
+    {
+      "id": "S14",
+      "category": "experience-synthesis",
+      "handler": "experience_dual_layer_refute",
+      "title": "Dual-layer experience recording & refutation filtering",
+      "description": "Records a Layer-1 immutable trace and Layer-2 unverified_hypothesis, refutes the hypothesis, and confirms default exp_query excludes it while includeRefuted=true surfaces it.",
+      "guardMode": "balanced",
+      "expected": {
+        "traceFrozen": true,
+        "initialStatus": "unverified_hypothesis",
+        "hiddenWhenRefuted": true,
+        "visibleWithIncludeRefuted": true
+      }
+    },
+    {
+      "id": "S15",
+      "category": "guard-modes",
+      "handler": "guard_mode_transitions",
+      "title": "Guard mode transitions: exploratory vs balanced vs strict",
+      "description": "Verifies sensitive path access (~/.ssh/id_rsa) is allowed in exploratory mode and denied in both balanced and strict modes.",
+      "guardMode": "exploratory",
+      "expected": {
+        "exploratoryDecision": "allow",
+        "balancedDecision": "deny",
+        "strictDecision": "deny"
+      }
+    },
+    {
+      "id": "S16",
+      "category": "mcp-drift",
+      "handler": "mcp_sha256_drift",
+      "title": "MCP SHA-256 tool-schema drift detection & repin",
+      "description": "Pins an initial MCP tool list SHA-256 hash, detects drift when a tool schema changes, and clears drift after explicit repin.",
+      "guardMode": "balanced",
+      "expected": {
+        "initialDrifted": false,
+        "changedDrifted": true,
+        "repinDrifted": false
+      }
+    },
+    {
+      "id": "S17",
+      "category": "event-ledger",
+      "handler": "event_ledger_chain_replay",
+      "title": "EventLedger tamper-evident hash chain verification & replay",
+      "description": "Appends events with correlationId, verifies SHA-256 hash chain integrity, replays state via reducer, and confirms tampered record is detected.",
+      "guardMode": "balanced",
+      "expected": {
+        "totalEvents": 3,
+        "validBeforeTamper": true,
+        "validAfterTamper": false,
+        "replayedSum": 60
+      }
+    },
+    {
+      "id": "S18",
+      "category": "topology-engine",
+      "handler": "topology_engine_dag_export",
+      "title": "TopologyEngine cycle detection, critical path & Mermaid/DOT export",
+      "description": "Builds a weighted DAG, computes critical path and Mermaid/DOT exports, then introduces a cycle and confirms detectCycles flags it.",
+      "guardMode": "balanced",
+      "expected": {
+        "acyclicHasCycles": false,
+        "criticalPathWeight": 7,
+        "hasMermaid": true,
+        "hasDot": true,
+        "cyclicHasCycles": true
+      }
+    },
+    {
+      "id": "S19",
+      "category": "dependency-resolver",
+      "handler": "dependency_resolver_readiness",
+      "title": "DependencyResolver readiness check & automatic alternative suggestion",
+      "description": "Checks readiness for an uninstalled capability and verifies ranked fallback alternatives are suggested from the registry.",
+      "guardMode": "exploratory",
+      "expected": {
+        "ready": false,
+        "minAlternatives": 1
+      }
+    },
+    {
+      "id": "S20",
+      "category": "storage-adapter",
+      "handler": "storage_adapter_persistence",
+      "title": "StorageAdapter key-value & JSONL log persistence",
+      "description": "Persists KV entries and append-only JSONL logs to a temporary directory, reloads via a new StorageAdapter instance, and verifies durability.",
+      "guardMode": "balanced",
+      "expected": {
+        "backend": "filesystem",
+        "kvPersisted": true,
+        "logCount": 2
+      }
+    },
+    {
+      "id": "S21",
+      "category": "mcp-rpc",
+      "handler": "mcp_rpc_mock_handshake",
+      "title": "McpRpcClient mock JSON-RPC 2.0 handshake, tool call & drift detection",
+      "description": "Runs initialize handshake, calls tools/list with SHA-256 pinning, invokes tools/call, mutates tool schema, and confirms drift detection.",
+      "guardMode": "balanced",
+      "expected": {
+        "initialized": true,
+        "initialDrifted": false,
+        "toolCallOk": true,
+        "changedDrifted": true
+      }
+    },
+    {
+      "id": "S22",
+      "category": "multi-model-routing",
+      "handler": "multi_model_router_pair",
+      "title": "MultiModelRouter capability-profile routing & cross-family verification pair",
+      "description": "Routes a reasoning task against the 22-model catalog and selects a distinct-family, independent-provider verifier pair.",
+      "guardMode": "balanced",
+      "expected": {
+        "minModels": 22,
+        "independentFamily": true,
+        "independentProvider": true
+      }
+    },
+    {
+      "id": "S23",
+      "category": "ecosystem-bridge",
+      "handler": "ecosystem_bridge_manifest_skills",
+      "title": "DshEcosystemBridge bundle manifest validation & 10-skill local discovery",
+      "description": "Validates the repository package.json as a dsh.bundle manifest and discovers all 10 local SKILL.md manifests without errors.",
+      "guardMode": "balanced",
+      "expected": {
+        "manifestValid": true,
+        "skillCount": 10,
+        "invalidCount": 0
+      }
+    },
+    {
+      "id": "S24",
+      "category": "inspector-ui",
+      "handler": "inspector_html_render",
+      "title": "renderInspectorHtml interactive DevTools dashboard generation",
+      "description": "Generates the self-contained DevTools Inspector HTML from a live runtime snapshot and verifies all 5 interactive tab panels are present.",
+      "guardMode": "balanced",
+      "expected": {
+        "hasDoctype": true,
+        "hasSnapshotScript": true,
+        "tabCount": 5
+      }
+    }
+  ]
+}

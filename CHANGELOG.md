@@ -1,33 +1,41 @@
+# 3.0.0-rc.2 · 独立工程修订
+
+- 修复 single 可达性，DSH 默认延迟初始化目录，full 仍为兼容默认模式。
+- 激活计划返回 plan_applied，单凭授权不再标为 verified。缩容后继续执行新限额。修正 TTL、冲突和预检状态。
+- 新增 Native check_graph / run_graph，补足模型可读的用法与可执行示例。CSV 支持引号跨行并保留前导零。SDK 拒绝空核验、缺失数值和错图检查点。
+- 提供 225 个中文标签、分层检索、反向分页、操作可用范围与同步导出。合并 AFlow 的双记录。
+- 下方保留旧版本自述。30 项操作是映射，详见 README 的分类。旧版性能比值不适用于 DSH 各模式。
+
 # Changelog
 
-## 0.2.1 (2026-12-29)
+All notable changes to `@gih-dsh/bundle` are documented in this file.
 
-Zero-build Git installation support for DeepSeek Harness community plugin markets:
+## [3.0.0-rc.1] - 2026-12-29
 
-- Committed deterministic, LF-normalized compiled ESM build output (`lib/*.js` + `lib/*.d.ts`, with `sourceMap: false` and `declarationMap: false`) directly inside each of the 4 plugin packages so `dsh plugin add` from pinned Git commits installs cleanly without executing build scripts.
-- Added `.gitattributes` LF normalization and a CI drift gate (`git diff --ignore-space-at-eol --exit-code -- packages/*/lib`), and extended `scripts/verify-repo.mjs` to validate compiled `lib/` presence, absence of `.map` files, and zero local paths/secrets in compiled output.
+### Added
+- **Five-mode Minimal Bootstrap Core (`bootstrapMode`)**: `'off'` (0 tools), `'single'` (1 tool: `cap_discover`), `'dual'` (2 tools), `'minimal'` (3 tools), and `'full'` (9 tools), plus `lazyBootstrap: true` (~42x cold-start speedup from 63.86ms to 1.51ms).
+- **Three-Layer Organizational Knowledge Base (`knowledge/layers/`)**: Expanded to 105 organizational forms (Layer 1), 50 composable atomic mechanisms (Layer 2), 30 verified `@deepseek-ai/dsh@0.4.0-rc.2` operations (Layer 3), and 40 organizational/LLM antipatterns alongside 81 depth Markdown entries (306 total distinct entries).
+- **12 Pure-Compute Local Tools (`src/local-tools.js`)**: Zero I/O, zero arbitrary code evaluation, runtime `outputSchema` validation, including real process memory/CPU measurement (`gih_host_introspect`).
+- **Typed Capability Algebra (`src/capability-algebra.js`)**: Declarative composition (`call`, `serial`, `parallel`, `branch`, `loop`, `map`, `filter`, `aggregate`, `project`, `verify`, `fallback`, `retry`, `timeout`, `checkpoint`) with contract/version checks and permission intersection.
+- **Versioned Conflict-Aware Memory & Experience Refutation**: `ContextMemoryBridge.detectConflicts()`, `ExperienceStore.refuteWithCounterexample()`, and `promoteToSkillDraft()`.
+- **Autonomous Org Interface Primitives**: `sketch_org`, `activate_org`, `downscale_budget`, and `shed`.
+- **Developer SDK (`src/sdk.js`)**: Contract validator, host compatibility checker, and DSH plugin scaffold generator.
+- **Research Absorption Database (`research/`)**:
+  - `dsh-host-panorama.json` / `DSH_HOST_PANORAMA.md` (392 official packages indexed, 37 audited, 12 seams).
+  - `dsh-community-demand.json` / `DSH_COMMUNITY_DEMAND.md` (14 verified DSH GitHub Discussions).
+  - `oss-harnesses.json` / `OSS_HARNESS_SURVEY.md` (expanded OSS harness & tool ecosystem survey).
+  - `academic-literature.json` / `ACADEMIC_LITERATURE.md` (expanded 2025–2026 academic literature survey).
+  - `contrarian-evidence.json` / `CONTRARIAN_EVIDENCE.md` (expanded negative/contrarian evidence database).
+  - `mechanism-migration-matrix.json` / `MECHANISM_MIGRATION_MATRIX.md` (12 cross-project mechanisms mapped to DSH disposition codes `A`–`J`).
+  - `IMPLEMENTATION_TRACEABILITY.md` (source-to-module traceability).
+- **Multi-Format Knowledge Exporter (`scripts/export-knowledge.mjs`)**: Exports 3-layer graph and research databases to JSONL, CSV, GraphML, and SQLite.
+- **Standalone Operational Docs**: `docs/WINDOWS_GUIDE.md`, `docs/LINUX_GUIDE.md`, and `docs/UNIMPLEMENTED_AND_DEFERRED.md`.
 
-## 0.2.0 (2026-12-29)
+### Changed
+- Extracted shared `src/canonicalize.js` helper, removing identical duplicates from `src/capability-registry.js`, `src/event-ledger.js`, and `src/composition-checker.js`.
+- Rewrote `buildInspectorSnapshot(runtime)` in `client/inspector-renderer.js` to read actual `createGihRuntime()` fields.
+- Aligned `src/index.d.ts` return types (`GuardStatus`, `DshAdapter.setActiveTools`, `DshAdapter.advanceStep`, `McpBridge.generateDshMcpBundle`).
 
-Hardening, code-elegance refinement, bilingual documentation polish, and native DeepSeek Harness Plugin Market support:
-
-- **DeepSeek Harness Format-1 Plugin Market**:
-  - Added [`market/index.json`](./market/index.json) validated directly through `@deepseek-ai/dsh-plugin-market-index` (bilingual `en` + `zh-cn` metadata, relative vector icons, pinned Git install specs).
-  - Added minimalist SVG vector icons (`market/icons/*.svg`, per-package `icon.svg`) and repository banner (`assets/banner.svg`), plus `scripts/sync-market-commit.mjs` for release commit pinning.
-  - Enriched all 4 `packages/*/package.json` manifests with verified `icon`, `author`, `repository.directory`, `homepage`, `bugs`, and `dsh-plugin` keywords.
-- **Runtime Hardening & Regression Fixes**:
-  - `dsh-plugin-gih-compute-brake`: refined `isOscillating()` to ignore productive distinct-target passing `edit<->bash` / `grep<->read` loops; unblocked stagnation hard-stops on fresh human turns; deferred `agent.cancel(..., { keepInbox: false })` + `agent.inbox.clear()` outside `session/event` publication to eliminate reentrant `Session.append` warnings; ensured soft model drift never skips budget accounting; added `apply_patch` unified diff file-path extraction.
-  - `dsh-plugin-gih-perception`: closed ancestor symlink/junction escape on non-existent watch targets; allowed valid dot-prefixed filenames (`..env`); bounded `globToRegExp` against ReDoS and capped synchronous traversal depth/visited entries; canonicalized subscribe/unsubscribe paths and fixed duplicate non-existent file `matchedCount`.
-  - `dsh-plugin-gih-side-effect-guard`: added cycle-safe & `BigInt`-safe argument hashing, narrowed ambiguity phrase matching, enforced Lamport causal dispatch ordering so same-batch parallel reads cannot wipe newly created locks, and added eager `agent/disposed` cleanup.
-  - `dsh-plugin-gih-telemetry`: deduplicated intervention counts by `UserMessage.id` across `tools/result` + `user/message`, added resumed-session cumulative seeding via `session.readEvents`, and switched optional `sessionProjections` registration to nested `ctx.inject` for arbitrary load order.
-  - `patches/*.yml` & CI: converted all overlay patches to in-place entry toggles (zero duplicate `- insert:` blocks), pinned pnpm v11 with `--frozen-lockfile` in CI, and added `tests/market-index.test.mjs`.
-
-## 0.1.0 (2026-12-29)
-
-Initial open-source release of 4 strictly independent DeepSeek Harness (`dsh 0.3.0-rc.4` / Cordis `4.2.1`) runtime plugins:
-
-- **`dsh-plugin-gih-side-effect-guard`**: Tri-state side-effect tracker (`CONFIRMED_APPLIED` / `CONFIRMED_NOT_APPLIED` / `UNKNOWN_OR_PARTIAL`), monotonic `ctx.tools.guard()` fail-closed duplicate-retry blocker with structured recovery guidance, and uninstall-safe `plugin:gih-guard/state` persistence.
-- **`dsh-plugin-gih-compute-brake`**: Non-identical consecutive failure streak, `A<->B` oscillation, and same-file edit churn detector + external BATS budget governor (`maxSteps`, `maxToolCalls`, `maxTotalTokens`, `maxReasoningTokens`) + `served_model` drift guard.
-- **`dsh-plugin-gih-perception`**: Workspace-contained `gih_watch` / `gih_unwatch` tools with zero idle tokens and content-free structural deltas + optional untrusted-source provenance boundary tagger.
-- **`dsh-plugin-gih-telemetry`**: 100% passive zero-token A/B ablation recorder (`verifiedSkillReads`, plugin interventions, `servedModels`, disjoint token/reasoning usage, `healthyZeroOverheadRatio`, CQRS projection + JSONL sink) paired with `scripts/compare-ab-runs.mjs`.
-- **Static A/B Patch Overlays**: `patches/{all-on,all-off,guard-only,brake-only,perception-only,telemetry-only}.yml` (zero `!!js` tags).
+### Fixed
+- Three-track line-by-line audit fixes across `dsh-plugin.js`, `sdk.js`, `capability-registry.js`, `light-guard.js`, `dsh-adapter.js`, `capability-algebra.js`, `local-tools.js`, `organization-interface.js`, `capability-factory.js`, `context-memory-bridge.js`, `experience-store.js`, `mcp-rpc-client.js`, `topology-engine.js`, `validate-assets.js`, and `bin/gih-dsh.mjs`.
+- Added 10 regression tests in `tests/unit/audit-regressions-v3.test.js`.

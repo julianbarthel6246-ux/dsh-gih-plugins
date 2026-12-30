@@ -1,18 +1,7 @@
-# Contributing to `dsh-gih-plugins`
+# 反馈与开发
 
-Thank you for contributing! Every change in this repository follows four strict design rules:
+一段可复现的真实任务就很有帮助。请写明 DSH、Node 与系统版本、期望发生什么、实际观察到什么。工具相关问题请附上脱敏的名称、binding、当前步骤可见性、返回状态与最小输入。省略密钥、路径、原始会话和个人资料。
 
-1. **Strict Plugin Independence**: Each package under `packages/dsh-plugin-gih-*` must build, install, run, toggle off, and uninstall with zero dependencies on sibling plugins.
-2. **Zero Overhead on Healthy Turns**: Runtime hooks must not inject prompt tokens, register unneeded tools, or slow down normal execution when no anomaly or user-requested watch occurs.
-3. **Host Safety & Replay Integrity**:
-   - Never short-circuit `tools/pre-execute` with `{ kind: 'allow' }` without calling `await next()`.
-   - Use monotonic `ctx.tools.guard()` for fail-closed denials and always include actionable compliant recovery guidance.
-   - Persist session state strictly via `appendPluginRecord(..., 'plugin:<ns>/<name>', ...)` (`ignorable: true`) so uninstalling never breaks session replay.
-   - Never use `!!js` YAML tags in `cordis.patch.yml` or `patches/*.yml`.
-4. **Verification Gate**: Before opening a PR, run:
-   ```bash
-   pnpm run build
-   pnpm run typecheck
-   pnpm test
-   pnpm run verify
-   ```
+开发环境与复验命令见 [README](README.md)。提交工具改动时，注明是宿主工具、本地可选工具还是目录资料。修改宿主边界需运行真实注册表和 headless 测试。脚本场景验证的是指定调用能否完成，不能用它们推断模型行为。欢迎补充组织方法不适用的案例。
+
+另见 [工具开发](docs/PLUGIN_DEVELOPMENT.md)、[知识贡献](docs/KNOWLEDGE_CONTRIBUTING.md) 与 [执行边界](docs/SECURITY.md)。

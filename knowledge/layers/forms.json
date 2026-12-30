@@ -1,0 +1,2325 @@
+{
+  "version": "3.0.0",
+  "layer": "form",
+  "count": 105,
+  "entries": [
+    {
+      "id": "form_classical_hierarchy",
+      "title": "Classical Hierarchy (Weberian Bureaucracy)",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Clear vertical command chain, formal rules, and specialized functional roles.",
+      "when_not_to_use": "Avoid on novel, fast-changing, or simple single-pass tasks where approval layers add pure latency.",
+      "mechanisms": [
+        "mech_explicit_ownership",
+        "mech_separation_of_powers"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "low",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "medium"
+      },
+      "source": "Max Weber, Economy and Society (1922)",
+      "zh": "古典科层制 层级组织 官僚制"
+    },
+    {
+      "id": "form_functional_org",
+      "title": "Functional Organization",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Groups capabilities by specialized discipline (e.g., data, code, verification).",
+      "when_not_to_use": "Avoid when tight cross-domain iteration is needed and handoffs create silos.",
+      "mechanisms": [
+        "mech_explicit_ownership",
+        "mech_contract_preflight"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Henri Fayol (1916); Mintzberg (1979)",
+      "zh": "职能制组织"
+    },
+    {
+      "id": "form_divisional_org",
+      "title": "Divisional / M-Form Organization",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Semi-autonomous units organized around independent products or problem slices.",
+      "when_not_to_use": "Avoid when subproblems share heavy sequential state.",
+      "mechanisms": [
+        "mech_bulkhead_isolation",
+        "mech_subsidiarity"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Alfred Chandler, Strategy and Structure (1962)",
+      "zh": "事业部制"
+    },
+    {
+      "id": "form_matrix_org",
+      "title": "Matrix Organization",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Dual-axis coordination combining functional depth with project delivery.",
+      "when_not_to_use": "Avoid when dual authority causes conflicting instructions or coordination collapse.",
+      "mechanisms": [
+        "mech_explicit_ownership",
+        "mech_stigmergic_blackboard"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "medium"
+      },
+      "source": "Galbraith (1971); Davis & Lawrence (1977)",
+      "zh": "矩阵管理 矩阵组织"
+    },
+    {
+      "id": "form_adhocracy",
+      "title": "Adhocracy / Task Force",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Temporary, fluid, low-formalization team assembled for a novel problem and dissolved afterward.",
+      "when_not_to_use": "Avoid for routine, repeatable operations better handled by a direct tool or composite.",
+      "mechanisms": [
+        "mech_draft_before_commit",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Henry Mintzberg, The Structuring of Organizations (1979)",
+      "zh": "临时任务型组织"
+    },
+    {
+      "id": "form_high_reliability_org",
+      "title": "High-Reliability Organization (HRO)",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "empirical_finding",
+      "summary": "Preoccupation with failure, reluctance to simplify, deference to expertise, and operational resilience.",
+      "when_not_to_use": "Avoid for low-stakes exploratory brainstorming where safety rituals slow iteration.",
+      "mechanisms": [
+        "mech_adversarial_red_team",
+        "mech_circuit_breaker",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Weick & Sutcliffe, Managing the Unexpected (2001)",
+      "zh": "高可靠性组织"
+    },
+    {
+      "id": "form_learning_org",
+      "title": "Learning Organization (Double-Loop)",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Continuously surfaces mental models and revises underlying assumptions from operational feedback.",
+      "when_not_to_use": "Avoid ungrounded self-critique without external evidence.",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_skill_crystallization"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Peter Senge (1990); Argyris & Schon (1978)",
+      "zh": "学习型组织"
+    },
+    {
+      "id": "form_ambidextrous_org",
+      "title": "Ambidextrous Organization",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Separates exploitation (stable execution) from exploration (speculative branches) while linking leadership.",
+      "when_not_to_use": "Avoid on narrow single-objective tasks.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_bulkhead_isolation"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Tushman & O'Reilly (1996)",
+      "zh": "双元组织"
+    },
+    {
+      "id": "form_self_managing_team",
+      "title": "Self-Managing Team",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "empirical_finding",
+      "summary": "Small autonomous unit with end-to-end ownership of outcome and internal method selection.",
+      "when_not_to_use": "Avoid when external compliance or independent audit is legally required.",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_explicit_ownership"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Hackman (1986); Trist & Bamforth (1951)",
+      "zh": "自管理团队"
+    },
+    {
+      "id": "form_modular_org",
+      "title": "Loosely Coupled Modular Organization",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "established_theory",
+      "summary": "Independent modules interacting strictly through narrow, versioned interface contracts.",
+      "when_not_to_use": "Avoid when problem boundaries are not yet understood.",
+      "mechanisms": [
+        "mech_contract_preflight",
+        "mech_version_pinning"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Karl Weick (1976); Baldwin & Clark (2000)",
+      "zh": "模块化组织"
+    },
+    {
+      "id": "form_market_price_coord",
+      "title": "Market Price Coordination (Hayek)",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Decentralized actors allocate effort using compact local scarcity signals (budget/cost) without central micromanagement.",
+      "when_not_to_use": "Avoid when externalities or shared-state conflicts require explicit rules.",
+      "mechanisms": [
+        "mech_polycentric_rules",
+        "mech_dynamic_downscaling"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "F. A. Hayek, The Use of Knowledge in Society (1945)",
+      "zh": "市场价格协调"
+    },
+    {
+      "id": "form_vickrey_task_auction",
+      "title": "Task Bidding / Vickrey Allocation",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Candidate capabilities or subagents bid estimated cost/fit; lowest-cost qualified unit executes.",
+      "when_not_to_use": "Avoid when bidding overhead exceeds execution cost.",
+      "mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_dynamic_downscaling"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "William Vickrey (1961); Contract Net Protocol, Smith (1980)",
+      "zh": "维克里任务拍卖 次价拍卖"
+    },
+    {
+      "id": "form_polycentric_commons",
+      "title": "Polycentric Commons Governance (Ostrom)",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "empirical_finding",
+      "summary": "Nested local rules, transparent monitoring, and graduated caps governing shared finite budgets.",
+      "when_not_to_use": "Avoid when a single actor owns the entire resource privately.",
+      "mechanisms": [
+        "mech_polycentric_rules",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Elinor Ostrom, Governing the Commons (1990)",
+      "zh": "多中心公地治理"
+    },
+    {
+      "id": "form_make_or_buy_firm",
+      "title": "Transaction-Cost Boundary (Make vs. Buy)",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Choose between direct execution, reusing an existing tool, or composing a custom capability based on coordination cost.",
+      "when_not_to_use": "Avoid composing bespoke tools when a single native call is cheaper.",
+      "mechanisms": [
+        "mech_direct_execution",
+        "mech_progressive_disclosure"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Ronald Coase (1937); Oliver Williamson (1981)",
+      "zh": "自制或外购 企业边界"
+    },
+    {
+      "id": "form_explore_exploit_bandit",
+      "title": "Explore-Exploit Adaptive Portfolio",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Balances probing unfamiliar tools/strategies against exploiting verified high-yield capabilities.",
+      "when_not_to_use": "Avoid over-exploring under tight deadline or severe budget contraction.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_dynamic_downscaling"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Robbins (1952); James March (1991)",
+      "zh": "探索与利用 多臂老虎机"
+    },
+    {
+      "id": "form_comparative_advantage",
+      "title": "Comparative Advantage Specialization",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Assign subtasks to capabilities/models based on relative efficiency and accuracy ratios.",
+      "when_not_to_use": "Avoid splitting cohesive sequential reasoning solely to use multiple specialists.",
+      "mechanisms": [
+        "mech_parallel_fanout",
+        "mech_progressive_disclosure"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "David Ricardo (1817)",
+      "zh": "比较优势分工"
+    },
+    {
+      "id": "form_principal_agent_contract",
+      "title": "Incentive-Aligned Verification Contract",
+      "layer": "form",
+      "discipline": "economics-operations-research",
+      "epistemic_status": "established_theory",
+      "summary": "Mitigates agency drift via observable deliverables, deterministic checks, and audit logs.",
+      "when_not_to_use": "Avoid excessive monitoring that costs more than the risk.",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Jensen & Meckling (1976)",
+      "zh": "委托代理契约"
+    },
+    {
+      "id": "form_blinded_peer_review",
+      "title": "Double-Blind Peer Review",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "empirical_finding",
+      "summary": "Independent reviewers assess artifacts without knowing proposer identity or other reviewers' votes.",
+      "when_not_to_use": "Avoid when rapid collaborative co-editing is needed over formal vetting.",
+      "mechanisms": [
+        "mech_blinded_verification",
+        "mech_minority_report"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Scientific publishing standards; Tian et al. (2025)",
+      "zh": "盲审 同行评审 独立评阅"
+    },
+    {
+      "id": "form_independent_replication",
+      "title": "Independent Replication Lab",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "established_theory",
+      "summary": "A second isolated unit reproduces results from primary inputs without sharing intermediate state.",
+      "when_not_to_use": "Avoid for deterministic pure functions already verified by unit checks.",
+      "mechanisms": [
+        "mech_blinded_verification",
+        "mech_bulkhead_isolation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Open Science Collaboration (2015)",
+      "zh": "独立重复 独立复现"
+    },
+    {
+      "id": "form_strong_inference",
+      "title": "Strong Inference / Competing Hypotheses",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "established_theory",
+      "summary": "Maintain multiple explicit competing hypotheses and design decisive tests to eliminate alternatives.",
+      "when_not_to_use": "Avoid when the problem has a direct analytical solution.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_adversarial_red_team"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "John R. Platt, Science (1964)",
+      "zh": "强推断 多假设竞争"
+    },
+    {
+      "id": "form_adversarial_collaboration",
+      "title": "Adversarial Collaboration",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "empirical_finding",
+      "summary": "Disagreeing analysts jointly specify decisive test criteria before running the experiment.",
+      "when_not_to_use": "Avoid when there is no verifiable external ground truth.",
+      "mechanisms": [
+        "mech_adversarial_red_team",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Daniel Kahneman (2003)",
+      "zh": "对抗性合作"
+    },
+    {
+      "id": "form_systematic_review",
+      "title": "Systematic Evidence Synthesis / Meta-Analysis",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "established_theory",
+      "summary": "Explicit inclusion criteria, multi-source retrieval, evidence grading, and contradiction logging.",
+      "when_not_to_use": "Avoid for quick single-fact lookups.",
+      "mechanisms": [
+        "mech_triangulation",
+        "mech_minority_report"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Cochrane / PRISMA methodology",
+      "zh": "系统综述"
+    },
+    {
+      "id": "form_preregistered_protocol",
+      "title": "Pre-Registered Experiment Protocol",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "empirical_finding",
+      "summary": "Lock acceptance criteria and stop conditions before inspecting results to prevent post-hoc rationalization.",
+      "when_not_to_use": "Avoid in open-ended creative ideation.",
+      "mechanisms": [
+        "mech_draft_before_commit",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Nosek et al. (2018)",
+      "zh": "预注册方案"
+    },
+    {
+      "id": "form_evidence_triangulation",
+      "title": "Methodological Triangulation",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "established_theory",
+      "summary": "Converge on truth using qualitatively different methods (e.g., static check + runtime trace + doc source).",
+      "when_not_to_use": "Avoid when one authoritative primary source is definitive.",
+      "mechanisms": [
+        "mech_triangulation",
+        "mech_contract_preflight"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Norman Denzin (1970)",
+      "zh": "证据三角验证 交叉验证"
+    },
+    {
+      "id": "form_microkernel_plugin",
+      "title": "Microkernel + Plugin Architecture",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Tiny stable core with all domain functionality loaded dynamically as isolated plugins.",
+      "when_not_to_use": "Avoid leaking core state into plugins or overloading the kernel.",
+      "mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Tanenbaum; DeepSeek Harness / Cordis architecture",
+      "zh": "微内核与插件"
+    },
+    {
+      "id": "form_blackboard_system",
+      "title": "Blackboard Architecture",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Opportunistic knowledge sources read and write a shared structured state space until solution converges.",
+      "when_not_to_use": "Avoid when strict deterministic ordering is simpler.",
+      "mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_quorum_stopping"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Erman et al., Hearsay-II (1980)",
+      "zh": "黑板系统"
+    },
+    {
+      "id": "form_actor_model",
+      "title": "Actor Model",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Isolated concurrent entities communicating solely through asynchronous immutable messages.",
+      "when_not_to_use": "Avoid for tightly coupled sequential reasoning.",
+      "mechanisms": [
+        "mech_bulkhead_isolation",
+        "mech_parallel_fanout"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Carl Hewitt (1973); Gul Agha (1986)",
+      "zh": "参与者模型 消息协作"
+    },
+    {
+      "id": "form_map_reduce",
+      "title": "MapReduce Dataflow",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Stateless parallel mapping over partitioned inputs followed by deterministic keyed reduction.",
+      "when_not_to_use": "Avoid when items have cross-dependencies requiring sequential context.",
+      "mechanisms": [
+        "mech_map_reduce",
+        "mech_parallel_fanout"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Dean & Ghemawat (2004)",
+      "zh": "映射归约 分治汇总"
+    },
+    {
+      "id": "form_event_sourced_cqrs",
+      "title": "Event-Sourced CQRS",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Append-only immutable event log feeding decoupled read projections and replayable state.",
+      "when_not_to_use": "Avoid for trivial ephemeral calculations.",
+      "mechanisms": [
+        "mech_audit_trail",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Greg Young; Martin Fowler; DSH session projection",
+      "zh": "事件溯源与读写分离"
+    },
+    {
+      "id": "form_pipeline_filter",
+      "title": "Typed Pipe-and-Filter",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Pure composable transforms connected by statically checked input/output contracts.",
+      "when_not_to_use": "Avoid when branching or dynamic error recovery dominates.",
+      "mechanisms": [
+        "mech_contract_preflight",
+        "mech_version_pinning"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Doug McIlroy (Unix pipes); Shaw & Garlan (1996)",
+      "zh": "流水线与过滤器"
+    },
+    {
+      "id": "form_work_stealing_pool",
+      "title": "Work-Stealing Scheduler",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Dynamic load balancing where idle workers pull ready tasks from a shared DAG.",
+      "when_not_to_use": "Avoid when task count is tiny (<=2).",
+      "mechanisms": [
+        "mech_work_stealing",
+        "mech_parallel_fanout"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Blumofe & Leiserson (1999)",
+      "zh": "工作窃取 任务池"
+    },
+    {
+      "id": "form_strangler_fig",
+      "title": "Strangler Fig Incremental Migration",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "empirical_finding",
+      "summary": "Replace legacy capabilities gradually behind stable contracts rather than risky big-bang rewrites.",
+      "when_not_to_use": "Avoid for greenfield prototypes.",
+      "mechanisms": [
+        "mech_version_pinning",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Martin Fowler (2004)",
+      "zh": "绞杀榕 渐进替换"
+    },
+    {
+      "id": "form_circuit_breaker_mesh",
+      "title": "Resilient Circuit-Breaker Mesh",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Isolate unstable external dependencies with timeouts, circuit breakers, and fallback paths.",
+      "when_not_to_use": "Avoid hiding deterministic bugs behind infinite retries.",
+      "mechanisms": [
+        "mech_circuit_breaker",
+        "mech_bulkhead_isolation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Michael Nygard, Release It! (2007)",
+      "zh": "熔断网络"
+    },
+    {
+      "id": "form_distributed_cognition",
+      "title": "Distributed Cognition (Hutchins)",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Cognition spans agents, external representations, tools, and artifacts rather than staying inside one head.",
+      "when_not_to_use": "Avoid overloading external artifacts with redundant copies.",
+      "mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_context_boundary_placement"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Edwin Hutchins, Cognition in the Wild (1995)",
+      "zh": "分布式认知"
+    },
+    {
+      "id": "form_extended_mind",
+      "title": "Extended Mind / Cognitive Offloading",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "established_theory",
+      "summary": "Offload exact computation, memory, and state tracking to reliable external tools/memory.",
+      "when_not_to_use": "Avoid offloading trivial reasoning where tool roundtrip costs more than direct thought.",
+      "mechanisms": [
+        "mech_direct_execution",
+        "mech_stigmergic_blackboard"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Clark & Chalmers (1998)",
+      "zh": "延展心智"
+    },
+    {
+      "id": "form_transactive_memory",
+      "title": "Transactive Memory System",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Shared directory of 'who/what knows what' so members store pointers rather than duplicating knowledge.",
+      "when_not_to_use": "Avoid when the directory itself becomes stale.",
+      "mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_version_pinning"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Daniel Wegner (1985)",
+      "zh": "交互记忆系统"
+    },
+    {
+      "id": "form_dual_process",
+      "title": "Dual-Process Adaptive Effort (System 1 / System 2)",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "established_theory",
+      "summary": "Use fast direct response for routine queries; escalate to deliberate verification only when warranted.",
+      "when_not_to_use": "Avoid forcing System-2 multi-step loops on System-1 questions.",
+      "mechanisms": [
+        "mech_direct_execution",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Daniel Kahneman (2011); Snell et al. (2024)",
+      "zh": "双过程理论"
+    },
+    {
+      "id": "form_working_memory_chunking",
+      "title": "Chunked Working Memory",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Compress raw details into high-signal structured chunks to stay within attention capacity.",
+      "when_not_to_use": "Avoid lossy compression of exact identifiers or numbers.",
+      "mechanisms": [
+        "mech_context_boundary_placement",
+        "mech_dynamic_downscaling"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "George Miller (1956); Chroma Context Rot (2025)",
+      "zh": "工作记忆组块化"
+    },
+    {
+      "id": "form_metacognitive_monitor",
+      "title": "Metacognitive Stopping Control",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "established_theory",
+      "summary": "Monitor confidence and marginal progress to stop, pivot, or shed overhead cleanly.",
+      "when_not_to_use": "Avoid endless ungrounded self-reflection loops.",
+      "mechanisms": [
+        "mech_quorum_stopping",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Flavell (1979); Nelson & Narens (1990)",
+      "zh": "元认知监控"
+    },
+    {
+      "id": "form_checks_and_balances",
+      "title": "Checks & Balances / Separation of Powers",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "established_theory",
+      "summary": "Divide proposal, execution, and audit authority so no single unit acts unchecked.",
+      "when_not_to_use": "Avoid on low-risk read-only tasks.",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_permission_intersection"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Montesquieu (1748); Madison, Federalist No. 51",
+      "zh": "权力制衡"
+    },
+    {
+      "id": "form_federated_subsidiarity",
+      "title": "Federated Subsidiarity",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "established_theory",
+      "summary": "Autonomous local units handle local tasks; higher federation intervenes only for cross-boundary rules.",
+      "when_not_to_use": "Avoid when global atomic consistency is strictly required.",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_polycentric_rules"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Elinor Ostrom; EU/Swiss federalism",
+      "zh": "联邦制与辅助性原则"
+    },
+    {
+      "id": "form_jury_deliberation",
+      "title": "Independent Jury / Condorcet Panel",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "established_theory",
+      "summary": "Independent evaluators vote on a decision; accuracy rises only if evaluators are independent and >50% accurate.",
+      "when_not_to_use": "Avoid when identical base models produce correlated errors.",
+      "mechanisms": [
+        "mech_blinded_verification",
+        "mech_minority_report"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Marquis de Condorcet (1785)",
+      "zh": "陪审团审议"
+    },
+    {
+      "id": "form_judicial_appeal",
+      "title": "Structured Appeal & Override",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "established_theory",
+      "summary": "Allow challenged decisions or blocked actions to escalate to an explicit review/approval boundary.",
+      "when_not_to_use": "Avoid bypassing human safety boundaries.",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Administrative law & due process",
+      "zh": "司法上诉与复核"
+    },
+    {
+      "id": "form_temporary_mandate",
+      "title": "Time-Bounded Revocable Mandate",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "established_theory",
+      "summary": "Grant elevated scope or temporary org authority with explicit expiration and revocation trigger.",
+      "when_not_to_use": "Avoid permanent open-ended delegation.",
+      "mechanisms": [
+        "mech_harness_shedding",
+        "mech_permission_intersection"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Constitutional emergency powers; Ostrom",
+      "zh": "临时授权"
+    },
+    {
+      "id": "form_toyota_kanban",
+      "title": "Lean Pull / Kanban Flow",
+      "layer": "form",
+      "discipline": "production-engineering",
+      "epistemic_status": "empirical_finding",
+      "summary": "Pull work only when downstream capacity is free; cap work-in-progress to expose bottlenecks.",
+      "when_not_to_use": "Avoid over-regulating a single-step task.",
+      "mechanisms": [
+        "mech_polycentric_rules",
+        "mech_work_stealing"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Taiichi Ohno, Toyota Production System (1988)",
+      "zh": "丰田看板 拉动生产"
+    },
+    {
+      "id": "form_theory_of_constraints",
+      "title": "Theory of Constraints (Bottleneck Focus)",
+      "layer": "form",
+      "discipline": "production-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Identify the single binding constraint (e.g., context tokens or slow tool) and subordinate other work to it.",
+      "when_not_to_use": "Avoid optimizing non-bottleneck steps.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_progressive_disclosure"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Eliyahu Goldratt, The Goal (1984)",
+      "zh": "约束理论 瓶颈管理"
+    },
+    {
+      "id": "form_critical_path",
+      "title": "Critical Path Scheduling",
+      "layer": "form",
+      "discipline": "production-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Sequence dependent tasks on the critical path while parallelizing non-critical branches.",
+      "when_not_to_use": "Avoid rigid schedules when task graph is still unknown.",
+      "mechanisms": [
+        "mech_parallel_fanout",
+        "mech_draft_before_commit"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Kelley & Walker (1959)",
+      "zh": "关键路径法"
+    },
+    {
+      "id": "form_andon_cord",
+      "title": "Andon Cord (Stop-the-Line Quality)",
+      "layer": "form",
+      "discipline": "production-engineering",
+      "epistemic_status": "empirical_finding",
+      "summary": "Any unit detecting a contract violation halts downstream propagation immediately to inspect root cause.",
+      "when_not_to_use": "Avoid stopping for non-critical cosmetic warnings.",
+      "mechanisms": [
+        "mech_contract_preflight",
+        "mech_circuit_breaker"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Toyota Production System",
+      "zh": "安灯停线 异常响应"
+    },
+    {
+      "id": "form_fault_tree_rca",
+      "title": "Fault Tree & Root Cause Analysis",
+      "layer": "form",
+      "discipline": "production-engineering",
+      "epistemic_status": "established_theory",
+      "summary": "Trace failures backward through structured event logs to minimal causal cut sets.",
+      "when_not_to_use": "Avoid blaming surface symptoms without checking trace provenance.",
+      "mechanisms": [
+        "mech_audit_trail",
+        "mech_double_loop_revision"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Bell Labs (1962); IEC 61025",
+      "zh": "故障树与根因分析"
+    },
+    {
+      "id": "form_cognitive_apprenticeship",
+      "title": "Cognitive Apprenticeship & Scaffolding",
+      "layer": "form",
+      "discipline": "education-pedagogy",
+      "epistemic_status": "empirical_finding",
+      "summary": "Provide explicit examples and structured hints initially, then fade scaffolding as competence grows.",
+      "when_not_to_use": "Avoid permanent scaffolding that bloats context once mastery is achieved.",
+      "mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Collins, Brown & Newman (1989)",
+      "zh": "认知学徒制"
+    },
+    {
+      "id": "form_socratic_inquiry",
+      "title": "Socratic Dialectical Inquiry",
+      "layer": "form",
+      "discipline": "education-pedagogy",
+      "epistemic_status": "historical_fact",
+      "summary": "Expose hidden assumptions and contradictions through targeted probing questions.",
+      "when_not_to_use": "Avoid infinite philosophical questioning when empirical testing settles the issue.",
+      "mechanisms": [
+        "mech_adversarial_red_team",
+        "mech_double_loop_revision"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Plato's Dialogues",
+      "zh": "苏格拉底式提问"
+    },
+    {
+      "id": "form_feynman_distillation",
+      "title": "Feynman Distillation (Teach-Back)",
+      "layer": "form",
+      "discipline": "education-pedagogy",
+      "epistemic_status": "empirical_finding",
+      "summary": "Distill complex findings into plain, minimal explanations to expose gaps in understanding.",
+      "when_not_to_use": "Avoid stripping out exact technical constraints or formulas.",
+      "mechanisms": [
+        "mech_context_boundary_placement",
+        "mech_skill_crystallization"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Richard Feynman; Chi et al. self-explanation (1994)",
+      "zh": "费曼学习法"
+    },
+    {
+      "id": "form_contrastive_cases",
+      "title": "Contrastive Case-Based Learning",
+      "layer": "form",
+      "discipline": "education-pedagogy",
+      "epistemic_status": "empirical_finding",
+      "summary": "Compare paired success and failure traces side-by-side to extract discriminative boundaries.",
+      "when_not_to_use": "Avoid generalizing from a single unverified trace.",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_triangulation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Kolodner (1993); ExpeL (2023)",
+      "zh": "对比案例教学"
+    },
+    {
+      "id": "form_writers_room",
+      "title": "Writers' Room (Diverge then Edit)",
+      "layer": "form",
+      "discipline": "arts-media-editorial",
+      "epistemic_status": "historical_fact",
+      "summary": "Rapidly generate diverse unfiltered angles, then apply a separate ruthless editorial pass.",
+      "when_not_to_use": "Avoid mixing generation and harsh critique in the same step.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_separation_of_powers"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Television & creative studio practice",
+      "zh": "编剧室"
+    },
+    {
+      "id": "form_newsroom_desk",
+      "title": "Newsroom Verification Desk",
+      "layer": "form",
+      "discipline": "arts-media-editorial",
+      "epistemic_status": "historical_fact",
+      "summary": "Reporters gather primary sources while an independent copy/fact-check desk verifies every claim before publication.",
+      "when_not_to_use": "Avoid on pure creative fiction.",
+      "mechanisms": [
+        "mech_triangulation",
+        "mech_blinded_verification"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Investigative journalism standards",
+      "zh": "新闻编辑部"
+    },
+    {
+      "id": "form_orchestra_conductor",
+      "title": "Symphony Orchestra / Score Alignment",
+      "layer": "form",
+      "discipline": "arts-media-editorial",
+      "epistemic_status": "historical_fact",
+      "summary": "Specialists synchronize against a shared explicit score with minimal real-time chatter.",
+      "when_not_to_use": "Avoid when no shared blueprint exists yet.",
+      "mechanisms": [
+        "mech_draft_before_commit",
+        "mech_parallel_fanout"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "low",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "medium"
+      },
+      "source": "Classical ensemble coordination",
+      "zh": "乐团指挥"
+    },
+    {
+      "id": "form_jazz_improvisation",
+      "title": "Jazz Ensemble (Minimal Structure, Max Autonomy)",
+      "layer": "form",
+      "discipline": "arts-media-editorial",
+      "epistemic_status": "empirical_finding",
+      "summary": "Shared harmonic constraints plus real-time listening allow fluid turn-taking and improvisation.",
+      "when_not_to_use": "Avoid in safety-critical deterministic pipelines.",
+      "mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_subsidiarity"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Frank Barrett, Organization Science (1998)",
+      "zh": "爵士即兴协作"
+    },
+    {
+      "id": "form_atelier_critique",
+      "title": "Design Atelier / Studio Critique",
+      "layer": "form",
+      "discipline": "arts-media-editorial",
+      "epistemic_status": "historical_fact",
+      "summary": "Iterative artifact pinning and structured critique focused on user-facing coherence.",
+      "when_not_to_use": "Avoid bike-shedding minor details while core structure is broken.",
+      "mechanisms": [
+        "mech_minority_report",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Architectural studio pedagogy",
+      "zh": "工作室集体评议"
+    },
+    {
+      "id": "form_auftragstaktik",
+      "title": "Mission Command (Auftragstaktik)",
+      "layer": "form",
+      "discipline": "emergency-high-reliability",
+      "epistemic_status": "historical_fact",
+      "summary": "Communicate clear intent and boundaries; delegate execution methods completely to the acting unit.",
+      "when_not_to_use": "Avoid micromanaging step-by-step procedures when local context changes rapidly.",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_explicit_ownership"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Helmuth von Moltke; Stephen Bungay (2011)",
+      "zh": "任务式指挥"
+    },
+    {
+      "id": "form_incident_command_system",
+      "title": "Incident Command System (ICS)",
+      "layer": "form",
+      "discipline": "emergency-high-reliability",
+      "epistemic_status": "empirical_finding",
+      "summary": "Modular, expandable-and-collapsible emergency structure with bounded span of control (3-7 units).",
+      "when_not_to_use": "Avoid keeping emergency command active after incident resolution.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_harness_shedding",
+        "mech_explicit_ownership"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "FIRESCOPE / FEMA NIMS (1970s-present)",
+      "zh": "事件指挥系统 应急管理"
+    },
+    {
+      "id": "form_ooda_loop",
+      "title": "OODA Loop (Observe-Orient-Decide-Act)",
+      "layer": "form",
+      "discipline": "emergency-high-reliability",
+      "epistemic_status": "established_theory",
+      "summary": "Rapidly update orientation from fresh environmental observations rather than executing stale plans.",
+      "when_not_to_use": "Avoid acting faster than verification allows on irreversible actions.",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_circuit_breaker"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "John Boyd (1976-1995)",
+      "zh": "观察判断决策行动循环"
+    },
+    {
+      "id": "form_crew_resource_mgmt",
+      "title": "Aviation Crew Resource Management (CRM)",
+      "layer": "form",
+      "discipline": "emergency-high-reliability",
+      "epistemic_status": "empirical_finding",
+      "summary": "Flattens authority gradient for safety callouts; mandates cross-checks and sterile cockpit focus.",
+      "when_not_to_use": "Avoid diluting focus with non-essential chatter during critical operations.",
+      "mechanisms": [
+        "mech_minority_report",
+        "mech_contract_preflight"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "NASA / FAA Aviation Safety (1979)",
+      "zh": "机组资源管理"
+    },
+    {
+      "id": "form_triage_protocol",
+      "title": "Emergency Triage Allocation",
+      "layer": "form",
+      "discipline": "emergency-high-reliability",
+      "epistemic_status": "empirical_finding",
+      "summary": "Rapidly classify tasks by urgency and impact under severe resource scarcity, deferring low-yield work.",
+      "when_not_to_use": "Avoid under abundant resources where thorough analysis is cheap.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_direct_execution"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Dominique Jean Larrey; modern emergency medicine",
+      "zh": "分级分诊"
+    },
+    {
+      "id": "form_stigmergy_swarm",
+      "title": "Stigmergic Swarm (Ant Colony)",
+      "layer": "form",
+      "discipline": "biology-complex-systems",
+      "epistemic_status": "empirical_finding",
+      "summary": "Indirect coordination through environmental traces with time-decaying evaporation to prevent stale lock-in.",
+      "when_not_to_use": "Avoid when global long-range planning is required.",
+      "mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_double_loop_revision"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Pierre-Paul Grasse (1959); Bonabeau et al. (1999)",
+      "zh": "群体间接协调 痕迹协作"
+    },
+    {
+      "id": "form_quorum_sensing",
+      "title": "Bacterial Quorum Sensing",
+      "layer": "form",
+      "discipline": "biology-complex-systems",
+      "epistemic_status": "empirical_finding",
+      "summary": "Collective mode switch triggers only when local signal density crosses a verified threshold.",
+      "when_not_to_use": "Avoid triggering expensive collective action on a single noisy signal.",
+      "mechanisms": [
+        "mech_quorum_stopping",
+        "mech_triangulation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Fuqua, Winans & Greenberg (1994)",
+      "zh": "群体感应"
+    },
+    {
+      "id": "form_immune_discrimination",
+      "title": "Adaptive Immune Self/Non-Self Defense",
+      "layer": "form",
+      "discipline": "biology-complex-systems",
+      "epistemic_status": "established_theory",
+      "summary": "Layered innate + adaptive anomaly detection isolating untrusted inputs without blocking core metabolism.",
+      "when_not_to_use": "Avoid autoimmune false positives that block valid capabilities.",
+      "mechanisms": [
+        "mech_permission_intersection",
+        "mech_bulkhead_isolation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Burnet (1959); Forrest et al. (1994)",
+      "zh": "免疫辨别类比"
+    },
+    {
+      "id": "form_mycorrhizal_network",
+      "title": "Mycorrhizal Resource Sharing Network",
+      "layer": "form",
+      "discipline": "biology-complex-systems",
+      "epistemic_status": "empirical_finding",
+      "summary": "Decentralized reciprocal nutrient/info exchange routing surplus capacity to stressed nodes.",
+      "when_not_to_use": "Avoid sharing unverified corrupted state across nodes.",
+      "mechanisms": [
+        "mech_work_stealing",
+        "mech_polycentric_rules"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Suzanne Simard (1997)",
+      "zh": "菌根网络类比"
+    },
+    {
+      "id": "form_biological_degeneracy",
+      "title": "Degeneracy (Overlapping Diverse Backups)",
+      "layer": "form",
+      "discipline": "biology-complex-systems",
+      "epistemic_status": "established_theory",
+      "summary": "Structurally different components can perform overlapping functions when one fails or is withdrawn.",
+      "when_not_to_use": "Avoid identical clones that fail identically under correlated errors.",
+      "mechanisms": [
+        "mech_circuit_breaker",
+        "mech_triangulation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Edelman & Gally, PNAS (2001)",
+      "zh": "异构同功能 冗余"
+    },
+    {
+      "id": "form_requisite_variety",
+      "title": "Law of Requisite Variety (Ashby)",
+      "layer": "form",
+      "discipline": "cybernetics-systems",
+      "epistemic_status": "established_theory",
+      "summary": "A controller's variety must match the disturbance variety it regulates—neither too rigid nor over-complex.",
+      "when_not_to_use": "Avoid adding variety (tools/agents) beyond actual task variety.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "W. Ross Ashby (1956)",
+      "zh": "必要多样性"
+    },
+    {
+      "id": "form_viable_system_model",
+      "title": "Viable System Model (Beer)",
+      "layer": "form",
+      "discipline": "cybernetics-systems",
+      "epistemic_status": "established_theory",
+      "summary": "Recursive 5-system balance between autonomous operations, coordination, audit, adaptation, and policy.",
+      "when_not_to_use": "Avoid instantiating all 5 layers for a small bounded task.",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_separation_of_powers",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "medium"
+      },
+      "source": "Stafford Beer (1972)",
+      "zh": "可生存系统模型"
+    },
+    {
+      "id": "form_homeostatic_feedback",
+      "title": "Negative-Feedback Homeostasis",
+      "layer": "form",
+      "discipline": "cybernetics-systems",
+      "epistemic_status": "established_theory",
+      "summary": "Counteract drift (context bloat, error spikes, budget burn) via stabilizing restorative actions.",
+      "when_not_to_use": "Avoid positive feedback loops that amplify errors.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_circuit_breaker"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Norbert Wiener (1948); Walter Cannon (1932)",
+      "zh": "动态平衡反馈"
+    },
+    {
+      "id": "form_meadows_leverage",
+      "title": "Systems Leverage-Point Intervention",
+      "layer": "form",
+      "discipline": "cybernetics-systems",
+      "epistemic_status": "established_theory",
+      "summary": "Intervene at high-leverage structural parameters (information flows, rules, goals) rather than micromanaging outputs.",
+      "when_not_to_use": "Avoid changing goals without user authorization.",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_progressive_disclosure"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Donella Meadows (1999)",
+      "zh": "系统杠杆点"
+    },
+    {
+      "id": "form_edge_of_chaos",
+      "title": "Edge-of-Chaos Adaptive Balance",
+      "layer": "form",
+      "discipline": "cybernetics-systems",
+      "epistemic_status": "ai_transfer_hypothesis",
+      "summary": "Operate between rigid bureaucracy (frozen) and unstructured noise (chaotic) by tuning constraints dynamically.",
+      "when_not_to_use": "Avoid treating fluidity as an excuse to drop safety boundaries.",
+      "mechanisms": [
+        "mech_draft_before_commit",
+        "mech_dynamic_downscaling"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Stuart Kauffman (1993); Langton (1990)",
+      "zh": "混沌边缘"
+    },
+    {
+      "id": "form_zero_org_direct",
+      "title": "Zero-Organization Direct Model Execution",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Single LLM answers directly with zero tools, zero subagents, and zero harness overhead.",
+      "when_not_to_use": "Avoid when real-time external data, exact heavy computation, or workspace mutation is required.",
+      "mechanisms": [
+        "mech_direct_execution",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Tran & Kiela (2026); Anthropic (2024); CLEO (2026)",
+      "zh": "无需组织 直接求解"
+    },
+    {
+      "id": "form_deferred_tool_augmented",
+      "title": "Deferred-Discovery Single Agent",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Single agent starts with 1-3 bootstrap tools, discovers and inspects contracts lazily on demand.",
+      "when_not_to_use": "Avoid when task requires genuinely parallel independent sub-investigations.",
+      "mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_contract_preflight"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Anthropic MCP Tool Search (2025); RAG-MCP (2025)",
+      "zh": "按需加载工具"
+    },
+    {
+      "id": "form_algebraic_composite_agent",
+      "title": "Typed Capability-Algebra Composer",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "project_proposal",
+      "summary": "Single agent compiles declarative serial/parallel/branch/verify/fallback graphs over verified tools without arbitrary code eval.",
+      "when_not_to_use": "Avoid when a single native tool call already solves the problem.",
+      "mechanisms": [
+        "mech_contract_preflight",
+        "mech_parallel_fanout",
+        "mech_circuit_breaker",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "GIH-DSH 3.0 Typed Capability Algebra",
+      "zh": "代数组合代理"
+    },
+    {
+      "id": "form_ephemeral_fork_scout",
+      "title": "Ephemeral Fork-and-Discard Scout",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "ai_transfer_hypothesis",
+      "summary": "Fork session context into disposable scouts to test hypotheses, merging only compact verified facts back.",
+      "when_not_to_use": "Avoid on tightly coupled sequential constraint tasks.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_bulkhead_isolation",
+        "mech_context_boundary_placement"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "DSH ctx.subagents fork; Anthropic Context Engineering (2025)",
+      "zh": "临时分支探索"
+    },
+    {
+      "id": "form_decentralized_capability_dag",
+      "title": "Decentralized Capability-Routed DAG (AgentNet)",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Peer nodes route subtasks dynamically based on capability vectors without a central manager bottleneck.",
+      "when_not_to_use": "Avoid when strict centralized approval audit is mandatory.",
+      "mechanisms": [
+        "mech_work_stealing",
+        "mech_stigmergic_blackboard",
+        "mech_quorum_stopping"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "AgentNet (Yang et al., 2025)",
+      "zh": "去中心化能力依赖图"
+    },
+    {
+      "id": "form_archive_evolving_harness",
+      "title": "Experience-Archive Self-Refining Agent",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Maintains provenance-linked hypotheses, refutes wrong memories with counterexamples, and crystallizes verified skills.",
+      "when_not_to_use": "Avoid auto-promoting single unverified runs into permanent rules.",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_skill_crystallization",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Voyager (2023); ExpeL (2023); ADAS (2024)",
+      "zh": "经验档案与框架演化"
+    },
+    {
+      "id": "form_ax_ux_split_harness",
+      "title": "AX/UX Channel-Separated Harness",
+      "layer": "form",
+      "discipline": "ai-computer-science",
+      "epistemic_status": "empirical_finding",
+      "summary": "Separates compact high-signal Agent Experience (AX) context from verbose human UX logs/inspector traces.",
+      "when_not_to_use": "Avoid hiding critical error diagnostics from AX.",
+      "mechanisms": [
+        "mech_context_boundary_placement",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Chroma Context Rot (2025); Meta/Harvard CCA (2026)",
+      "zh": "代理与用户界面分离"
+    },
+    {
+      "id": "form_rfc_process",
+      "title": "RFC Process",
+      "layer": "form",
+      "discipline": "open_source",
+      "epistemic_status": "historical_fact",
+      "summary": "Written proposals reviewed async before ratification.",
+      "when_not_to_use": "Urgent or trivial edits.",
+      "mechanisms": [
+        "mech_draft_before_commit",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "IETF RFC 2026",
+      "zh": "征求意见稿流程"
+    },
+    {
+      "id": "form_bdfl_maintainers",
+      "title": "BDFL + Maintainers",
+      "layer": "form",
+      "discipline": "open_source",
+      "epistemic_status": "historical_fact",
+      "summary": "Maintainers merge daily; one leader holds veto.",
+      "when_not_to_use": "No succession plan.",
+      "mechanisms": [
+        "mech_explicit_ownership",
+        "mech_subsidiarity"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "medium"
+      },
+      "source": "Raymond 1999",
+      "zh": "开源维护者与最终决策者"
+    },
+    {
+      "id": "form_wiki_talk_page_consensus",
+      "title": "Talk-Page Consensus",
+      "layer": "form",
+      "discipline": "open_source",
+      "epistemic_status": "historical_fact",
+      "summary": "Artifact separated from citation-based debate page.",
+      "when_not_to_use": "Time-critical ops.",
+      "mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_source_provenance_gating"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Wikimedia",
+      "zh": "维基讨论页共识"
+    },
+    {
+      "id": "form_fork_and_merge",
+      "title": "Fork-and-Merge",
+      "layer": "form",
+      "discipline": "open_source",
+      "epistemic_status": "historical_fact",
+      "summary": "Isolated clone edits merged upstream via PR.",
+      "when_not_to_use": "Non-decomposable state.",
+      "mechanisms": [
+        "mech_bulkhead_isolation",
+        "mech_speculative_branching"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Git 2005",
+      "zh": "分支与合并"
+    },
+    {
+      "id": "form_big_science_consortium",
+      "title": "Collider Consortium",
+      "layer": "form",
+      "discipline": "science",
+      "epistemic_status": "historical_fact",
+      "summary": "Labs share one instrument via standard schemas.",
+      "when_not_to_use": "Small solo experiments.",
+      "mechanisms": [
+        "mech_strict_interface_encapsulation",
+        "mech_blinded_verification"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "low"
+      },
+      "source": "CERN; Knorr Cetina 1999",
+      "zh": "大科学协作联盟"
+    },
+    {
+      "id": "form_meta_analysis_synthesis",
+      "title": "Meta-Analysis",
+      "layer": "form",
+      "discipline": "science",
+      "epistemic_status": "established_theory",
+      "summary": "Pools primary effect sizes with bias checks.",
+      "when_not_to_use": "Incompatible definitions.",
+      "mechanisms": [
+        "mech_randomized_sampling_audit",
+        "mech_map_reduce"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Glass 1976",
+      "zh": "元分析 荟萃分析"
+    },
+    {
+      "id": "form_living_systematic_review",
+      "title": "Living Review",
+      "layer": "form",
+      "discipline": "science",
+      "epistemic_status": "empirical_result",
+      "summary": "Continuously updates synthesis on new studies.",
+      "when_not_to_use": "Static mature fields.",
+      "mechanisms": [
+        "mech_spaced_retrieval_scheduling",
+        "mech_audit_trail"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Elliott et al. 2014",
+      "zh": "动态系统综述"
+    },
+    {
+      "id": "form_open_notebook_science",
+      "title": "Open-Notebook Science",
+      "layer": "form",
+      "discipline": "science",
+      "epistemic_status": "historical_fact",
+      "summary": "Publishes raw logs and failed runs live.",
+      "when_not_to_use": "Confidential data.",
+      "mechanisms": [
+        "mech_audit_trail",
+        "mech_source_provenance_gating"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Bradley 2006",
+      "zh": "开放实验笔记"
+    },
+    {
+      "id": "form_blue_green_deployment",
+      "title": "Blue-Green Deploy",
+      "layer": "form",
+      "discipline": "sre",
+      "epistemic_status": "established_theory",
+      "summary": "Dual environments allow atomic cutover/rollback.",
+      "when_not_to_use": "Breaking DB migrations.",
+      "mechanisms": [
+        "mech_reversibility_checkpoint",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "low",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Humble & Farley 2010",
+      "zh": "蓝绿部署"
+    },
+    {
+      "id": "form_canary_rollout",
+      "title": "Canary Rollout",
+      "layer": "form",
+      "discipline": "sre",
+      "epistemic_status": "established_theory",
+      "summary": "Tests new release on small slice; halts on drop.",
+      "when_not_to_use": "Low-traffic systems.",
+      "mechanisms": [
+        "mech_progressive_rollout",
+        "mech_circuit_breaker"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Google SRE 2016",
+      "zh": "金丝雀发布 灰度发布"
+    },
+    {
+      "id": "form_blameless_postmortem",
+      "title": "Blameless Postmortem",
+      "layer": "form",
+      "discipline": "sre",
+      "epistemic_status": "empirical_result",
+      "summary": "Systemic outage review using trace diffs.",
+      "when_not_to_use": "Fraud or sabotage.",
+      "mechanisms": [
+        "mech_artifact_grounded_retrospective",
+        "mech_double_loop_revision"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Allspaw 2012",
+      "zh": "无责复盘"
+    },
+    {
+      "id": "form_error_budget_governance",
+      "title": "Error-Budget SLO",
+      "layer": "form",
+      "discipline": "sre",
+      "epistemic_status": "established_theory",
+      "summary": "Allowable failure budget gates release pace.",
+      "when_not_to_use": "Zero-downtime safety systems.",
+      "mechanisms": [
+        "mech_multi_metric_balanced_gate",
+        "mech_budgeted_horizon"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Google SRE 2016",
+      "zh": "错误预算治理"
+    },
+    {
+      "id": "form_mastery_learning",
+      "title": "Mastery Learning",
+      "layer": "form",
+      "discipline": "education",
+      "epistemic_status": "empirical_result",
+      "summary": "Advance only after passing prerequisite checks.",
+      "when_not_to_use": "Fixed-pace cohorts.",
+      "mechanisms": [
+        "mech_contract_preflight",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Bloom 1968",
+      "zh": "掌握学习"
+    },
+    {
+      "id": "form_spaced_retrieval",
+      "title": "Spaced Retrieval",
+      "layer": "form",
+      "discipline": "education",
+      "epistemic_status": "empirical_result",
+      "summary": "Recall tests at expanding intervals curb decay.",
+      "when_not_to_use": "One-off lookups.",
+      "mechanisms": [
+        "mech_spaced_retrieval_scheduling",
+        "mech_external_oracle_loop"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Ebbinghaus 1885",
+      "zh": "间隔检索"
+    },
+    {
+      "id": "form_peer_instruction_mazur",
+      "title": "Peer Instruction",
+      "layer": "form",
+      "discipline": "education",
+      "epistemic_status": "empirical_result",
+      "summary": "Vote, peer debate, revote before solution.",
+      "when_not_to_use": "Pure rote drills.",
+      "mechanisms": [
+        "mech_counter_anchor_framing",
+        "mech_minority_report"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Mazur 1997",
+      "zh": "同伴教学"
+    },
+    {
+      "id": "form_director_producer_split",
+      "title": "Director-Producer",
+      "layer": "form",
+      "discipline": "creative",
+      "epistemic_status": "historical_fact",
+      "summary": "Pairs creative lead with budget/schedule owner.",
+      "when_not_to_use": "Solo micro-projects.",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_budgeted_horizon"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "medium"
+      },
+      "source": "Film Studio Model",
+      "zh": "导演与制片分工"
+    },
+    {
+      "id": "form_architectural_competition",
+      "title": "Blinded Competition",
+      "layer": "form",
+      "discipline": "creative",
+      "epistemic_status": "historical_fact",
+      "summary": "Independent designs judged anonymously by jury.",
+      "when_not_to_use": "Minor maintenance.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_blinded_verification"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "RIBA Tradition",
+      "zh": "建筑设计竞赛"
+    },
+    {
+      "id": "form_design_sprint",
+      "title": "5-Day Design Sprint",
+      "layer": "form",
+      "discipline": "creative",
+      "epistemic_status": "empirical_result",
+      "summary": "Time-boxes sketch, vote, prototype, test to 5d.",
+      "when_not_to_use": "Long basic research.",
+      "mechanisms": [
+        "mech_timeboxed_decision_slate",
+        "mech_draft_before_commit"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Knapp 2016",
+      "zh": "设计冲刺"
+    },
+    {
+      "id": "form_cooperative_federation",
+      "title": "Cooperative Federation",
+      "layer": "form",
+      "discipline": "governance",
+      "epistemic_status": "historical_fact",
+      "summary": "Autonomous member units share standards/reserves.",
+      "when_not_to_use": "Unilateral blitzscaling.",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_polycentric_rules"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "medium"
+      },
+      "source": "Mondragon / ICA",
+      "zh": "合作社联合会"
+    },
+    {
+      "id": "form_citizens_assembly",
+      "title": "Citizens' Assembly",
+      "layer": "form",
+      "discipline": "governance",
+      "epistemic_status": "empirical_result",
+      "summary": "Random stratified body hears experts & debates.",
+      "when_not_to_use": "Fast technical crises.",
+      "mechanisms": [
+        "mech_randomized_sampling_audit",
+        "mech_structured_elicitation_protocol"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Fishkin 1991",
+      "zh": "公民大会"
+    },
+    {
+      "id": "form_sunset_clause_agency",
+      "title": "Sunset Agency",
+      "layer": "form",
+      "discipline": "governance",
+      "epistemic_status": "established_theory",
+      "summary": "Auto-expires unless renewed with fresh evidence.",
+      "when_not_to_use": "Permanent core organs.",
+      "mechanisms": [
+        "mech_ttl_expiration",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "CO Sunset Law 1976",
+      "zh": "日落条款 限期机构"
+    },
+    {
+      "id": "form_react_agent",
+      "title": "ReAct Loop",
+      "layer": "form",
+      "discipline": "ai_agents",
+      "epistemic_status": "empirical_result",
+      "summary": "Interleaves reasoning, tool calls, observations.",
+      "when_not_to_use": "Wide parallel search.",
+      "mechanisms": [
+        "mech_external_oracle_loop",
+        "mech_direct_execution"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "medium",
+        "reversibility": "medium"
+      },
+      "source": "Yao et al. 2022",
+      "zh": "推理与行动交替"
+    },
+    {
+      "id": "form_tree_of_thoughts",
+      "title": "Tree-of-Thoughts",
+      "layer": "form",
+      "discipline": "ai_agents",
+      "epistemic_status": "empirical_result",
+      "summary": "Branches steps with scoring and backtracking.",
+      "when_not_to_use": "Low-latency routine.",
+      "mechanisms": [
+        "mech_speculative_branching",
+        "mech_checkpoint_rollback"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "high"
+      },
+      "source": "Yao et al. 2023",
+      "zh": "思维树"
+    },
+    {
+      "id": "form_generator_verifier",
+      "title": "Generator-Verifier",
+      "layer": "form",
+      "discipline": "ai_agents",
+      "epistemic_status": "empirical_result",
+      "summary": "Decouples candidate generation from oracle check.",
+      "when_not_to_use": "Shared model blind spot.",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_blinded_verification"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "low",
+        "parallelism": "medium",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "Cobbe et al. 2021",
+      "zh": "生成者与验证者"
+    },
+    {
+      "id": "form_test_time_compute_router",
+      "title": "Compute Router",
+      "layer": "form",
+      "discipline": "ai_agents",
+      "epistemic_status": "ai_transfer_proposal",
+      "summary": "Routes easy tasks direct, hard tasks to search.",
+      "when_not_to_use": "Uniform check workloads.",
+      "mechanisms": [
+        "mech_dynamic_downscaling",
+        "mech_budgeted_horizon"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "low",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "Snell et al. 2024",
+      "zh": "推理算力分配"
+    }
+  ]
+}

@@ -1,0 +1,752 @@
+// Pure-compute, zero-I/O local capability providers for real discovery, composition,
+// inspection, and withdrawal. User text stays data: no filesystem writes, no network,
+// no arbitrary model-generated code execution, and no external credentials.
+import { validateValueAgainstSchema } from './composition-checker.js';
+
+import { parseCsv } from './csv.js';
+
+const providerHosts = new WeakMap();
+
+function providerHostKey(ctx) {
+  let f = ctx?.fiber;
+  while (f && Object.hasOwn(f, 'parent') && f.parent?.fiber && f.parent.fiber !== f) {
+    f = f.parent.fiber;
+  }
+  return f ?? ctx;
+}
+
+export function attachLocalProviderHost(ctx, host) {
+  const root = providerHostKey(ctx);
+  if (!root || typeof root !== 'object') return () => {};
+  providerHosts.set(root, host);
+  return () => {
+    if (providerHosts.get(root) === host) providerHosts.delete(root);
+  };
+}
+
+/**
+ * Maintainer-controlled runtime registration for local pure-compute providers.
+ * Models cannot invoke this API directly.
+ */
+export function registerLocalProvider(ctx, toolDef) {
+  const host = providerHosts.get(providerHostKey(ctx));
+  if (!host) {
+    throw new Error('No GIH-DSH provider host attached to this Cordis context.');
+  }
+  return host.register(toolDef);
+}
+
+function runtimeConstraintError(fieldPath, expectedType, actualType, message) {
+  const err = new TypeError(message);
+  err.gihDiagnostic = {
+    stage: 'execute',
+    code: 'RUNTIME_CONSTRAINT_VIOLATION',
+    fieldPath,
+    expectedType,
+    actualType,
+    retryable: true,
+    executed: true,
+  };
+  return err;
+}
+
+const UNIT_FACTORS = {
+  // length -> meter
+  mm: { group: 'length', factor: 0.001 },
+  cm: { group: 'length', factor: 0.01 },
+  m: { group: 'length', factor: 1 },
+  km: { group: 'length', factor: 1000 },
+  in: { group: 'length', factor: 0.0254 },
+  ft: { group: 'length', factor: 0.3048 },
+  mi: { group: 'length', factor: 1609.344 },
+  // mass -> gram
+  mg: { group: 'mass', factor: 0.001 },
+  g: { group: 'mass', factor: 1 },
+  kg: { group: 'mass', factor: 1000 },
+  lb: { group: 'mass', factor: 453.59237 },
+  oz: { group: 'mass', factor: 28.349523125 },
+  // data -> bytes
+  B: { group: 'data', factor: 1 },
+  KB: { group: 'data', factor: 1024 },
+  MB: { group: 'data', factor: 1024 ** 2 },
+  GB: { group: 'data', factor: 1024 ** 3 },
+  TB: { group: 'data', factor: 1024 ** 4 },
+  // time -> seconds
+  ms: { group: 'time', factor: 0.001 },
+  s: { group: 'time', factor: 1 },
+  min: { group: 'time', factor: 60 },
+  h: { group: 'time', factor: 3600 },
+  d: { group: 'time', factor: 86400 },
+};
+
+function inferValueSchema(val) {
+  if (val === null) return { type: 'null' };
+  if (Array.isArray(val)) {
+    return { type: 'array', items: val.length ? inferValueSchema(val[0]) : { type: 'json' } };
+  }
+  const t = typeof val;
+  if (t === 'number') return { type: Number.isInteger(val) ? 'integer' : 'number' };
+  if (t === 'string' || t === 'boolean') return { type: t };
+  if (t === 'object') {
+    const properties = {};
+    const required = Object.keys(val).sort();
+    for (const k of required) properties[k] = inferValueSchema(val[k]);
+    return { type: 'object', properties, required };
+  }
+  return { type: 'json' };
+}
+
+export const optionalTools = [
+  {
+    name: 'gih_tokenize',
+    version: '1.0.0',
+    domain: '基础操作',
+    description: '文本分词。按空白切分 input.text，转小写，返回 {words: string[]}。不做中文分词。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        description: '最多 16000 个 UTF-16 编码单元',
+        properties: { text: { type: 'string', required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['words'],
+      additionalProperties: false,
+      properties: { words: { type: 'array', items: { type: 'string' } } },
+    },
+    runtimeConstraints: [
+      'input.text.length <= 16000 (UTF-16 code units)',
+      'output validated at runtime against { words: string[] } (additionalProperties: false)',
+    ],
+    examples: [{ input: { text: 'One two one' } }],
+    async execute({ input }) {
+      if (typeof input?.text !== 'string' || input.text.length > 16000) {
+        throw runtimeConstraintError('input.text', 'string(max 16000)', typeof input?.text, 'input.text: string, max 16000');
+      }
+      return { words: input.text.toLowerCase().split(/\s+/u).filter(Boolean) };
+    },
+  },
+  {
+    name: 'gih_word_stats',
+    version: '1.0.0',
+    domain: '基础操作',
+    description: '词频统计。读取 input.words 字符串数组，返回总数 total 与不同词数 unique。区分大小写。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        description: '最多 16000 项',
+        properties: { words: { type: 'array', items: { type: 'string' }, required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['total', 'unique'],
+      additionalProperties: false,
+      properties: {
+        total: { type: 'integer', minimum: 0 },
+        unique: { type: 'integer', minimum: 0 },
+      },
+    },
+    runtimeConstraints: [
+      'input.words.length <= 16000',
+      'output validated at runtime against { total: integer>=0, unique: integer>=0 } (additionalProperties: false)',
+    ],
+    examples: [{ input: { words: ['one', 'two', 'one'] } }],
+    async execute({ input }) {
+      const words = input?.words;
+      if (!Array.isArray(words) || words.length > 16000 || !words.every((w) => typeof w === 'string')) {
+        throw runtimeConstraintError('input.words', 'string[](max 16000)', Array.isArray(words) ? 'array' : typeof words, 'input.words: string[], max 16000 items');
+      }
+      return { total: words.length, unique: new Set(words).size };
+    },
+  },
+  {
+    name: 'gih_math_stats',
+    version: '1.0.0',
+    domain: '数学计算',
+    description: '纯计算描述统计。输入数值数组 input.values，返回 count, sum, mean, median, min, max, stdDev, p95。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: { values: { type: 'array', items: { type: 'number' }, required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['count', 'sum', 'mean', 'median', 'min', 'max', 'stdDev', 'p95'],
+      additionalProperties: false,
+      properties: {
+        count: { type: 'integer', minimum: 1 },
+        sum: { type: 'number' },
+        mean: { type: 'number' },
+        median: { type: 'number' },
+        min: { type: 'number' },
+        max: { type: 'number' },
+        stdDev: { type: 'number' },
+        p95: { type: 'number' },
+      },
+    },
+    runtimeConstraints: ['1 <= input.values.length <= 100000', 'all values must be finite numbers'],
+    examples: [{ input: { values: [2, 4, 4, 4, 5, 5, 7, 9] } }],
+    async execute({ input }) {
+      const vals = input?.values;
+      if (!Array.isArray(vals) || !vals.length || vals.length > 100000 || !vals.every((n) => typeof n === 'number' && Number.isFinite(n))) {
+        throw runtimeConstraintError('input.values', 'number[](1..100000)', typeof vals, 'input.values must be a non-empty finite number array');
+      }
+      const sorted = [...vals].sort((a, b) => a - b);
+      const count = sorted.length;
+      const sum = sorted.reduce((a, b) => a + b, 0);
+      const mean = sum / count;
+      const mid = Math.floor(count / 2);
+      const median = count % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      const variance = sorted.reduce((acc, v) => acc + (v - mean) ** 2, 0) / count;
+      if (!Number.isFinite(sum) || !Number.isFinite(mean) || !Number.isFinite(variance)) {
+        throw runtimeConstraintError('input.values', 'finite-sum number[]', 'overflow', 'Numeric overflow while computing statistics');
+      }
+      const p95 = sorted[Math.min(count - 1, Math.floor(0.95 * (count - 1)))];
+      return {
+        count,
+        sum: Number(sum.toFixed(6)),
+        mean: Number(mean.toFixed(6)),
+        median: Number(median.toFixed(6)),
+        min: sorted[0],
+        max: sorted[count - 1],
+        stdDev: Number(Math.sqrt(variance).toFixed(6)),
+        p95,
+      };
+    },
+  },
+  {
+    name: 'gih_unit_convert',
+    version: '1.0.0',
+    domain: '数学计算',
+    description: '精确单位换算。支持长度(mm/cm/m/km/in/ft/mi)、质量(mg/g/kg/lb/oz)、存储(B/KB/MB/GB/TB)、时间(ms/s/min/h/d)及温度(C/F/K)。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: {
+          value: { type: 'number', required: true },
+          from: { type: 'string', required: true },
+          to: { type: 'string', required: true },
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['value', 'unit', 'group'],
+      additionalProperties: false,
+      properties: {
+        value: { type: 'number' },
+        unit: { type: 'string' },
+        group: { type: 'string' },
+      },
+    },
+    runtimeConstraints: ['from and to must belong to the same physical dimension'],
+    examples: [{ input: { value: 100, from: 'C', to: 'F' } }],
+    async execute({ input }) {
+      const { value, from, to } = input ?? {};
+      if (typeof value !== 'number' || !Number.isFinite(value)) {
+        throw runtimeConstraintError('input.value', 'number', typeof value, 'input.value must be a finite number');
+      }
+      if (['C', 'F', 'K'].includes(from) && ['C', 'F', 'K'].includes(to)) {
+        const c = from === 'C' ? value : from === 'F' ? ((value - 32) * 5) / 9 : value - 273.15;
+        const out = to === 'C' ? c : to === 'F' ? (c * 9) / 5 + 32 : c + 273.15;
+        return { value: Number(out.toFixed(6)), unit: to, group: 'temperature' };
+      }
+      const f = Object.hasOwn(UNIT_FACTORS, from) ? UNIT_FACTORS[from] : null;
+      const t = Object.hasOwn(UNIT_FACTORS, to) ? UNIT_FACTORS[to] : null;
+      if (!f || !t || f.group !== t.group) {
+        throw runtimeConstraintError('input.from/to', 'compatible unit pair', `${from}->${to}`, `Incompatible or unsupported units: ${from} -> ${to}`);
+      }
+      return { value: Number(((value * f.factor) / t.factor).toFixed(6)), unit: to, group: f.group };
+    },
+  },
+  {
+    name: 'gih_graph_analyze',
+    version: '1.0.0',
+    domain: '数学计算',
+    description: '有向图算法。检测环路、计算拓扑排序、入度/出度及可选 BFS 最短路径。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: {
+          nodes: { type: 'array', items: { type: 'string' }, required: true },
+          edges: { type: 'array', required: true },
+          source: { type: 'string' },
+          target: { type: 'string' },
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['hasCycle', 'topologicalOrder', 'nodeCount', 'edgeCount', 'shortestPath'],
+      additionalProperties: false,
+      properties: {
+        hasCycle: { type: 'boolean' },
+        topologicalOrder: { type: 'array', items: { type: 'string' } },
+        nodeCount: { type: 'integer', minimum: 0 },
+        edgeCount: { type: 'integer', minimum: 0 },
+        shortestPath: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    runtimeConstraints: ['max 2000 nodes'],
+    examples: [{ input: { nodes: ['a', 'b', 'c'], edges: [['a', 'b'], ['b', 'c']], source: 'a', target: 'c' } }],
+    async execute({ input }) {
+      const nodes = input?.nodes ?? [];
+      const edges = input?.edges ?? [];
+      if (!Array.isArray(nodes) || nodes.length > 2000) {
+        throw runtimeConstraintError('input.nodes', 'string[](<=2000)', typeof nodes, 'Invalid nodes array');
+      }
+      if (!Array.isArray(edges)) {
+        throw runtimeConstraintError('input.edges', 'array', typeof edges, 'Invalid edges array');
+      }
+      const uniqueNodes = [...new Set(nodes)];
+      const adj = new Map(uniqueNodes.map((n) => [n, []]));
+      const indeg = new Map(uniqueNodes.map((n) => [n, 0]));
+      for (const e of edges) {
+        const [u, v] = Array.isArray(e) ? e : [e?.from, e?.to];
+        if (!adj.has(u) || !adj.has(v)) continue;
+        adj.get(u).push(v);
+        indeg.set(v, (indeg.get(v) ?? 0) + 1);
+      }
+      const q = uniqueNodes.filter((n) => indeg.get(n) === 0);
+      const topo = [];
+      const indegCopy = new Map(indeg);
+      while (q.length) {
+        const u = q.shift();
+        topo.push(u);
+        for (const v of adj.get(u)) {
+          indegCopy.set(v, indegCopy.get(v) - 1);
+          if (indegCopy.get(v) === 0) q.push(v);
+        }
+      }
+      const hasCycle = topo.length !== uniqueNodes.length;
+      let shortestPath = [];
+      if (input.source && input.target && adj.has(input.source) && adj.has(input.target)) {
+        const prev = new Map([[input.source, null]]);
+        const bfs = [input.source];
+        while (bfs.length) {
+          const cur = bfs.shift();
+          if (cur === input.target) break;
+          for (const nxt of adj.get(cur)) {
+            if (!prev.has(nxt)) {
+              prev.set(nxt, cur);
+              bfs.push(nxt);
+            }
+          }
+        }
+        if (prev.has(input.target)) {
+          for (let c = input.target; c != null; c = prev.get(c)) shortestPath.push(c);
+          shortestPath.reverse();
+        }
+      }
+      return { hasCycle, topologicalOrder: hasCycle ? [] : topo, nodeCount: nodes.length, edgeCount: edges.length, shortestPath };
+    },
+  },
+  {
+    name: 'gih_json_query',
+    version: '1.0.0',
+    domain: '数据科学',
+    description: '声明式 JSON 数组查询（过滤、字段投影、排序、限制数量），零代码执行。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: {
+          rows: { type: 'array', required: true },
+          where: { type: 'object' },
+          select: { type: 'array', items: { type: 'string' } },
+          sortBy: { type: 'string' },
+          order: { type: 'string' },
+          limit: { type: 'integer', minimum: 1 },
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['count', 'rows'],
+      additionalProperties: false,
+      properties: {
+        count: { type: 'integer', minimum: 0 },
+        rows: { type: 'array' },
+      },
+    },
+    runtimeConstraints: ['rows.length <= 10000'],
+    examples: [{ input: { rows: [{ k: 'a', v: 2 }, { k: 'b', v: 1 }], sortBy: 'v', order: 'asc' } }],
+    async execute({ input }) {
+      let rows = input?.rows;
+      if (!Array.isArray(rows) || rows.length > 10000) {
+        throw runtimeConstraintError('input.rows', 'array(<=10000)', typeof rows, 'input.rows must be an array (<=10000)');
+      }
+      if (input.where && typeof input.where === 'object') {
+        rows = rows.filter((r) =>
+          r && typeof r === 'object' && Object.entries(input.where).every(([k, v]) => r[k] === v)
+        );
+      }
+      if (input.sortBy) {
+        const dir = input.order === 'desc' ? -1 : 1;
+        rows = [...rows].sort((a, b) => {
+          const av = a?.[input.sortBy];
+          const bv = b?.[input.sortBy];
+          if (av === bv) return 0;
+          return av > bv ? dir : -dir;
+        });
+      }
+      if (Array.isArray(input.select) && input.select.length) {
+        rows = rows.map((r) => Object.fromEntries(input.select.map((k) => [k, r?.[k]])));
+      }
+      if (Number.isInteger(input.limit) && input.limit > 0) {
+        rows = rows.slice(0, input.limit);
+      }
+      return { count: rows.length, rows };
+    },
+  },
+  {
+    name: 'gih_csv_parse',
+    version: '1.1.0',
+    domain: '数据科学',
+    description: '解析带表头的 CSV，支持引号内换行。保留前导零。inferNumbers=false 保留所有文本，列数不齐或表头重复报错。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: { text: { type: 'string', required: true }, delimiter: { type: 'string' }, inferNumbers: {type:'boolean'} },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['headers', 'rowCount', 'rows'],
+      additionalProperties: false,
+      properties: {
+        headers: { type: 'array', items: { type: 'string' } },
+        rowCount: { type: 'integer', minimum: 0 },
+        rows: { type: 'array' },
+      },
+    },
+    runtimeConstraints: ['input.text.length <= 200000'],
+    examples: [{ input: { text: 'name,score\nalice,95\nbob,88' } }],
+    async execute({ input }) {
+      const text = input?.text;
+      if (typeof text !== 'string' || text.length > 200000) {
+        throw runtimeConstraintError('input.text', 'string(<=200000)', typeof text, 'input.text must be a string <= 200000 chars');
+      }
+      return parseCsv(text, input.delimiter, input.inferNumbers);
+    },
+  },
+  {
+    name: 'gih_schema_infer',
+    version: '1.0.0',
+    domain: '数据科学',
+    description: '从 JSON 示例值自动推断基础 JSON Schema（对象、数组、标量与 required 字段）。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: { sample: { type: 'json', required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['schema'],
+      additionalProperties: false,
+      properties: { schema: { type: 'object' } },
+    },
+    runtimeConstraints: ['pure structural inspection'],
+    examples: [{ input: { sample: { id: 1, tags: ['a'] } } }],
+    async execute({ input }) {
+      return { schema: inferValueSchema(input?.sample) };
+    },
+  },
+  {
+    name: 'gih_markdown_outline',
+    version: '1.0.0',
+    domain: '基础操作',
+    description: '解析 Markdown 文档大纲：提取各级标题、代码块语言及链接数量。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: { text: { type: 'string', required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['headings', 'codeLanguages', 'linkCount'],
+      additionalProperties: false,
+      properties: {
+        headings: { type: 'array' },
+        codeLanguages: { type: 'array', items: { type: 'string' } },
+        linkCount: { type: 'integer', minimum: 0 },
+      },
+    },
+    runtimeConstraints: ['input.text.length <= 200000'],
+    examples: [{ input: { text: '# Title\n## Section\n[Docs](https://example.com)' } }],
+    async execute({ input }) {
+      const text = input?.text;
+      if (typeof text !== 'string' || text.length > 200000) {
+        throw runtimeConstraintError('input.text', 'string(<=200000)', typeof text, 'Invalid markdown text');
+      }
+      const headings = [];
+      const codeLangs = new Set();
+      let inCode = false;
+      for (const line of text.split(/\r?\n/)) {
+        const fence = line.match(/^```([a-zA-Z0-9_-]*)/);
+        if (fence) {
+          if (!inCode && fence[1]) codeLangs.add(fence[1]);
+          inCode = !inCode;
+          continue;
+        }
+        if (inCode) continue;
+        const h = line.match(/^(#{1,6})\s+(.+)$/);
+        if (h) headings.push({ level: h[1].length, text: h[2].trim() });
+      }
+      const links = text.match(/\[[^\]]+\]\([^)]+\)/g) ?? [];
+      return { headings, codeLanguages: [...codeLangs], linkCount: links.length };
+    },
+  },
+  {
+    name: 'gih_text_diff',
+    version: '1.0.0',
+    domain: '基础操作',
+    description: '行级文本差异对比，返回新增、删除与未变更行数及精简变更列表。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: {
+          before: { type: 'string', required: true },
+          after: { type: 'string', required: true },
+        },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['added', 'removed', 'unchanged', 'changes'],
+      additionalProperties: false,
+      properties: {
+        added: { type: 'integer', minimum: 0 },
+        removed: { type: 'integer', minimum: 0 },
+        unchanged: { type: 'integer', minimum: 0 },
+        changes: { type: 'array' },
+      },
+    },
+    runtimeConstraints: ['each input <= 100000 chars'],
+    examples: [{ input: { before: 'a\nb', after: 'a\nc' } }],
+    async execute({ input }) {
+      const rawBefore = input?.before ?? '';
+      const rawAfter = input?.after ?? '';
+      if (typeof rawBefore !== 'string' || rawBefore.length > 100000) {
+        throw runtimeConstraintError('input.before', 'string(<=100000)', typeof rawBefore, 'Invalid before text');
+      }
+      if (typeof rawAfter !== 'string' || rawAfter.length > 100000) {
+        throw runtimeConstraintError('input.after', 'string(<=100000)', typeof rawAfter, 'Invalid after text');
+      }
+      const before = rawBefore.split(/\r?\n/);
+      const after = rawAfter.split(/\r?\n/);
+      const beforeSet = new Set(before);
+      const afterSet = new Set(after);
+      const changes = [];
+      let added = 0, removed = 0, unchanged = 0;
+      for (const l of before) {
+        if (!afterSet.has(l)) { removed++; changes.push({ op: '-', line: l }); }
+        else unchanged++;
+      }
+      for (const l of after) {
+        if (!beforeSet.has(l)) { added++; changes.push({ op: '+', line: l }); }
+      }
+      return { added, removed, unchanged, changes: changes.slice(0, 200) };
+    },
+  },
+  {
+    name: 'gih_code_inspect',
+    version: '1.0.0',
+    domain: '软件工程',
+    description: '静态 JS/TS 代码结构分析：提取 imports、exports、函数/类符号及圈复杂度估算（零执行）。',
+    parameters: {
+      input: {
+        type: 'object',
+        required: true,
+        additionalProperties: false,
+        properties: { code: { type: 'string', required: true } },
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['imports', 'exports', 'symbols', 'lineCount', 'estimatedCyclomatic'],
+      additionalProperties: false,
+      properties: {
+        imports: { type: 'array', items: { type: 'string' } },
+        exports: { type: 'array', items: { type: 'string' } },
+        symbols: { type: 'array', items: { type: 'string' } },
+        lineCount: { type: 'integer', minimum: 0 },
+        estimatedCyclomatic: { type: 'integer', minimum: 1 },
+      },
+    },
+    runtimeConstraints: ['input.code.length <= 200000', 'static lexical analysis only (never evals code)'],
+    examples: [{ input: { code: "import fs from 'node:fs';\nexport function run(x) { return x > 0 ? 1 : 0; }" } }],
+    async execute({ input }) {
+      const code = input?.code;
+      if (typeof code !== 'string' || code.length > 200000) {
+        throw runtimeConstraintError('input.code', 'string(<=200000)', typeof code, 'Invalid code string');
+      }
+      const imports = [...code.matchAll(/import\s+(?:[\s\S]*?from\s+)?['"]([^'"]+)['"]/g)].map((m) => m[1]);
+      const exports = [...code.matchAll(/export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z0-9_$]+)/g)].map((m) => m[1]);
+      const symbols = [...new Set([...code.matchAll(/(?:function|class)\s+([A-Za-z0-9_$]+)/g)].map((m) => m[1]))];
+      const branches = (code.match(/\b(if|else\s+if|for|while|case|catch)\b|\?\s*[^:?]+\s*:|&&|\|\|/g) ?? []).length;
+      return {
+        imports,
+        exports,
+        symbols,
+        lineCount: code.length === 0 ? 0 : code.split(/\r?\n/).length,
+        estimatedCyclomatic: 1 + branches,
+      };
+    },
+  },
+  {
+    name: 'gih_host_introspect',
+    version: '1.0.0',
+    domain: '环境感知',
+    description: '读取当前 Node 进程真实测量的内存/CPU/运行时间指标（明确标注 measurementSource=measured）。',
+    parameters: {
+      input: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {},
+      },
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['measurementSource', 'nodeVersion', 'platform', 'rssMB', 'heapUsedMB', 'heapTotalMB', 'uptimeSec'],
+      additionalProperties: false,
+      properties: {
+        measurementSource: { type: 'string' },
+        nodeVersion: { type: 'string' },
+        platform: { type: 'string' },
+        rssMB: { type: 'number' },
+        heapUsedMB: { type: 'number' },
+        heapTotalMB: { type: 'number' },
+        uptimeSec: { type: 'number' },
+      },
+    },
+    runtimeConstraints: ['read-only process metrics; never leaks env vars or secrets'],
+    examples: [{ input: {} }],
+    async execute() {
+      const mem = process.memoryUsage();
+      return {
+        measurementSource: 'measured',
+        nodeVersion: process.version,
+        platform: process.platform,
+        rssMB: Number((mem.rss / 1048576).toFixed(2)),
+        heapUsedMB: Number((mem.heapUsed / 1048576).toFixed(2)),
+        heapTotalMB: Number((mem.heapTotal / 1048576).toFixed(2)),
+        uptimeSec: Number(process.uptime().toFixed(2)),
+      };
+    },
+  },
+];
+
+export function inputContract(parameters) {
+  const properties = {};
+  const required = [];
+  for (const [name, { required: mandatory, ...schema }] of Object.entries(parameters)) {
+    if (mandatory) required.push(name);
+    if (schema.type === 'object') {
+      schema.additionalProperties ??= true;
+      if (schema.properties) {
+        const nested = inputContract(schema.properties);
+        schema.properties = nested.properties;
+        if (nested.required.length) schema.required = nested.required;
+      }
+    }
+    properties[name] = schema;
+  }
+  return { type: 'object', properties, required, additionalProperties: true };
+}
+
+export function wrapLocalTool(tool) {
+  if (!tool || typeof tool.name !== 'string' || !tool.name || typeof tool.execute !== 'function') {
+    throw new TypeError('Local provider requires name, parameters, and execute()');
+  }
+  const outputSchema = tool.outputSchema ?? { type: 'object' };
+  return {
+    ...tool,
+    version: tool.version ?? '1.0.0',
+    outputSchema,
+    runtimeConstraints: Array.isArray(tool.runtimeConstraints) ? [...tool.runtimeConstraints] : [],
+    async execute(args, exec) {
+      const out = await tool.execute(args, exec);
+      const errs = validateValueAgainstSchema(outputSchema, out);
+      if (errs.length) {
+        const first = errs[0];
+        const err = new TypeError(`Output contract violation at ${first.path}: expected ${first.expectedType}, got ${first.actualType}`);
+        err.gihDiagnostic = {
+          stage: 'output',
+          code: 'OUTPUT_CONTRACT_VIOLATION',
+          fieldPath: first.path,
+          expectedType: first.expectedType,
+          actualType: first.actualType,
+          retryable: false,
+          executed: true,
+        };
+        throw err;
+      }
+      return out;
+    },
+  };
+}
+
+export function registerOptionalTool(adapter, registry, tool, { replace = false } = {}) {
+  if (!replace && registry.entries.has(tool.name)) {
+    throw new Error('Duplicate optional tool: ' + tool.name);
+  }
+  const wrapped = wrapLocalTool(tool);
+  const disposeAdapter = adapter.registerTool(wrapped);
+  registry.register({
+    id: wrapped.name,
+    name: wrapped.name,
+    version: wrapped.version,
+    kind: 'local-tool',
+    binding: 'optional',
+    source: wrapped.source ?? '@gih-dsh/bundle',
+    purpose: wrapped.description ?? '',
+    domain: wrapped.domain ?? '基础操作',
+    interface: {
+      inputs: inputContract(wrapped.parameters ?? {}),
+      outputs: wrapped.outputSchema,
+    },
+    runtimeConstraints: wrapped.runtimeConstraints,
+    trust_tier: wrapped.trust_tier ?? 'T0-core',
+    examples: wrapped.examples ?? [],
+    side_effects: 'compute-only',
+    state: { installed: true, enabled: true, authorized: true, visible: false },
+  });
+  return () => {
+    disposeAdapter();
+    registry.unregister(wrapped.name);
+  };
+}
+
+export function mountOptionalTools(adapter, registry, extraProviders = []) {
+  for (const tool of optionalTools) {
+    registerOptionalTool(adapter, registry, tool);
+  }
+  for (const tool of extraProviders) {
+    registerOptionalTool(adapter, registry, tool);
+  }
+}

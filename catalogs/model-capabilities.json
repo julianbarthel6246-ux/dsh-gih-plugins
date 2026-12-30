@@ -1,0 +1,414 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-29",
+  "harness": "deepseek-ai/deepseek-harness",
+  "models": [
+    {
+      "id": "deepseek-r1",
+      "family": "DeepSeek",
+      "provider": "deepseek",
+      "deployment": "cloud",
+      "context_window": 128000,
+      "strengths": [
+        "reasoning",
+        "math",
+        "verification",
+        "coding"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "slow",
+      "supports_tools": false,
+      "supports_vision": false,
+      "limitations": "Chain-of-thought reasoning increases output tokens and latency; no native vision or direct tool calling in original R1 API."
+    },
+    {
+      "id": "deepseek-v3",
+      "family": "DeepSeek",
+      "provider": "deepseek",
+      "deployment": "cloud",
+      "context_window": 128000,
+      "strengths": [
+        "coding",
+        "fast",
+        "general-purpose",
+        "tool-use"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "No native vision input; less reliable than dedicated reasoning models on multi-step formal proofs."
+    },
+    {
+      "id": "deepseek-chat",
+      "family": "DeepSeek",
+      "provider": "deepseek",
+      "deployment": "cloud",
+      "context_window": 128000,
+      "strengths": [
+        "coding",
+        "fast",
+        "tool-use",
+        "structured-output"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Text-only alias tracking DeepSeek's flagship chat/V3 endpoint; can drift on unverified factual citations."
+    },
+    {
+      "id": "deepseek-coder",
+      "family": "DeepSeek",
+      "provider": "deepseek",
+      "deployment": "local",
+      "context_window": 128000,
+      "strengths": [
+        "coding",
+        "local-offline",
+        "fast",
+        "refactoring"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Code-specialized open-weights model; weaker on open-ended non-technical prose and multimodal tasks."
+    },
+    {
+      "id": "gemini-2.5-pro",
+      "family": "Google Gemini",
+      "provider": "google",
+      "deployment": "cloud",
+      "context_window": 1048576,
+      "strengths": [
+        "reasoning",
+        "coding",
+        "vision",
+        "long-context",
+        "verification"
+      ],
+      "cost_tier": "medium",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Higher cost and latency than Flash; thinking mode consumes additional output tokens."
+    },
+    {
+      "id": "gemini-2.5-flash",
+      "family": "Google Gemini",
+      "provider": "google",
+      "deployment": "cloud",
+      "context_window": 1048576,
+      "strengths": [
+        "fast",
+        "vision",
+        "long-context",
+        "coding",
+        "cost-effective"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Slightly lower ceiling than Pro on deep mathematical reasoning and subtle multi-file architectural synthesis."
+    },
+    {
+      "id": "claude-sonnet-4",
+      "family": "Anthropic Claude",
+      "provider": "anthropic",
+      "deployment": "cloud",
+      "context_window": 200000,
+      "strengths": [
+        "coding",
+        "reasoning",
+        "vision",
+        "tool-use",
+        "verification"
+      ],
+      "cost_tier": "medium",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "200k context window is smaller than 1M+ Gemini models; strict rate limits on lower tiers."
+    },
+    {
+      "id": "claude-opus-4",
+      "family": "Anthropic Claude",
+      "provider": "anthropic",
+      "deployment": "cloud",
+      "context_window": 200000,
+      "strengths": [
+        "reasoning",
+        "coding",
+        "vision",
+        "verification",
+        "architecture"
+      ],
+      "cost_tier": "high",
+      "latency_tier": "slow",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Highest cost tier and slower throughput; reserve for complex planning, reviews, and high-stakes synthesis."
+    },
+    {
+      "id": "claude-haiku-3.5",
+      "family": "Anthropic Claude",
+      "provider": "anthropic",
+      "deployment": "cloud",
+      "context_window": 200000,
+      "strengths": [
+        "fast",
+        "vision",
+        "tool-use",
+        "routing"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Not suited for deep multi-hop reasoning or large complex refactors."
+    },
+    {
+      "id": "o3",
+      "family": "OpenAI",
+      "provider": "openai",
+      "deployment": "cloud",
+      "context_window": 200000,
+      "strengths": [
+        "reasoning",
+        "math",
+        "verification",
+        "coding",
+        "vision"
+      ],
+      "cost_tier": "high",
+      "latency_tier": "slow",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Expensive and slow due to deep internal reasoning; overkill for simple extraction or routing."
+    },
+    {
+      "id": "o4-mini",
+      "family": "OpenAI",
+      "provider": "openai",
+      "deployment": "cloud",
+      "context_window": 200000,
+      "strengths": [
+        "reasoning",
+        "math",
+        "fast",
+        "coding",
+        "vision"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Smaller capacity than o3 on extremely obscure research-level proofs and vast cross-domain synthesis."
+    },
+    {
+      "id": "gpt-4.1",
+      "family": "OpenAI",
+      "provider": "openai",
+      "deployment": "cloud",
+      "context_window": 1047576,
+      "strengths": [
+        "coding",
+        "long-context",
+        "vision",
+        "tool-use",
+        "instruction-following"
+      ],
+      "cost_tier": "medium",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Non-reasoning flagship; may underperform o3/deepseek-r1 on hard competition math without external tools."
+    },
+    {
+      "id": "gpt-4.1-mini",
+      "family": "OpenAI",
+      "provider": "openai",
+      "deployment": "cloud",
+      "context_window": 1047576,
+      "strengths": [
+        "fast",
+        "long-context",
+        "vision",
+        "tool-use",
+        "cost-effective"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Lower reliability on nuanced architecture trade-offs and multi-constraint planning."
+    },
+    {
+      "id": "qwen3-235b",
+      "family": "Alibaba Qwen",
+      "provider": "alibaba",
+      "deployment": "local",
+      "context_window": 131072,
+      "strengths": [
+        "reasoning",
+        "coding",
+        "multilingual",
+        "tool-use",
+        "local-offline"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "MoE 235B-A22B still requires substantial RAM/VRAM or hosted inference API."
+    },
+    {
+      "id": "qwen2.5-coder-32b",
+      "family": "Alibaba Qwen",
+      "provider": "alibaba",
+      "deployment": "local",
+      "context_window": 131072,
+      "strengths": [
+        "coding",
+        "local-offline",
+        "fast",
+        "refactoring"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Requires ~20GB VRAM at 4-bit quantization; weaker on general world knowledge and vision."
+    },
+    {
+      "id": "qwq-32b",
+      "family": "Alibaba Qwen",
+      "provider": "alibaba",
+      "deployment": "local",
+      "context_window": 131072,
+      "strengths": [
+        "reasoning",
+        "math",
+        "verification",
+        "local-offline"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Verbose thinking traces can occasionally loop on ambiguous prompts."
+    },
+    {
+      "id": "llama-4-maverick",
+      "family": "Meta Llama",
+      "provider": "meta",
+      "deployment": "local",
+      "context_window": 1000000,
+      "strengths": [
+        "vision",
+        "long-context",
+        "coding",
+        "multilingual",
+        "local-offline"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": true,
+      "limitations": "Large MoE footprint requires multi-GPU server or third-party cloud endpoint for fast serving."
+    },
+    {
+      "id": "llama-3.3-70b",
+      "family": "Meta Llama",
+      "provider": "meta",
+      "deployment": "local",
+      "context_window": 131072,
+      "strengths": [
+        "general-purpose",
+        "coding",
+        "tool-use",
+        "local-offline"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Text-only; dense 70B requires >=40GB VRAM even when quantized."
+    },
+    {
+      "id": "mistral-large",
+      "family": "Mistral",
+      "provider": "mistral",
+      "deployment": "cloud",
+      "context_window": 131072,
+      "strengths": [
+        "reasoning",
+        "multilingual",
+        "tool-use",
+        "coding"
+      ],
+      "cost_tier": "medium",
+      "latency_tier": "medium",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Smaller ecosystem mindshare than OpenAI/Anthropic for niche agentic tool schemas."
+    },
+    {
+      "id": "codestral",
+      "family": "Mistral",
+      "provider": "mistral",
+      "deployment": "cloud",
+      "context_window": 256000,
+      "strengths": [
+        "coding",
+        "fast",
+        "long-context",
+        "fill-in-middle"
+      ],
+      "cost_tier": "low",
+      "latency_tier": "fast",
+      "supports_tools": true,
+      "supports_vision": false,
+      "limitations": "Specialized for code completion/generation; not intended for general reasoning or vision."
+    },
+    {
+      "id": "bge-m3",
+      "family": "Local Embedding",
+      "provider": "baai",
+      "deployment": "local",
+      "context_window": 8192,
+      "strengths": [
+        "embedding",
+        "multilingual",
+        "hybrid-retrieval",
+        "local-offline",
+        "fast"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "fast",
+      "supports_tools": false,
+      "supports_vision": false,
+      "limitations": "Retrieval/embedding model only; cannot generate text or execute tool calls."
+    },
+    {
+      "id": "nomic-embed-text",
+      "family": "Local Embedding",
+      "provider": "nomic",
+      "deployment": "local",
+      "context_window": 8192,
+      "strengths": [
+        "embedding",
+        "local-offline",
+        "fast",
+        "lightweight"
+      ],
+      "cost_tier": "free-local",
+      "latency_tier": "fast",
+      "supports_tools": false,
+      "supports_vision": false,
+      "limitations": "Text embedding model primarily optimized for English; no generation or vision support."
+    }
+  ]
+}

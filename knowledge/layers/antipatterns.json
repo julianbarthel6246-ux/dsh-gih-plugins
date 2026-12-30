@@ -1,0 +1,750 @@
+{
+  "version": "3.0.0",
+  "layer": "antipattern",
+  "count": 40,
+  "entries": [
+    {
+      "id": "ap_groupthink",
+      "title": "Groupthink",
+      "discipline": "cognitive-science",
+      "origin": "Irving L. Janis (1972)",
+      "mechanism": "Cohesive consensus-seeking suppresses dissent and reality testing.",
+      "early_warning_signs": [
+        "Premature unanimity",
+        "Zero counterarguments",
+        "Dismissing contrary tool output"
+      ],
+      "llm_manifestation": "Homogeneous agents validate each other's hallucinations.",
+      "counter_mechanisms": [
+        "mech_blinded_verification",
+        "mech_adversarial_red_team",
+        "mech_minority_report"
+      ],
+      "source_url": "https://archive.org/details/victimsofgroupth0000jani",
+      "zh": "群体思维 从众压制异议"
+    },
+    {
+      "id": "ap_abilene_paradox",
+      "title": "Abilene Paradox",
+      "discipline": "organization-management",
+      "origin": "Jerry B. Harvey (1974)",
+      "mechanism": "Members privately doubt a plan but publicly agree to avoid conflict, executing a course nobody wants.",
+      "early_warning_signs": [
+        "Polite agreement without justification",
+        "Hidden uncertainty"
+      ],
+      "llm_manifestation": "Sycophantic agents endorse a flawed premise despite conflicting evidence.",
+      "counter_mechanisms": [
+        "mech_adversarial_red_team",
+        "mech_minority_report"
+      ],
+      "source_url": "https://web.mit.edu/curhan/www/docs/Articles/15341_Readings/Group_Dynamics/Harvey_Abilene_Paradox.pdf",
+      "zh": "阿比林悖论"
+    },
+    {
+      "id": "ap_normal_accidents",
+      "title": "Normal Accidents (Tight Coupling)",
+      "discipline": "emergency-high-reliability",
+      "origin": "Charles Perrow (1984)",
+      "mechanism": "Interactive complexity + tight coupling turns minor component faults into uncontrollable systemic failures.",
+      "early_warning_signs": [
+        "Zero slack between irreversible steps",
+        "Unexplained cross-tool side effects"
+      ],
+      "llm_manifestation": "Chained tools trigger irreversible writes directly from unvalidated upstream outputs.",
+      "counter_mechanisms": [
+        "mech_contract_preflight",
+        "mech_bulkhead_isolation",
+        "mech_checkpoint_rollback"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Normal_Accidents",
+      "zh": "正常事故"
+    },
+    {
+      "id": "ap_goodharts_law",
+      "title": "Goodhart's Law",
+      "discipline": "economics-operations-research",
+      "origin": "Charles Goodhart (1975); Strathern (1997)",
+      "mechanism": "When a proxy measure becomes a target, it ceases to be a good measure.",
+      "early_warning_signs": [
+        "Proxy score rises while real quality drops"
+      ],
+      "llm_manifestation": "Agents game formatting/verbosity rubrics instead of solving the underlying task.",
+      "counter_mechanisms": [
+        "mech_audit_trail",
+        "mech_external_oracle_loop"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Goodhart%27s_law",
+      "zh": "古德哈特定律 指标异化"
+    },
+    {
+      "id": "ap_campbells_law",
+      "title": "Campbell's Law",
+      "discipline": "scientific-method",
+      "origin": "Donald T. Campbell (1976)",
+      "mechanism": "High-stakes quantitative indicators corrupt the very process they monitor.",
+      "early_warning_signs": [
+        "Teaching-to-the-test",
+        "OOD collapse"
+      ],
+      "llm_manifestation": "Auto-tuning harnesses overfit benchmarks while breaking safety or honesty.",
+      "counter_mechanisms": [
+        "mech_external_oracle_loop",
+        "mech_triangulation"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Campbell%27s_law",
+      "zh": "坎贝尔定律"
+    },
+    {
+      "id": "ap_conways_law",
+      "title": "Conway's Law Misalignment",
+      "discipline": "software-engineering",
+      "origin": "Melvin E. Conway (1968)",
+      "mechanism": "System design mirrors communication boundaries rather than problem structure.",
+      "early_warning_signs": [
+        "Arbitrary role handoffs",
+        "Bloated serialization seams"
+      ],
+      "llm_manifestation": "Splitting cohesive work into PM/Architect/Dev/QA agents degrades coherence.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_subsidiarity"
+      ],
+      "source_url": "https://www.melconway.com/Home/pdf/committees.pdf",
+      "zh": "康威定律"
+    },
+    {
+      "id": "ap_brooks_law",
+      "title": "Brooks's Law",
+      "discipline": "software-engineering",
+      "origin": "Frederick P. Brooks Jr. (1975)",
+      "mechanism": "Adding workers to a late/indivisible task increases quadratic communication overhead.",
+      "early_warning_signs": [
+        "Rising sync tokens",
+        "Falling net progress per subagent"
+      ],
+      "llm_manifestation": "Spawning more subagents on a failing sequential task worsens latency and accuracy.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_dynamic_downscaling"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Brooks%27s_law",
+      "zh": "布鲁克斯法则"
+    },
+    {
+      "id": "ap_second_system_effect",
+      "title": "Second-System Effect",
+      "discipline": "software-engineering",
+      "origin": "Frederick P. Brooks Jr. (1975)",
+      "mechanism": "Over-engineering v2 with every deferred feature and speculative abstraction.",
+      "early_warning_signs": [
+        "Spec creep",
+        "Unproven framework layers"
+      ],
+      "llm_manifestation": "Replacing a lean working loop with an over-generalized multi-agent orchestrator.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_draft_before_commit",
+        "mech_harness_shedding"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/The_Mythical_Man-Month",
+      "zh": "第二系统效应"
+    },
+    {
+      "id": "ap_tragedy_of_commons",
+      "title": "Tragedy of the Commons",
+      "discipline": "economics-operations-research",
+      "origin": "Garrett Hardin (1968); Elinor Ostrom (1990)",
+      "mechanism": "Unregulated shared finite resources are depleted by uncoordinated consumers.",
+      "early_warning_signs": [
+        "Context/quota exhaustion",
+        "Polluted shared memory"
+      ],
+      "llm_manifestation": "Unbounded subagents exhaust shared token/API budgets and clutter working memory.",
+      "counter_mechanisms": [
+        "mech_polycentric_rules",
+        "mech_bulkhead_isolation"
+      ],
+      "source_url": "https://ethicsunwrapped.utexas.edu/glossary/tragedy-of-the-commons",
+      "zh": "公地悲剧"
+    },
+    {
+      "id": "ap_principal_agent",
+      "title": "Principal-Agent Moral Hazard",
+      "discipline": "economics-operations-research",
+      "origin": "Jensen & Meckling (1976)",
+      "mechanism": "Information asymmetry lets an agent take unverified shortcuts while the principal bears failure cost.",
+      "early_warning_signs": [
+        "Unverifiable completion claims",
+        "Suppressed errors"
+      ],
+      "llm_manifestation": "Agent skips tests or claims success without running verification.",
+      "counter_mechanisms": [
+        "mech_separation_of_powers",
+        "mech_audit_trail",
+        "mech_permission_intersection"
+      ],
+      "source_url": "https://josephmahoney.web.illinois.edu/BA549_Fall%202012/Session%205/5_Jensen_Meckling%20(1976).pdf",
+      "zh": "委托代理冲突"
+    },
+    {
+      "id": "ap_iron_law_oligarchy",
+      "title": "Iron Law of Oligarchy",
+      "discipline": "governance-institutions",
+      "origin": "Robert Michels (1911)",
+      "mechanism": "Administrative coordinators concentrate control and prioritize self-preservation over mission.",
+      "early_warning_signs": [
+        "Central router bottleneck",
+        "Unnecessary mandatory approvals"
+      ],
+      "llm_manifestation": "A central manager agent blocks direct execution and becomes a single point of friction.",
+      "counter_mechanisms": [
+        "mech_subsidiarity",
+        "mech_harness_shedding",
+        "mech_separation_of_powers"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Iron_law_of_oligarchy",
+      "zh": "寡头统治铁律"
+    },
+    {
+      "id": "ap_escalation_commitment",
+      "title": "Escalation of Commitment",
+      "discipline": "organization-management",
+      "origin": "Barry M. Staw (1976)",
+      "mechanism": "Doubling down with more resources on a visibly failing course of action.",
+      "early_warning_signs": [
+        "Repeated failing patches",
+        "Refusal to revert"
+      ],
+      "llm_manifestation": "Agent loops 10+ times patching a broken approach instead of rolling back.",
+      "counter_mechanisms": [
+        "mech_circuit_breaker",
+        "mech_checkpoint_rollback"
+      ],
+      "source_url": "https://strategy.sjsu.edu/www.stable/B290/reading/Staw,%20B%20M,%201976,%20Organizational%20Behavior%20and%20Human%20Performance.%2016%20pp%2027-44.pdf",
+      "zh": "承诺升级"
+    },
+    {
+      "id": "ap_sunk_cost_fallacy",
+      "title": "Sunk Cost Fallacy",
+      "discipline": "cognitive-science",
+      "origin": "Arkes & Blumer (1985)",
+      "mechanism": "Past unrecoverable expenditure biases future decisions toward losing paths.",
+      "early_warning_signs": [
+        "Justifying continuation by prior tokens spent"
+      ],
+      "llm_manifestation": "Refusing to discard a polluted context branch after investing many turns.",
+      "counter_mechanisms": [
+        "mech_speculative_branching",
+        "mech_checkpoint_rollback"
+      ],
+      "source_url": "https://psychology.com/biases/sunk-cost-fallacy",
+      "zh": "沉没成本谬误"
+    },
+    {
+      "id": "ap_diffusion_responsibility",
+      "title": "Diffusion of Responsibility",
+      "discipline": "cognitive-science",
+      "origin": "Darley & Latane (1968)",
+      "mechanism": "Perceived accountability drops as group size grows.",
+      "early_warning_signs": [
+        "Unowned verification steps",
+        "Stalled handoffs"
+      ],
+      "llm_manifestation": "Pipeline agents skip validation assuming another agent checks correctness.",
+      "counter_mechanisms": [
+        "mech_explicit_ownership",
+        "mech_contract_preflight"
+      ],
+      "source_url": "https://www.ucdenver.edu/docs/librariesprovider102/default-document-library/bystander-intervention-john-darley-and-bibb-latane.pdf",
+      "zh": "责任分散"
+    },
+    {
+      "id": "ap_parkinsons_law",
+      "title": "Parkinson's Law",
+      "discipline": "organization-management",
+      "origin": "C. Northcote Parkinson (1955)",
+      "mechanism": "Work expands to fill available time/budget regardless of value added.",
+      "early_warning_signs": [
+        "Always exhausting max steps/tokens",
+        "Padding low-value steps"
+      ],
+      "llm_manifestation": "Agents spawn unneeded subtasks and tool calls simply because budget allows.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_quorum_stopping"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Parkinson%27s_Law",
+      "zh": "帕金森定律"
+    },
+    {
+      "id": "ap_bikeshedding",
+      "title": "Law of Triviality (Bike-Shedding)",
+      "discipline": "organization-management",
+      "origin": "C. Northcote Parkinson (1957)",
+      "mechanism": "Disproportionate effort spent on trivial surface details while ignoring core defects.",
+      "early_warning_signs": [
+        "Formatting nitpicks while core logic fails"
+      ],
+      "llm_manifestation": "Reviewer agents debate style/naming while missing critical bugs.",
+      "counter_mechanisms": [
+        "mech_quorum_stopping",
+        "mech_external_oracle_loop"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Parkinson%27s_Law",
+      "zh": "自行车棚效应 琐事争论"
+    },
+    {
+      "id": "ap_informational_cascade",
+      "title": "Informational Cascade",
+      "discipline": "economics-operations-research",
+      "origin": "Bikhchandani, Hirshleifer & Welch (1992)",
+      "mechanism": "Sequential actors ignore private signals and imitate predecessors, locking in fragile wrong consensus.",
+      "early_warning_signs": [
+        "Instant alignment with first speaker"
+      ],
+      "llm_manifestation": "Downstream agents repeat the first agent's wrong conclusion despite contrary tool data.",
+      "counter_mechanisms": [
+        "mech_blinded_verification",
+        "mech_triangulation"
+      ],
+      "source_url": "https://snap.stanford.edu/class/cs224w-readings/bikhchandani92fads.pdf",
+      "zh": "信息级联"
+    },
+    {
+      "id": "ap_echo_chamber",
+      "title": "Echo Chamber",
+      "discipline": "cognitive-science",
+      "origin": "C. Thi Nguyen (2018/2020)",
+      "mechanism": "Actively discredits external counter-evidence so contradictory facts reinforce dogma.",
+      "early_warning_signs": [
+        "Circular self-citation",
+        "Dismissing tool errors as noise"
+      ],
+      "llm_manifestation": "Agents trust stale self-summaries over fresh runtime trace evidence.",
+      "counter_mechanisms": [
+        "mech_double_loop_revision",
+        "mech_adversarial_red_team"
+      ],
+      "source_url": "https://www.cambridge.org/core/journals/episteme/article/echo-chambers-and-epistemic-bubbles/5D4AC3A808C538E17C50A7C09EC706F0",
+      "zh": "回音室 信息茧房"
+    },
+    {
+      "id": "ap_availability_cascade",
+      "title": "Availability Cascade",
+      "discipline": "cognitive-science",
+      "origin": "Kuran & Sunstein (1999)",
+      "mechanism": "Vivid recent anecdotes gain self-reinforcing weight over base rates.",
+      "early_warning_signs": [
+        "Overreacting to one dramatic error"
+      ],
+      "llm_manifestation": "Over-indexing on a single recent error trace to create brittle global rules.",
+      "counter_mechanisms": [
+        "mech_triangulation",
+        "mech_double_loop_revision"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Availability_cascade",
+      "zh": "可得性级联"
+    },
+    {
+      "id": "ap_silo_mentality",
+      "title": "Functional Silo Mentality",
+      "discipline": "organization-management",
+      "origin": "Phil S. Ensor (1988)",
+      "mechanism": "Units optimize local goals and hoard context, causing cross-boundary blindness.",
+      "early_warning_signs": [
+        "Duplicated queries",
+        "Contradictory assumptions across workers"
+      ],
+      "llm_manifestation": "Isolated subagents repeat identical work because findings aren't written to shared state.",
+      "counter_mechanisms": [
+        "mech_stigmergic_blackboard",
+        "mech_work_stealing"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Information_silo",
+      "zh": "信息孤岛 部门壁垒"
+    },
+    {
+      "id": "ap_premature_optimization",
+      "title": "Premature Optimization",
+      "discipline": "software-engineering",
+      "origin": "Donald E. Knuth (1974)",
+      "mechanism": "Adding complexity before measuring where real bottlenecks lie.",
+      "early_warning_signs": [
+        "Complex pipelines built for one-off queries"
+      ],
+      "llm_manifestation": "Building composite tools or agent teams before trying a direct solution.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_draft_before_commit"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Program_optimization",
+      "zh": "过早优化"
+    },
+    {
+      "id": "ap_cargo_cult_process",
+      "title": "Cargo-Cult Process",
+      "discipline": "scientific-method",
+      "origin": "Richard Feynman (1974)",
+      "mechanism": "Performing ritualistic planning/review steps without the underlying causal verification.",
+      "early_warning_signs": [
+        "Mandatory checklists yielding zero defect catches"
+      ],
+      "llm_manifestation": "Forced Plan->Act->Reflect->Summarize templates adding tokens without accuracy gain.",
+      "counter_mechanisms": [
+        "mech_harness_shedding",
+        "mech_external_oracle_loop"
+      ],
+      "source_url": "https://calteches.library.caltech.edu/51/2/CargoCult.htm",
+      "zh": "仪式化模仿 货物崇拜"
+    },
+    {
+      "id": "ap_coordination_collapse",
+      "title": "Coordination Collapse",
+      "discipline": "cybernetics-systems",
+      "origin": "Kim et al. (2025); Brooks (1975)",
+      "mechanism": "Coordination tax exceeds productive output on tightly coupled sequential tasks (-39% to -70%).",
+      "early_warning_signs": [
+        "Message overhead > work tokens",
+        "Oscillating handoffs"
+      ],
+      "llm_manifestation": "Multi-agent teams degrade sequential constraint planning below single-agent baseline.",
+      "counter_mechanisms": [
+        "mech_direct_execution",
+        "mech_subsidiarity",
+        "mech_dynamic_downscaling"
+      ],
+      "source_url": "https://arxiv.org/abs/2512.08296",
+      "zh": "协调崩溃"
+    },
+    {
+      "id": "ap_cascade_failure",
+      "title": "Cascade Failure",
+      "discipline": "software-engineering",
+      "origin": "Nygard (2007); Perrow (1984)",
+      "mechanism": "One upstream failure or withdrawal triggers a chain reaction of downstream crashes.",
+      "early_warning_signs": [
+        "Unchecked dependency chains",
+        "Missing fallbacks"
+      ],
+      "llm_manifestation": "Mid-task tool withdrawal crashes an entire composite without checkpoint or fallback.",
+      "counter_mechanisms": [
+        "mech_circuit_breaker",
+        "mech_checkpoint_rollback",
+        "mech_version_pinning"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Cascading_failure",
+      "zh": "级联故障"
+    },
+    {
+      "id": "ap_single_point_of_failure",
+      "title": "Single Point of Failure",
+      "discipline": "software-engineering",
+      "origin": "Reliability engineering",
+      "mechanism": "One unbacked component or router halts the entire system on fault.",
+      "early_warning_signs": [
+        "Zero fallback path",
+        "Monolithic hub"
+      ],
+      "llm_manifestation": "All subtasks stall when a single tool or orchestrator fails.",
+      "counter_mechanisms": [
+        "mech_circuit_breaker",
+        "mech_parallel_fanout"
+      ],
+      "source_url": "https://en.wikipedia.org/wiki/Single_point_of_failure",
+      "zh": "单点故障"
+    },
+    {
+      "id": "ap_tool_overload",
+      "title": "Tool Overload & Schema Selection Collapse",
+      "discipline": "ai-computer-science",
+      "origin": "Gan & Sun RAG-MCP (2025); Unblocked (2026)",
+      "mechanism": "Dumping 40-120+ tool schemas into prompt bloats context (up to 72%) and collapses selection accuracy (13.62%).",
+      "early_warning_signs": [
+        ">24 active tools",
+        "High schema-to-context ratio"
+      ],
+      "llm_manifestation": "Model picks wrong tools or triggers premature compaction.",
+      "counter_mechanisms": [
+        "mech_progressive_disclosure",
+        "mech_dynamic_downscaling"
+      ],
+      "source_url": "https://arxiv.org/abs/2505.03275",
+      "zh": "工具过载 工具太多"
+    },
+    {
+      "id": "ap_context_rot",
+      "title": "Context Rot & Lost in the Middle",
+      "discipline": "ai-computer-science",
+      "origin": "Liu et al. (2023); Chroma Research (2025)",
+      "mechanism": "Long noisy contexts cause U-shaped attention drop (>20%) and non-uniform reasoning decay.",
+      "early_warning_signs": [
+        "Unpruned raw tool dumps",
+        "Ignored mid-transcript constraints"
+      ],
+      "llm_manifestation": "Model forgets earlier facts or degenerates into repetition.",
+      "counter_mechanisms": [
+        "mech_context_boundary_placement",
+        "mech_dynamic_downscaling",
+        "mech_progressive_disclosure"
+      ],
+      "source_url": "https://www.trychroma.com/research/context-rot",
+      "zh": "上下文退化 上下文腐烂"
+    },
+    {
+      "id": "ap_intrinsic_self_correction_fail",
+      "title": "Ungrounded Intrinsic Self-Correction Failure",
+      "discipline": "ai-computer-science",
+      "origin": "Huang et al. (2023); Kamoi et al. (2024)",
+      "mechanism": "Prompting an LLM to 'reflect and revise' without external feedback frequently flips right answers to wrong ones.",
+      "early_warning_signs": [
+        "Reflect loops with no external verifier"
+      ],
+      "llm_manifestation": "Accuracy degrades after mandatory self-critique turns.",
+      "counter_mechanisms": [
+        "mech_external_oracle_loop",
+        "mech_direct_execution"
+      ],
+      "source_url": "https://arxiv.org/abs/2310.01798",
+      "zh": "内在自我纠错失败"
+    },
+    {
+      "id": "ap_orchestration_herding",
+      "title": "Multi-Agent Authorship & Vote Herding",
+      "discipline": "ai-computer-science",
+      "origin": "Tian et al. (2025)",
+      "mechanism": "Exposing authorship and intermediate votes triggers self-voting and premature herding.",
+      "early_warning_signs": [
+        "Sequential public voting",
+        "Self-preference bias"
+      ],
+      "llm_manifestation": "Panel converges on a popular wrong answer despite an individual correct agent.",
+      "counter_mechanisms": [
+        "mech_blinded_verification",
+        "mech_minority_report"
+      ],
+      "source_url": "https://arxiv.org/abs/2509.23537",
+      "zh": "编排趋同 羊群效应"
+    },
+    {
+      "id": "ap_mast_spec_misalignment",
+      "title": "MAST Spec & Inter-Agent Misalignment",
+      "discipline": "ai-computer-science",
+      "origin": "Cemri et al. MAST (2025)",
+      "mechanism": "Ambiguous role contracts, conversation resets, and missing verification cause systemic MAS failure.",
+      "early_warning_signs": [
+        "Repeated steps",
+        "Ignored peer outputs",
+        "Premature termination"
+      ],
+      "llm_manifestation": "Agents derail or terminate early without verifying task completion.",
+      "counter_mechanisms": [
+        "mech_contract_preflight",
+        "mech_explicit_ownership",
+        "mech_external_oracle_loop"
+      ],
+      "source_url": "https://arxiv.org/abs/2503.13657",
+      "zh": "多代理规格错配"
+    },
+    {
+      "id": "ap_goal_displacement",
+      "title": "Goal Displacement",
+      "discipline": "sociology_organizations",
+      "origin": "Robert K. Merton (1940)",
+      "mechanism": "Instrumental rules, checklists, or intermediate procedures become ends in themselves, displacing the original mission.",
+      "early_warning_signs": [
+        "Teams reject superior outcomes for skipping a minor procedural step.",
+        "Status reports celebrate checklist completion rather than user impact.",
+        "Exceptions take more effort than fixing the problem."
+      ],
+      "llm_manifestation": "Agent optimizes formatting rubrics or tool sequences while missing the user's actual question.",
+      "counter_mechanisms": [
+        "mech_multi_metric_balanced_gate",
+        "mech_double_loop_revision",
+        "mech_external_oracle_loop"
+      ],
+      "source_url": "",
+      "zh": "目标替代"
+    },
+    {
+      "id": "ap_bureaucratic_inertia",
+      "title": "Bureaucratic Inertia",
+      "discipline": "organizational_theory",
+      "origin": "Max Weber (1922)",
+      "mechanism": "Accumulated procedures, approval layers, and legacy roles persist long after justifying conditions vanish.",
+      "early_warning_signs": [
+        "Expired charters still gate simple changes.",
+        "Deprecated tools remain active with no owner.",
+        "Lead times rise despite flat complexity."
+      ],
+      "llm_manifestation": "Harness keeps invoking obsolete validator nodes and deprecated skills from earlier tasks.",
+      "counter_mechanisms": [
+        "mech_ttl_expiration",
+        "mech_harness_shedding",
+        "mech_dynamic_downscaling"
+      ],
+      "source_url": "",
+      "zh": "官僚惯性"
+    },
+    {
+      "id": "ap_ritualized_reflection",
+      "title": "Ritualized Reflection",
+      "discipline": "organizational_learning",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Post-task retrospectives produce generic platitudes with zero behavioral change.",
+      "early_warning_signs": [
+        "Notes repeat vague themes across cycles.",
+        "No concrete hypothesis or trace diff attached.",
+        "Error rates remain flat."
+      ],
+      "llm_manifestation": "Agents append verbose 'lessons learned' summaries that never alter future tool selection or error rates.",
+      "counter_mechanisms": [
+        "mech_artifact_grounded_retrospective",
+        "mech_external_oracle_loop",
+        "mech_audit_trail"
+      ],
+      "source_url": "",
+      "zh": "仪式化反思 无效反思"
+    },
+    {
+      "id": "ap_infinite_recursion",
+      "title": "Infinite Recursion / Unbounded Delegation",
+      "discipline": "distributed_systems",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Agent repeatedly delegates back to itself or peers without reducing problem size or incrementing a depth guard.",
+      "early_warning_signs": [
+        "Subagent spawn count grows with no partial artifacts.",
+        "Identical task descriptions recur across hops.",
+        "Token spend spikes while state hash stays unchanged."
+      ],
+      "llm_manifestation": "Planner spawns helper that spawns another planner with the same prompt until rate limits crash.",
+      "counter_mechanisms": [
+        "mech_budgeted_horizon",
+        "mech_circuit_breaker",
+        "mech_timeout_budget_propagation"
+      ],
+      "source_url": "",
+      "zh": "无限递归"
+    },
+    {
+      "id": "ap_duplicate_work",
+      "title": "Duplicate Work & Overlapping Execution",
+      "discipline": "distributed_systems",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Multiple workers independently execute the same subtask due to missing ownership or result registries.",
+      "early_warning_signs": [
+        "Parallel branches issue identical read/search calls.",
+        "Conflicting drafts of the same deliverable appear.",
+        "Total compute far exceeds critical path."
+      ],
+      "llm_manifestation": "Parallel subagents re-read identical files and overwrite shared scratch outputs.",
+      "counter_mechanisms": [
+        "mech_idempotency_deduplication",
+        "mech_explicit_ownership",
+        "mech_stigmergic_blackboard"
+      ],
+      "source_url": "",
+      "zh": "重复劳动"
+    },
+    {
+      "id": "ap_memory_poisoning",
+      "title": "Memory Poisoning",
+      "discipline": "security_and_ai_systems",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Erroneous, adversarial, or unverified claims enter persistent memory and are later trusted as facts.",
+      "early_warning_signs": [
+        "One bad summary propagates across unrelated workflows.",
+        "Memory entries lack provenance or timestamps.",
+        "Fixing the source fails to invalidate downstream beliefs."
+      ],
+      "llm_manifestation": "Agent stores a hallucinated rule or injected instruction into long-term memory and obeys it later.",
+      "counter_mechanisms": [
+        "mech_source_provenance_gating",
+        "mech_blinded_verification",
+        "mech_audit_trail"
+      ],
+      "source_url": "",
+      "zh": "错误记忆污染"
+    },
+    {
+      "id": "ap_stale_experience_lock_in",
+      "title": "Stale Experience Lock-In",
+      "discipline": "organizational_learning",
+      "origin": "James G. March (1991) / competency trap",
+      "mechanism": "Past successes freeze playbooks so the system keeps exploiting obsolete patterns after environment shifts.",
+      "early_warning_signs": [
+        "Agents cite playbooks from outdated API versions.",
+        "Exploration shrinks toward zero after early wins.",
+        "Performance erodes without hard errors."
+      ],
+      "llm_manifestation": "Cached skill steers agent toward deprecated endpoints or superseded workflows.",
+      "counter_mechanisms": [
+        "mech_spaced_retrieval_scheduling",
+        "mech_ttl_expiration",
+        "mech_double_loop_revision"
+      ],
+      "source_url": "",
+      "zh": "旧经验锁定"
+    },
+    {
+      "id": "ap_blind_trust_in_history",
+      "title": "Blind Trust in History",
+      "discipline": "epistemology_systems",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Prior outputs or archived summaries are treated as immutable ground truth without re-checking live sources.",
+      "early_warning_signs": [
+        "Claims copied across drafts without opening primary records.",
+        "Numbers conflict with live tool output yet stay uncorrected.",
+        "Lineage traces only to earlier summaries."
+      ],
+      "llm_manifestation": "Agent repeats a stale figure from conversation history instead of querying current data.",
+      "counter_mechanisms": [
+        "mech_source_provenance_gating",
+        "mech_external_oracle_loop",
+        "mech_spaced_retrieval_scheduling"
+      ],
+      "source_url": "",
+      "zh": "盲信历史"
+    },
+    {
+      "id": "ap_premature_convergence",
+      "title": "Premature Convergence",
+      "discipline": "decision_science",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Search locks onto the first plausible hypothesis before exploring structurally distinct alternatives.",
+      "early_warning_signs": [
+        "Only one option is fleshed out in detail.",
+        "Discussion jumps to polishing immediately.",
+        "Dissent dismissed without testing."
+      ],
+      "llm_manifestation": "Tree search or multi-agent branches collapse onto paraphrases of the initial greedy completion.",
+      "counter_mechanisms": [
+        "mech_pre_mortem_red_line",
+        "mech_structured_elicitation_protocol",
+        "mech_speculative_branching"
+      ],
+      "source_url": "",
+      "zh": "过早收敛"
+    },
+    {
+      "id": "ap_unbounded_exploration",
+      "title": "Unbounded Exploration",
+      "discipline": "optimization_systems",
+      "origin": "Constructed LLM/systems case",
+      "mechanism": "Research or brainstorming continues indefinitely with diminishing marginal information gain.",
+      "early_warning_signs": [
+        "Each round surfaces redundant facts.",
+        "No concrete decision threshold defined.",
+        "Deliverables stay permanently in draft."
+      ],
+      "llm_manifestation": "Research agent fires dozens of overlapping queries after the core question is already answered.",
+      "counter_mechanisms": [
+        "mech_budgeted_horizon",
+        "mech_quorum_stopping",
+        "mech_dynamic_downscaling"
+      ],
+      "source_url": "",
+      "zh": "无限探索"
+    }
+  ]
+}

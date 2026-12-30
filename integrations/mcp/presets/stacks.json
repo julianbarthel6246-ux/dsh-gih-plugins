@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0",
+  "stacks": {
+    "software-engineering": {
+      "description": "Software engineering, code review, repository operations, and browser verification MCP stack",
+      "servers": [
+        { "id": "github", "transport": "stdio", "command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"], "envKeys": ["GITHUB_PERSONAL_ACCESS_TOKEN"] },
+        { "id": "git", "transport": "stdio", "command": "uvx", "args": ["mcp-server-git"], "envKeys": [] },
+        { "id": "filesystem", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."], "envKeys": [] },
+        { "id": "playwright", "transport": "stdio", "command": "npx", "args": ["-y", "@playwright/mcp@latest"], "envKeys": [] }
+      ]
+    },
+    "academic-research": {
+      "description": "Scientific literature search, biomedical indexing, citation management, and web fetch MCP stack",
+      "servers": [
+        { "id": "arxiv", "transport": "stdio", "command": "uvx", "args": ["arxiv-mcp-server"], "envKeys": [] },
+        { "id": "pubmed", "transport": "stdio", "command": "uvx", "args": ["pubmedmcp"], "envKeys": [] },
+        { "id": "zotero", "transport": "stdio", "command": "uvx", "args": ["zotero-mcp-server"], "envKeys": ["ZOTERO_API_KEY"] },
+        { "id": "fetch", "transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"], "envKeys": [] }
+      ]
+    },
+    "data-science": {
+      "description": "Analytical SQL, DuckDB, multi-database querying, and notebook execution MCP stack",
+      "servers": [
+        { "id": "duckdb", "transport": "stdio", "command": "uvx", "args": ["mcp-server-duckdb", "--readonly"], "envKeys": [] },
+        { "id": "dbhub", "transport": "stdio", "command": "npx", "args": ["-y", "@bytebase/dbhub"], "envKeys": ["DSN"] },
+        { "id": "sqlite", "transport": "stdio", "command": "uvx", "args": ["mcp-server-sqlite", "--db-path", "./data.db"], "envKeys": [] },
+        { "id": "postgres", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-postgres"], "envKeys": ["POSTGRES_CONNECTION_STRING"] }
+      ]
+    },
+    "knowledge-memory": {
+      "description": "Local knowledge graphs, vector retrieval, note vaults, and long-term memory MCP stack",
+      "servers": [
+        { "id": "memory", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"], "envKeys": [] },
+        { "id": "qdrant", "transport": "stdio", "command": "uvx", "args": ["mcp-server-qdrant"], "envKeys": ["QDRANT_URL", "COLLECTION_NAME"] },
+        { "id": "obsidian", "transport": "stdio", "command": "uvx", "args": ["mcp-obsidian"], "envKeys": ["OBSIDIAN_API_KEY"] },
+        { "id": "sequential-thinking", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"], "envKeys": [] }
+      ]
+    },
+    "web-automation": {
+      "description": "Headless browser automation, search indexing, crawling, and HTTP extraction MCP stack",
+      "servers": [
+        { "id": "playwright", "transport": "stdio", "command": "npx", "args": ["-y", "@playwright/mcp@latest"], "envKeys": [] },
+        { "id": "puppeteer", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-puppeteer"], "envKeys": [] },
+        { "id": "brave-search", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-brave-search"], "envKeys": ["BRAVE_API_KEY"] },
+        { "id": "firecrawl", "transport": "stdio", "command": "npx", "args": ["-y", "firecrawl-mcp"], "envKeys": ["FIRECRAWL_API_KEY"] }
+      ]
+    },
+    "cloud-devops": {
+      "description": "Cloud infrastructure, containers, Kubernetes, observability, and CI/CD MCP stack",
+      "servers": [
+        { "id": "kubernetes", "transport": "stdio", "command": "npx", "args": ["-y", "mcp-server-kubernetes"], "envKeys": ["KUBECONFIG"] },
+        { "id": "docker", "transport": "stdio", "command": "uvx", "args": ["mcp-server-docker"], "envKeys": ["DOCKER_HOST"] },
+        { "id": "terraform", "transport": "stdio", "command": "docker", "args": ["run", "-i", "--rm", "hashicorp/terraform-mcp-server"], "envKeys": [] },
+        { "id": "sentry", "transport": "stdio", "command": "uvx", "args": ["mcp-server-sentry"], "envKeys": ["SENTRY_AUTH_TOKEN"] }
+      ]
+    },
+    "design-multimedia": {
+      "description": "UI/UX design systems, Figma inspection, vector assets, and image/media processing MCP stack",
+      "servers": [
+        { "id": "figma", "transport": "stdio", "command": "npx", "args": ["-y", "figma-developer-mcp"], "envKeys": ["FIGMA_API_KEY"] },
+        { "id": "blender", "transport": "stdio", "command": "uvx", "args": ["blender-mcp"], "envKeys": [] },
+        { "id": "everart", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-everart"], "envKeys": ["EVERART_API_KEY"] },
+        { "id": "fetch", "transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"], "envKeys": [] }
+      ]
+    },
+    "security-audit": {
+      "description": "Static analysis, dependency vulnerability scanning, secrets detection, and SBOM MCP stack",
+      "servers": [
+        { "id": "semgrep", "transport": "stdio", "command": "uvx", "args": ["semgrep-mcp"], "envKeys": ["SEMGREP_APP_TOKEN"] },
+        { "id": "github", "transport": "stdio", "command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"], "envKeys": ["GITHUB_PERSONAL_ACCESS_TOKEN"] },
+        { "id": "filesystem", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."], "envKeys": [] },
+        { "id": "fetch", "transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"], "envKeys": [] }
+      ]
+    },
+    "finance-quant": {
+      "description": "Market data, SEC filings, macroeconomic series, and quantitative portfolio analysis MCP stack",
+      "servers": [
+        { "id": "alpha-vantage", "transport": "stdio", "command": "uvx", "args": ["av-mcp"], "envKeys": ["ALPHAVANTAGE_API_KEY"] },
+        { "id": "yahoo-finance", "transport": "stdio", "command": "uvx", "args": ["yfmcp"], "envKeys": [] },
+        { "id": "duckdb", "transport": "stdio", "command": "uvx", "args": ["mcp-server-duckdb", "--readonly"], "envKeys": [] },
+        { "id": "fetch", "transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"], "envKeys": [] }
+      ]
+    },
+    "bio-chem-science": {
+      "description": "Bioinformatics, molecular databases, genomics literature, and protein structure MCP stack",
+      "servers": [
+        { "id": "pubmed", "transport": "stdio", "command": "uvx", "args": ["pubmedmcp"], "envKeys": [] },
+        { "id": "arxiv", "transport": "stdio", "command": "uvx", "args": ["arxiv-mcp-server"], "envKeys": [] },
+        { "id": "biomcp", "transport": "stdio", "command": "uvx", "args": ["--from", "biomcp-python", "biomcp", "run"], "envKeys": [] },
+        { "id": "fetch", "transport": "stdio", "command": "uvx", "args": ["mcp-server-fetch"], "envKeys": [] }
+      ]
+    },
+    "office-productivity": {
+      "description": "Team communication, docs, issue tracking, calendar, and workspace automation MCP stack",
+      "servers": [
+        { "id": "slack", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-slack"], "envKeys": ["SLACK_BOT_TOKEN", "SLACK_TEAM_ID"] },
+        { "id": "notion", "transport": "stdio", "command": "npx", "args": ["-y", "@notionhq/notion-mcp-server"], "envKeys": ["OPENAPI_MCP_HEADERS"] },
+        { "id": "google-drive", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-gdrive"], "envKeys": ["GDRIVE_CREDENTIALS_PATH"] },
+        { "id": "linear", "transport": "streamable-http", "url": "https://mcp.linear.app/mcp", "envKeys": ["LINEAR_API_KEY"] }
+      ]
+    },
+    "local-offline-ai": {
+      "description": "Air-gapped local files, local SQL analytics, knowledge memory, and deterministic reasoning MCP stack",
+      "servers": [
+        { "id": "filesystem", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."], "envKeys": [] },
+        { "id": "git", "transport": "stdio", "command": "uvx", "args": ["mcp-server-git"], "envKeys": [] },
+        { "id": "sqlite", "transport": "stdio", "command": "uvx", "args": ["mcp-server-sqlite", "--db-path", "./local.db"], "envKeys": [] },
+        { "id": "memory", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"], "envKeys": [] },
+        { "id": "sequential-thinking", "transport": "stdio", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"], "envKeys": [] }
+      ]
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "scheme": "GIH-DSH 9-Discipline SKOS Taxonomy",
+  "version": "2.0.0",
+  "total_entries": 81,
+  "disciplines": [
+    {
+      "id": "scientific-method",
+      "label": "科学研究",
+      "related": [
+        "cybernetics-systems",
+        "ai-computer-science"
+      ],
+      "entry_count": 9,
+      "entries": [
+        "ablation-sensitivity-analysis",
+        "bayesian-evidence-updating",
+        "evidence-hierarchy-triangulation",
+        "falsification-control-experiment",
+        "independent-verification",
+        "peer-review-adversarial-critique",
+        "replication-crisis-p-hacking-case",
+        "strong-inference-platt",
+        "survivorship-bias-evaluation-case"
+      ]
+    },
+    {
+      "id": "software-engineering",
+      "label": "软件工程",
+      "related": [
+        "organization-management",
+        "ai-computer-science"
+      ],
+      "entry_count": 10,
+      "entries": [
+        "bulkhead-pattern-resource-isolation",
+        "crdt-eventual-consistency",
+        "distributed-monolith-failure-case",
+        "event-sourcing-audit-replay",
+        "fault-isolation-circuit-breaker",
+        "gossip-protocol-epidemic-dissemination",
+        "microservices-premature-split-case",
+        "modular-interface-contracts",
+        "strangler-fig-incremental-migration",
+        "trunk-based-small-batches"
+      ]
+    },
+    {
+      "id": "organization-management",
+      "label": "组织管理",
+      "related": [
+        "governance-institutions",
+        "economics-operations-research"
+      ],
+      "entry_count": 14,
+      "entries": [
+        "adhocracy-task-force",
+        "brooks-law-mythical-man-month",
+        "checks-and-balances-veto-players",
+        "committee-design-by-consensus-case",
+        "conways-law-coordination-overhead",
+        "delegation-intent-vs-micromanagement",
+        "distributed-monolith-failure-case",
+        "double-loop-learning-argyris",
+        "hayek-local-knowledge-problem",
+        "matrix-organization-dual-reporting",
+        "o-ring-production-theory",
+        "peter-principle-promotion-mismatch-case",
+        "psychological-safety-error-reporting",
+        "two-pizza-team-communication-n2"
+      ]
+    },
+    {
+      "id": "cybernetics-systems",
+      "label": "控制论与系统科学",
+      "related": [
+        "biology-complex-systems",
+        "software-engineering"
+      ],
+      "entry_count": 12,
+      "entries": [
+        "bulkhead-pattern-resource-isolation",
+        "constitutional-rules-vs-operational-rules",
+        "crdt-eventual-consistency",
+        "double-loop-learning-argyris",
+        "feedforward-predictive-control",
+        "goodharts-law-metric-gaming-case",
+        "hysteresis-path-dependence",
+        "meadows-leverage-points",
+        "morphogenesis-local-rules-global-order",
+        "negative-feedback-homeostasis",
+        "requisite-variety-ashby",
+        "viable-system-model-beer"
+      ]
+    },
+    {
+      "id": "cognitive-science",
+      "label": "认知科学",
+      "related": [
+        "ai-computer-science",
+        "scientific-method"
+      ],
+      "entry_count": 12,
+      "entries": [
+        "anchoring-bias-premature-convergence",
+        "bayesian-evidence-updating",
+        "bounded-rationality-heuristics",
+        "cognitive-offloading-external-memory",
+        "context-rot-attention-dilution-case",
+        "distributed-cognition-hutchins",
+        "dual-process-system1-system2",
+        "einstellung-effect-cognitive-fixation",
+        "metacognitive-monitoring-stopping",
+        "psychological-safety-error-reporting",
+        "tool-overload-selection-degradation",
+        "working-memory-chunking-bottleneck"
+      ]
+    },
+    {
+      "id": "economics-operations-research",
+      "label": "经济学与运筹学",
+      "related": [
+        "organization-management",
+        "governance-institutions"
+      ],
+      "entry_count": 17,
+      "entries": [
+        "bounded-rationality-heuristics",
+        "comparative-advantage-specialization",
+        "explore-exploit-bandit-tradeoff",
+        "hayek-local-knowledge-problem",
+        "hysteresis-path-dependence",
+        "mycorrhizal-resource-sharing-networks",
+        "o-ring-production-theory",
+        "opportunity-cost-satisficing",
+        "peter-principle-promotion-mismatch-case",
+        "principal-agent-moral-hazard",
+        "speculative-parallel-branching",
+        "sunk-cost-escalation-case",
+        "survivorship-bias-evaluation-case",
+        "tragedy-of-the-commons-shared-budget",
+        "transaction-cost-make-or-buy",
+        "value-of-information-voi",
+        "vickrey-auction-truthful-bidding"
+      ]
+    },
+    {
+      "id": "governance-institutions",
+      "label": "社会制度与治理",
+      "related": [
+        "organization-management",
+        "biology-complex-systems"
+      ],
+      "entry_count": 13,
+      "entries": [
+        "bureaucratic-ritualism-case",
+        "checks-and-balances-veto-players",
+        "condorcet-jury-diversity-limits",
+        "constitutional-rules-vs-operational-rules",
+        "institutional-evolution-adaptive-rules",
+        "polycentric-governance-ostrom",
+        "principal-agent-moral-hazard",
+        "quorum-sensing-threshold-activation",
+        "regulatory-capture-alignment-drift-case",
+        "separation-of-powers-audit",
+        "subsidiarity-local-autonomy",
+        "tragedy-of-the-commons-shared-budget",
+        "vickrey-auction-truthful-bidding"
+      ]
+    },
+    {
+      "id": "biology-complex-systems",
+      "label": "生物学与复杂系统",
+      "related": [
+        "cybernetics-systems",
+        "ai-computer-science"
+      ],
+      "entry_count": 9,
+      "entries": [
+        "ant-colony-pheromone-evaporation",
+        "edge-of-chaos-adaptive-balance",
+        "gossip-protocol-epidemic-dissemination",
+        "immune-self-nonself-discrimination",
+        "morphogenesis-local-rules-global-order",
+        "mycorrhizal-resource-sharing-networks",
+        "quorum-sensing-threshold-activation",
+        "redundancy-degeneracy-resilience",
+        "stigmergy-decentralized-coordination"
+      ]
+    },
+    {
+      "id": "ai-computer-science",
+      "label": "人工智能与计算机科学",
+      "related": [
+        "cognitive-science",
+        "software-engineering"
+      ],
+      "entry_count": 12,
+      "entries": [
+        "anchoring-bias-premature-convergence",
+        "blackboard-vs-message-passing",
+        "context-rot-attention-dilution-case",
+        "direct-solving-anti-overengineering",
+        "dual-process-system1-system2",
+        "hierarchical-vs-flat-agent-topology",
+        "multi-agent-echo-chamber-case",
+        "program-synthesis-code-as-action",
+        "progressive-disclosure-context-budget",
+        "regulatory-capture-alignment-drift-case",
+        "speculative-parallel-branching",
+        "tool-overload-selection-degradation"
+      ]
+    }
+  ]
+}

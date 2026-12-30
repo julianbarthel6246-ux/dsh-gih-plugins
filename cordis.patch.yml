@@ -1,0 +1,10 @@
+- insert:
+  - id: gih-dsh
+    name: '@gih-dsh/bundle'
+    config:
+      enableProactiveHints: false
+      maxActiveTools: 24
+      maxSubagentDepth: 3
+      ephemeralTimeoutMs: 5000
+      injectL0Overview: true
+      guardMode: balanced

@@ -1,0 +1,16 @@
+# GIH Strict Enterprise Profile Overlay
+# Standalone example only. Do not insert twice. This profile changes GIH settings only.
+# It does not enable external tools, code isolation or enterprise access controls.
+
+- insert:
+  - id: gih-dsh
+    name: '@gih-dsh/bundle'
+    config:
+      enableProactiveHints: false
+      maxActiveTools: 12
+      maxSubagentDepth: 1
+      maxSteps: 60
+      ephemeralTimeoutMs: 3000
+      maxContextTokens: 64000
+      injectL0Overview: true
+      guardMode: strict

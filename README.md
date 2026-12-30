@@ -1,134 +1,77 @@
-<p align="center">
-  <img src="./assets/banner.svg" alt="dsh-gih-plugins — Independent Runtime Plugins for DeepSeek Harness" width="100%" />
-</p>
+# GIH-DSH
 
-<p align="center">
-  <strong>Give agents honest runtime affordances — never prescribe how intelligence must think.</strong>
-</p>
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · 3.0.0-rc.2 · [English](docs/README.en.md) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/actions/workflows/ci.yml"><img src="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases"><img src="https://img.shields.io/badge/release-v0.2.1-38bdf8" alt="Release v0.2.1" /></a>
-  <img src="https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.4%20%3C0.5.0-818cf8" alt="DSH Compatibility" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-34d399" alt="MIT License" /></a>
-</p>
+让模型按需发现工具、阅读接口示例、组合本地计算，也保留直接回答的自由。支持 DSH `0.4.0-rc.2` 的 Native 工具模式，已在 Linux 与 Node.js 24.24.0 上验证。
 
-<p align="center">
-  <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> · <a href="./ARCHITECTURE.md">Architecture</a> · <a href="./CITATIONS.md">Verified Citations</a> · <a href="./CHANGELOG.md">Changelog</a>
-</p>
+## 安装
 
----
-
-`dsh-gih-plugins` ships **4 strictly independent, composable, replaceable, and uninstallable runtime plugins** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh 0.3.0-rc.4` / Cordis `4.2.1`), distilled from empirical agent-harness research (*General Intelligence Harness*, GIH).
-
-- **Zero prompt skills or cognitive workflows** — no system-prompt lectures, no mandatory planning rituals.
-- **Zero tokens on healthy turns** — hooks stay silent until an actual fault, threshold, or model-requested watch fires.
-- **Zero cross-plugin coupling** — install one, any subset, or all four; every package builds, runs, disables, and uninstalls alone.
-- **Replay-safe by construction** — durable records use `appendPluginRecord(..., { ignorable: true })` so uninstalling never breaks historical session logs.
-
----
-
-## The 4 Independent Plugins
-
-| Plugin | What It Solves | Primary DSH Hooks | Healthy-Turn Cost | Uninstall Safety |
-| --- | --- | --- | --- | --- |
-| [`dsh-plugin-gih-side-effect-guard`](./packages/dsh-plugin-gih-side-effect-guard) | Tracks side-effecting calls in tri-state (`CONFIRMED_APPLIED` / `CONFIRMED_NOT_APPLIED` / `UNKNOWN_OR_PARTIAL`), blocks blind duplicate retries fail-closed after timeouts/aborts, and gives structured reconciliation guidance | `ctx.tools.guard()`, `tools/post-execute`, `tools/result` | **0 tokens** (1 terse notice only on `UNKNOWN_OR_PARTIAL`) | Replay-safe |
-| [`dsh-plugin-gih-compute-brake`](./packages/dsh-plugin-gih-compute-brake) | Catches *non-identical* stagnation (varied failure streaks, stagnant `A<->B` loops, same-file edit churn), enforces external BATS step/tool/token/reasoning budgets, and guards `served_model` drift | `session/event`, `tools/post-execute`, `agent/pre-step` | **0 tokens** (1 factual line at soft threshold; clean reject at hard cap) | Replay-safe |
-| [`dsh-plugin-gih-perception`](./packages/dsh-plugin-gih-perception) | Registers `gih_watch` / `gih_unwatch` for workspace-contained files & globs emitting content-free structural deltas (`sha`, line count) + optional untrusted-tool provenance boundary markers | `ctx.tools.register()`, `agent/pre-step`, `tools/post-execute` | **0 idle tokens** (never inlines file contents) | Replay-safe |
-| [`dsh-plugin-gih-telemetry`](./packages/dsh-plugin-gih-telemetry) | 100% passive A/B ablation recorder tracking `verifiedSkillReads`, deduplicated plugin interventions, `servedModels`, disjoint token/reasoning usage, `healthyZeroOverheadRatio`, CQRS projection & JSONL sink | `tools/result`, `session/event`, `sessionProjections` | **Strictly 0 tokens, 0 tools, 0 prompt edits** | Replay-safe |
-
----
-
-## Install & Evaluate
-
-### Option 1: DeepSeek Harness Discover Market (1-Click)
-
-This repository publishes a validated native **Format-1 Plugin Market Index** ([`market/index.json`](./market/index.json)), verified in CI directly against `@deepseek-ai/dsh-plugin-market-index`.
-
-In DeepSeek Harness Web UI, open **Plugins → Discover → Add Index** and paste:
+在 DSH 的插件发现页面添加以下市场索引。已订阅该地址的用户可以刷新索引。
 
 ```text
 https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json
 ```
 
-All four plugins appear with bilingual descriptions, vector icons, and pinned Git install targets so you can install or uninstall each plugin individually in one click.
+也可以用 CLI 安装到 headless 配置。切换到其他配置时请替换 profile 名称。若列表只显示稳定版，请使用下面的固定版本命令。
 
-### Option 2: CLI Per-Plugin Install
-
-Install only the plugin(s) you actually need into a `dsh` profile:
-
-```bash
-# Install from a local checkout (replace with any single package directory)
-dsh plugin --profile headless add /abs/path/to/dsh-gih-plugins/packages/dsh-plugin-gih-side-effect-guard
-dsh plugin --profile headless add /abs/path/to/dsh-gih-plugins/packages/dsh-plugin-gih-compute-brake
-dsh plugin --profile headless add /abs/path/to/dsh-gih-plugins/packages/dsh-plugin-gih-perception
-dsh plugin --profile headless add /abs/path/to/dsh-gih-plugins/packages/dsh-plugin-gih-telemetry
-
-# Or install a single plugin directly from Git (pin a release commit SHA for reproducibility)
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#<commit-sha>&path:/packages/dsh-plugin-gih-side-effect-guard"
-
-# Uninstall cleanly at any time — historical sessions remain 100% replayable
-dsh plugin --profile headless remove dsh-plugin-gih-side-effect-guard
+```sh
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.0-rc.2"
+dsh --profile headless --dump-config
 ```
 
-### Option 3: Paired ON/OFF A/B Evaluation via `--patch`
+确认输出中只有一个 `id: gih-dsh` 节点。卸载可运行 `dsh plugin --profile headless remove @gih-dsh/bundle`。
 
-After installing the plugins you want to test, use the static declarative YAML overlays in [`patches/`](./patches/) (strictly **zero `!!js` tags**) to toggle installed entries per run without editing your profile config:
+**从 v0.2.1 迁移**　原先的四个运行时插件已从当前市场索引移除。新包的接口与用途有变化，不会自动卸载旧包，也不会接管旧版的副作用防护、预算制动、文件监视和遥测配置。建议先用独立 profile 试用。旧配置和迁移说明见 [版本迁移](docs/MIGRATION-v0.2.1.md)。
 
-```bash
-# Baseline (all 4 installed plugins disabled)
-dsh headless --json --patch ./patches/all-off.yml "run the test suite"
+## 能力与使用范围
 
-# Isolate one plugin at a time
-dsh headless --json --patch ./patches/guard-only.yml "run the test suite"
-dsh headless --json --patch ./patches/brake-only.yml "run the test suite"
-dsh headless --json --patch ./patches/perception-only.yml "run the test suite"
-dsh headless --json --patch ./patches/telemetry-only.yml "run the test suite"
+给 DeepSeek Harness 的 Native 工具插件。模型可以直接回答，也可以按需要寻找工具、读例子、尝试组合、记录经验或撤回临时配置。插件不按任务类型指定角色或流程。适合在独立配置中试用，通过 GitHub 分发。
 
-# Enable all 4 together
-dsh headless --json --patch ./patches/all-on.yml "run the test suite"
+## 从一个入口开始
+
+在随包 bundle 已加载的 DSH profile 补丁中合并下面的设置。完整接入命令见 [使用指南](docs/USER_GUIDE.md)。保留兼容默认值 full，建议首次试用 single。只需复制 [单入口配置](profiles/gih-single.patch.yml) 的内容一次。
+
+```yaml
+- id: gih-dsh
+  config:
+    bootstrapMode: single
+    lazyBootstrap: true
+    registerSkills: false
 ```
 
-To score paired runs, have your benchmark harness attach `taskId` and `passed` (boolean) or `score` (number) to each exported `gih-telemetry` JSONL row, then compare:
+| bootstrapMode | 首轮 GIH 工具 | 用法 |
+|---|---:|---|
+| off | 0 | 不挂载插件工具 |
+| single | 1 | cap_discover，传 openManager=true 后下一步出现 org_manage |
+| dual | 2 | 直接提供发现和管理 |
+| minimal | 3 | 另有 cap_inspect |
+| full | 9 | 再加预检、知识、创建、上下文和经验读写 |
 
-```bash
-node scripts/compare-ab-runs.mjs --off ./off.jsonl --on ./on.jsonl
+这些数字只数 GIH 声明。DSH 还有自己的工具与提示。插件默认延迟加载目录，独立 SDK 保留原初始化行为。未显式配置时，minimal 和 full 还会注册 Skills。可选工具激活后在下一次工具快照中生效。single 在 shed 后恢复为一个入口。
+
+## 试一条有实际输出的路径
+
+从 `cap_discover` 请求打开管理入口，按需激活 `cap_inspect`。用 `{"id":"org_manage","depth":"learning"}` 读取 `capability.learning`，其中包括当前的图语法与可重放示例。示例从 CSV 取分数，筛选 80 分以上的记录并求和，结果为 90。自动检查见 `tests/dsh/host.test.js` 的最后一个用例。更复杂的两分支调用见使用指南。
+
+- 200 项开放目录记录仅供参考。插件另有 12 个内置可选本地工具。运行时提供方仍需受信任维护者配置。
+- 组织知识含 81 篇文章、105 种组织形式、50 个机制、30 项操作映射和 40 个反模式。可用 `org_knowledge_query` 查询中文别名。操作映射中有 15 项指向 GIH 接口，5 项仅在 SDK，9 项宿主能力待核实，1 项无需工具。
+- `activate_org` 应用组织图，返回 `plan_applied` 和零个已启动代理。真正执行本地计算请用 `run_graph` 或直接调用已声明的工具。SDK 有 14 种算子，Native 接口开放其中 8 种。见 [架构和边界](docs/ARCHITECTURE.md)。
+- `cap_dry_run` 和 `check_graph` 都不执行目标计算。通过断言仅说明条件成立。撤回可选工具不会销毁插件、清空记忆或逆转外部动作。详见 [使用边界](docs/SECURITY.md)。
+
+## 开发者复核
+
+从含锁文件的源码根目录运行。测试基线为 Linux x64、Node.js 24.24.0、Cordis 4.3.0、DSH 0.4.0-rc.2。
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run verify
+node bin/gih-dsh.mjs knowledge 同行评审 --layer=form --limit=1 --json
+npm install --prefix ../gih-test-cli --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.4.0-rc.2
+npm run test:headless -- ../gih-test-cli/node_modules/@deepseek-ai/dsh/lib/bin.js
+npm run check:market -- ../gih-test-cli
+node scripts/probe.mjs
 ```
 
-The comparator checks `served_model` consistency across arms and classifies each plugin as `RETAIN`, `GRADUATION_CANDIDATE`, `REGRESS`, `INVALID_MODEL_DRIFT`, or `INCONCLUSIVE`.
+首次取依赖需要 npm 仓库或完整缓存。headless 在临时目录打包、安装并按五种配置运行官方 CLI，模型回复来自脚本。市场索引检查使用单独安装的 DSH CLI 依赖。最后一条命令对照各档工具声明与实际可见性。自动化通过未覆盖真实模型的选择能力、Windows 或 PTC。
 
----
-
-## Why Only 4 Plugins? (What DSH Already Ships & What We Cut)
-
-Before writing any code, we audited the `@deepseek-ai/*` packages shipped in `dsh 0.3.0-rc.4` to make sure we only build genuine, unaddressed gaps:
-
-- **Identical repeat-tool detection** → already shipped in `@deepseek-ai/dsh-repeat-tool-reminder` (`gih-compute-brake` complements it on *non-identical* failure streaks, stagnant alternation, same-file edit churn, and hard budgets).
-- **Read-before-edit & filesystem no-clobber** → already shipped in `@deepseek-ai/dsh-fs-observation-policy` (`gih-side-effect-guard` targets ambiguous timeout/abort side effects across shell, deploy, and MCP tools).
-- **Context spilling, tool-result pruning, compaction & token metering** → already shipped in `@deepseek-ai/dsh-spill*`, `@deepseek-ai/dsh-compaction-*`, and `@deepseek-ai/dsh-token-meter`.
-- **Cross-session search** → already shipped in `@deepseek-ai/dsh-experimental-session-search`.
-- **Pre-hoc dynamic model router** → intentionally excluded; empirical benchmarks show pre-hoc routers fail to beat matched-cost random baselines ([`arXiv:2610.02762`](./CITATIONS.md)).
-
----
-
-## Known Boundaries & When to Uninstall
-
-- **What is verified today**: Every plugin passes unit tests, real `@deepseek-ai/cordis@4.2.1` + `@deepseek-ai/dsh-*@0.3.0-rc.4` integration & fault-injection tests (including real `AgentLoop` inbox draining), live 6-overlay `dsh headless --patch ... --dump-config` checks, and official Format-1 market index validation.
-- **What remains an empirical hypothesis**: End-to-end lift on your specific repositories and model family must be measured via paired `--patch` ON/OFF runs, not assumed from unit tests.
-- **Designed to be outgrown**: If a stronger model already solves your tasks cleanly under `all-off.yml` (`GRADUATION_CANDIDATE`), or a plugin adds token/step cost without measurable lift (`REGRESS`), **turn it off or uninstall it**. Harness mechanisms earn their keep empirically, not permanently ([`CITATIONS.md`](./CITATIONS.md)).
-
----
-
-## Local Development
-
-```bash
-pnpm install --frozen-lockfile
-pnpm run build
-pnpm run typecheck
-pnpm test
-pnpm run verify
-```
-
-## License
-
-MIT — see [LICENSE](./LICENSE).
+`npm run bench` 是独立 SDK 的表格投影与计时，不能给出五档 DSH 的性能差异。`npm run export` 刷新 exports 下的 JSONL、CSV 和 GraphML，有 python3 时还会生成 SQLite。参考资料的来源和局限见 [研究索引](research/INDEX.md)。

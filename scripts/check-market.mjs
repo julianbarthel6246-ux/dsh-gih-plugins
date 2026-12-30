@@ -1,0 +1,24 @@
+// Use the same validator as the selected DSH CLI. No repository checkout or network access.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const req=createRequire(resolve(process.argv[2]??'../gih-test-cli','package.json'));
+const {parseMarketIndex,marketInstallTarget}=await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-plugin-market-index')));
+const pkg=JSON.parse(readFileSync('package.json','utf8'));
+assert.equal(req('@deepseek-ai/dsh-plugin-market-index/package.json').version,pkg.engines.dsh);
+const url='https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json';
+const index=parseMarketIndex(JSON.parse(readFileSync('market/index.json','utf8')),url);
+assert.equal(index.plugins.length,1);
+const [plugin]=index.plugins;
+assert.equal(plugin.name,pkg.name);
+assert.equal(plugin.versions.length,1);
+const [v]=plugin.versions;
+assert.equal(v.version,pkg.version);
+assert.equal(v.engines.dsh,pkg.engines.dsh);
+assert.equal(v.source.type,'git');
+assert.equal(v.source.path,undefined);
+const {spec}=marketInstallTarget(plugin.name,v);
+assert.equal(spec,pkg.repository.url+'#'+v.source.commit);
+console.log(JSON.stringify({format:index.format,package:plugin.name,version:v.version,dsh:v.engines.dsh,spec},null,2));

@@ -1,0 +1,154 @@
+{
+  "dsh_version": "0.4.0-rc.2",
+  "total_official_packages_installed": 392,
+  "audited_key_packages": 37,
+  "verified_runtime_constraints": [
+    "@deepseek-ai/dsh-tools defineTool output schema DSL rejects schema.required on objects (keep output.schema = { type: 'json' } and validate outputSchema in local-tools.js).",
+    "Cordis 4.3.0 proxies ctx and throws on uninjected property access (resolve root fiber via Object.hasOwn(f, 'parent')).",
+    "DSH tools/result event exposes call ID on exec.callId rather than exec.id.",
+    "DSH has no plugin capability sandbox; plugins run with host permissions (enforce least-privilege inside GIH).",
+    "DSH token-meter counts tool schemas (~18K tokens on plugin-heavy setups) toward context; minimal bootstrap avoids premature compaction."
+  ],
+  "seams": [
+    {
+      "seam": "ctx.tools",
+      "packages": [
+        "dsh-tools",
+        "dsh-tool-registry-native",
+        "dsh-tool-registry-ptc"
+      ],
+      "role": "Tool registration, schema validation, execution pipeline, pre-execute approval hooks",
+      "gih_strategy": "REUSE_AND_EXTEND",
+      "notes": "Register minimal bootstrap tools via defineTool; enforce outputSchema at runtime since dsh-tools DSL rejects schema.required on objects."
+    },
+    {
+      "seam": "ctx.agent / ctx.agentLoop",
+      "packages": [
+        "dsh-agent",
+        "dsh-agent-loop",
+        "dsh-agent-preset"
+      ],
+      "role": "Core agent loop, initiator scope, event vocabulary, Cordis YAML capability presets",
+      "gih_strategy": "REUSE_STRICTLY",
+      "notes": "Never replace or wrap the agent loop; attach cleanly via Cordis plugin lifecycle and preserve native direct-solve path."
+    },
+    {
+      "seam": "ctx.subagents",
+      "packages": [
+        "dsh-subagent",
+        "dsh-subagent-spawn-in-process",
+        "dsh-subagent-fork-in-process",
+        "dsh-tool-subagent",
+        "dsh-tool-subagent-control"
+      ],
+      "role": "Named-provider subagent registry, durable spawn/fork, child discovery/messaging/interruption (default maxActiveSubagents: 8)",
+      "gih_strategy": "REUSE_AND_ORCHESTRATE",
+      "notes": "Map GIH dynamic org nodes to real ctx.subagents providers when available; never fake independent subagents via single-model roleplay."
+    },
+    {
+      "seam": "ctx.agentTeams",
+      "packages": [
+        "dsh-agent-team",
+        "dsh-tool-agent-team"
+      ],
+      "role": "Shared task DAG and change waits for subagent trees",
+      "gih_strategy": "REUSE_NATIVE_DAG",
+      "notes": "Expose as Layer-3 DSH operation for multi-agent task coordination instead of reimplementing a parallel task DAG daemon."
+    },
+    {
+      "seam": "ctx.skills",
+      "packages": [
+        "dsh-skill",
+        "dsh-skill-filesystem",
+        "dsh-tool-skill"
+      ],
+      "role": "Agent Skills progressive disclosure (name/description frontmatter -> SKILL.md -> references)",
+      "gih_strategy": "REUSE_AND_SUPPLY",
+      "notes": "Ship GIH skills in standard SKILL.md format; rely on DSH skill provider rather than injecting skill bodies into system prompt."
+    },
+    {
+      "seam": "ctx.mcp",
+      "packages": [
+        "dsh-mcp-client",
+        "dsh-mcp-manager",
+        "dsh-mcp-resources"
+      ],
+      "role": "MCP server lifecycle, client transport, and resource access",
+      "gih_strategy": "REUSE_WITH_DEFERRED_DISCOVERY",
+      "notes": "Avoid eager MCP schema dumping (context bloat); wrap discovery behind GIH deferred catalog & contract inspection."
+    },
+    {
+      "seam": "ctx.compaction / ctx.spill",
+      "packages": [
+        "dsh-compaction",
+        "dsh-compaction-basic",
+        "dsh-compaction-tool-result-pruner",
+        "dsh-spill",
+        "dsh-spill-local",
+        "dsh-spill-policy"
+      ],
+      "role": "Context compaction, tool result pruning, and oversized payload spilling to local storage",
+      "gih_strategy": "REUSE_AND_OBSERVE",
+      "notes": "Track compaction/spill events in GIH runtime-observer; warn about dsh-base preset shadow overrides (Discussion #8088)."
+    },
+    {
+      "seam": "ctx.storage / session-sqlite",
+      "packages": [
+        "dsh-storage",
+        "dsh-storage-domain",
+        "dsh-storage-json",
+        "dsh-session-persistence-sqlite",
+        "dsh-session-checkpoint-policy"
+      ],
+      "role": "Append-only JSONL/SQLite session persistence, domain-scoped storage, checkpoints",
+      "gih_strategy": "REUSE_STORAGE_SEAM",
+      "notes": "Bind GIH storage-adapter and event-ledger to DSH storage-domain when mounted, with clean local JSONL fallback."
+    },
+    {
+      "seam": "ctx.tokenMeter / auxiliaryModel",
+      "packages": [
+        "dsh-token-meter",
+        "dsh-auxiliary-model"
+      ],
+      "role": "Real token accounting (including tool schemas) and auxiliary model/effort selection",
+      "gih_strategy": "REUSE_FOR_HONEST_METRICS",
+      "notes": "Read host tokenMeter as 'host_provided' metrics; never conflate with 'estimated' heuristic token counts."
+    },
+    {
+      "seam": "ctx.authorization / sandbox",
+      "packages": [
+        "dsh-authorization",
+        "dsh-permission-presets",
+        "dsh-user-approval",
+        "dsh-sandbox",
+        "dsh-sandbox-local",
+        "dsh-sandbox-policy"
+      ],
+      "role": "OS sandbox (bubblewrap+Landlock/Seatbelt/restricted tokens) with full vs partial enforcement reporting and pre-execute approval",
+      "gih_strategy": "REUSE_AND_ENFORCE_LEAST_PRIVILEGE",
+      "notes": "Never claim in-process JS/Python workers are security boundaries (CVE-2026-101102); enforce permission intersection on composites."
+    },
+    {
+      "seam": "ctx.clientUiSlots / inspector",
+      "packages": [
+        "dsh-client-ui-slots",
+        "dsh-client-ui-slot-inspector",
+        "dsh-client-ui-trajectory",
+        "dsh-experimental-inspector"
+      ],
+      "role": "Client UI slot injection and experimental trajectory inspector",
+      "gih_strategy": "EXTEND_REAL_DATA_UI",
+      "notes": "Feed real structured EventLedger & RuntimeObserver projections into GIH Inspector without exposing private CoT."
+    },
+    {
+      "seam": "ctx.ptc",
+      "packages": [
+        "dsh-ptc-runtime",
+        "dsh-ptc-runtime-node"
+      ],
+      "role": "Programmatic Tool Calling (run_code) inside fresh Node worker",
+      "gih_strategy": "OPT_IN_ONLY",
+      "notes": "Keep arbitrary model-generated code execution disabled by default in GIH; prefer declarative typed Capability Algebra."
+    }
+  ]
+}

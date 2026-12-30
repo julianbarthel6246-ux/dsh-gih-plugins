@@ -1,0 +1,16 @@
+# GIH Data Science Profile Overlay
+# Standalone example only. Do not insert twice. This profile changes GIH settings only.
+# It does not enable external tools, code isolation or enterprise access controls.
+
+- insert:
+  - id: gih-dsh
+    name: '@gih-dsh/bundle'
+    config:
+      enableProactiveHints: false
+      maxActiveTools: 30
+      maxSubagentDepth: 3
+      maxSteps: 140
+      ephemeralTimeoutMs: 15000
+      maxContextTokens: 200000
+      injectL0Overview: true
+      guardMode: balanced

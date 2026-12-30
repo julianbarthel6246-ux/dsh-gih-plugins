@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Passive A/B Telemetry">
-  <rect width="64" height="64" rx="14" fill="#0f172a"/>
-  <rect x="15" y="34" width="7" height="16" rx="2" fill="#fbbf24"/>
-  <rect x="28.5" y="24" width="7" height="26" rx="2" fill="#fbbf24" fill-opacity="0.82"/>
-  <rect x="42" y="15" width="7" height="35" rx="2" fill="#fbbf24" fill-opacity="0.55"/>
-  <line x1="13" y1="53" x2="51" y2="53" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
-</svg>
