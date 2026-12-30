@@ -49,15 +49,15 @@
       },
       "versions": [
         {
-          "version": "3.0.1",
-          "publishTimestamp": 1798645936,
+          "version": "3.0.2",
+          "publishTimestamp": 1798647467,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4c14e8faf4896b3e67d30b7b34120b3107967436"
+            "commit": "a534f32fdb0ae2a3ad273e657983827a2588d779"
           }
         }
       ]
