@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "title": {
+    "en": "GIH-DSH for DeepSeek Harness",
+    "zh-cn": "GIH-DSH 运行时工具"
+  },
+  "description": {
+    "en": "Discover tools, inspect their contracts and assemble local computations on demand.",
+    "zh-cn": "按需发现工具、查阅用法、组合本地计算。"
+  },
+  "metadata": {
+    "categories": {
+      "tools": {
+        "title": {
+          "en": "Tools",
+          "zh-cn": "工具"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "@gih-dsh/bundle",
+      "title": {
+        "en": "GIH-DSH",
+        "zh-cn": "GIH-DSH 自主工具组合"
+      },
+      "author": "GIH-DSH Contributors",
+      "description": {
+        "en": "Start with one discovery tool or the full interface. Includes examples, preflight checks, local graphs and optional organization references.",
+        "zh-cn": "可从单一入口展开工具，查用法、预检参数、组合计算图或检索组织方法。支持 Native 模式。"
+      },
+      "icon": "./icons/gih-dsh.svg",
+      "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
+      "repository": {
+        "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins"
+      },
+      "metadata": {
+        "category": "tools",
+        "keywords": [
+          "dsh-plugin",
+          "dsh",
+          "cordis",
+          "deepseek-harness",
+          "agent-tools",
+          "agent-skills",
+          "capability-discovery"
+        ]
+      },
+      "versions": [
+        {
+          "version": "3.0.0-rc.2",
+          "publishTimestamp": 1798623591,
+          "engines": {
+            "dsh": "0.4.0-rc.2"
+          },
+          "source": {
+            "type": "git",
+            "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
+            "commit": "28f8275fce98ceeeabf25f35622ef2d9da73e7da"
+          }
+        }
+      ]
+    }
+  ]
+}

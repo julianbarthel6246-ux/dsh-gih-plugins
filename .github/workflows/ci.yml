@@ -20,3 +20,35 @@ jobs:
       - name: Check the pinned DSH market entry
         if: ${{ hashFiles('market/index.json') != '' }}
         run: npm run check:market -- "$RUNNER_TEMP/cli"
+
+  # This release is limited to the single migration push from the pre-3.0 head.
+  prerelease:
+    needs: verify
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'julianbarthel6246-ux/dsh-gih-plugins' &&
+      github.ref == 'refs/heads/main' &&
+      github.event.before == 'cbc2d56bcb40a188f92410ba32dd3ccc7c5c5570'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Pack the verified release candidate
+        run: |
+          test "$(node -p 'require("./package.json").version')" = '3.0.0-rc.2'
+          npm pack --ignore-scripts
+          sha256sum gih-dsh-bundle-3.0.0-rc.2.tgz > SHA256SUMS
+      - name: Publish GIH-DSH v3.0.0-rc.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v3.0.0-rc.2 gih-dsh-bundle-3.0.0-rc.2.tgz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "GIH-DSH 3.0.0-rc.2 · DeepSeek Harness Native" \
+            --notes-file docs/RELEASE-3.0.0-rc.2.md
