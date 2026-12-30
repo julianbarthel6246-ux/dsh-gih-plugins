@@ -4,8 +4,11 @@
  * native to DSH's tool/PTC pipeline.
  */
 
+import { readFileSync } from 'node:fs';
 import { runGraph } from './native-graph.js';
 import { inputContract } from './local-tools.js';
+
+const BUNDLE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 export class OrganizationInterface {
   constructor({
@@ -577,7 +580,7 @@ export class OrganizationInterface {
         applicability: tool.applicability ?? '',
         trust_tier: 'T0-core',
         binding: 'meta',
-        version: '3.0.0',
+        version: BUNDLE_VERSION,
         examples: examples[tool.name] ?? [],
         interface: { inputs: inputContract(tool.parameters), outputs: { type: 'object' } },
         side_effects: ['cap_create', 'org_manage', 'exp_record', 'ctx_manage'].includes(tool.name) ? 'state' : 'none',

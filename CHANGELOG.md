@@ -1,3 +1,12 @@
+# 3.0.2 · 原生桌面图标/多语言元数据与插件市场适配优化
+
+- 新增包根目录 `icon.svg`、`locale/en.json`、`locale/zh-cn.json` 与 `dsh.manifestVersion: 1`，并在 `package.json` 中声明 `icon` 与对应 `exports` / `files`，让 DSH 桌面端原生展示图标与中英文名称简介。
+- 移除 `package.json` 中的 `"private": true`，避免被社区插件市场扫描器过滤。
+- `src/organization-interface.js` 改为动态读取 `package.json` 版本号，消除残留的 `3.0.0` 硬编码并加入单元测试校验。
+- `bin/gih-dsh.mjs`：`sdk check-host` 输出 `supportedHosts` 双版本兼容矩阵；`doctor` 增加 `icon.svg`、`locale/*.json` 与 `engines.dsh` 校验。
+- `scripts/validate-assets.js` 新增第 10 项清单元数据、图标与多语言文件完整性校验。
+- 同步更新迁移说明、README、使用指南、Windows 升级注意事项（说明从 `3.0.0` 升级至 `3.0.1+` 后 pnpm 清理未声明依赖的共享 SDK 包现象）与市场索引。
+
 # 3.0.1 · 双版本兼容（DSH 0.3.0-rc.5 / 0.4.0-rc.2）
 
 - 支持 DeepSeek Harness `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式，`engines.dsh` 改为 `0.3.0-rc.5 || 0.4.0-rc.2`。

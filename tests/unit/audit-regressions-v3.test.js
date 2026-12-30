@@ -32,6 +32,12 @@ test('v3 audit: sdk validates name type, rejects prerelease mismatch, and escape
   const repoPkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
   assert.equal(checkHostCompatibility(repoPkg, '0.3.0-rc.5').compatible, true);
   assert.equal(checkHostCompatibility(repoPkg, '0.4.0-rc.2').compatible, true);
+  const metaRt = createGihRuntime(null, { lazyBootstrap: true });
+  try {
+    assert.equal(metaRt.registry.get('cap_discover').version, repoPkg.version);
+  } finally {
+    metaRt.dispose();
+  }
 
   const tmp = mkdtempSync(join(tmpdir(), 'gih-v3-sdk-'));
   try {

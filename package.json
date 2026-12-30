@@ -1,7 +1,8 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Tool discovery and composition for DeepSeek Harness. Models can inspect examples, choose tools on demand and combine local computations.",
+  "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.js",
@@ -38,6 +39,8 @@
     "./model-router": "./integrations/multi-model/model-router.js",
     "./ecosystem": "./integrations/dsh-ecosystem/ecosystem-bridge.js",
     "./package.json": "./package.json",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./algebra": "./src/capability-algebra.js",
     "./sdk": "./src/sdk.js",
@@ -56,6 +59,8 @@
     "docs/",
     "examples/",
     "cordis.patch.yml",
+    "icon.svg",
+    "locale/",
     "README.md",
     "CONTRIBUTING.md",
     "LICENSE",
@@ -93,6 +98,7 @@
     }
   },
   "dsh": {
+    "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
@@ -121,7 +127,6 @@
     "agent-skills",
     "capability-discovery"
   ],
-  "private": true,
   "devDependencies": {
     "@deepseek-ai/cordis": "4.3.0",
     "@deepseek-ai/dsh-agent": "0.4.0-rc.2",

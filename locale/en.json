@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "GIH-DSH · Tool discovery and composition",
+    "description": "Let the model find tools, inspect examples and combine local operations. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode, with optional single-entry discovery."
+  }
+}

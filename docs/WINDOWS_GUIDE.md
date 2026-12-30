@@ -27,7 +27,10 @@ node bin/gih-dsh.mjs doctor
 4. **PowerShell 路径与编码**
    - JSON/YAML 文件统一使用 UTF-8（无 BOM）。
    - 执行导出脚本 `node scripts/export-knowledge.mjs` 时如未安装 Python 3，脚本会跳过 SQLite 文件生成并继续输出 JSONL / CSV / GraphML。
+5. **从 `3.0.0` 升级至 `3.0.1+` 后的共享 SDK 依赖提示**
+   - 自 `3.0.1` 起，`@deepseek-ai/dsh-llm` 与 `@deepseek-ai/dsh-tools` 已改为可选 `peerDependencies`，使同一包可直接兼容 `0.3.0-rc.5` 与 `0.4.0-rc.2` 并复用宿主运行时依赖。
+   - 升级时 `pnpm` 会从 `profile/node_modules` 移除此前由 `3.0.0` 提升安装的共享 SDK 副本。如果其他第三方插件未自行声明这些依赖，可能出现 `did not activate`；请升级或移除受影响的第三方插件，或在确认风险后为对应 profile 补齐与宿主版本匹配的 SDK 包。
 
 ## 当前验证状态说明
 - 本仓库的自动化测试与 Headless 验证目前在 **Linux + Node v24.24.0** 环境执行。
-- **尚未在真实 Windows 物理机完成端到端自动化回归**；Windows 兼容性主要通过跨平台 `node:path` / `node:fs` 约定与上游社区问题调研保障。
+- **已在真实 Windows Desktop profile 验证 `3.0.1+` 安装、加载、`cap_discover` 能力注册与 10 个内置技能发现**；端到端自动化回归、多步在线模型决策效果与 PTC 模式仍待进一步验证。

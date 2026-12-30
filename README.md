@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.1 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.1) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.2 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.2) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
 
 GIH-DSH 是 DeepSeek Harness 的工具发现与组合插件。遇到陌生工具，模型可以查阅输入要求、返回值和调用示例。它可以直接回答，也可以按需启用工具，把几步本地计算连起来。你无需为每种任务预先写好流程。
 
@@ -43,7 +43,7 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 本版适配 **DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式**（无需升级 DSH `0.3.0-rc.5`）。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.1"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.2"
 dsh --profile headless --dump-config
 ```
 
@@ -111,7 +111,7 @@ npm run check:market -- ../gih-test-cli-04
 node scripts/probe.mjs
 ```
 
-首次安装需要 npm 仓库或完整缓存。五种模式的命令行测试通过脚本提供模型回复，能检查接口是否可用。真实模型会如何选工具、能否改善具体任务，需要在你的环境里观察。Windows 和 PTC 尚未验证。
+首次安装需要 npm 仓库或完整缓存。五种模式的命令行测试通过脚本提供模型回复，能检查接口是否可用。真实 Windows Desktop profile 上已验证安装、加载、`cap_discover` 能力注册与 10 个内置技能发现；多步在线模型决策效果和 PTC 模式尚未验证。
 
 `npm run bench` 测量独立 SDK 的初始化和检索。不同模式的声明大小不能直接换算为模型费用。`npm run export` 在 exports 下生成 JSONL、CSV 和 GraphML，安装 python3 后还会生成 SQLite。
 

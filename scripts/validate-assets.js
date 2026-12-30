@@ -6,7 +6,7 @@
  * presets, DSH Agent Skills, and Inspector HTML sync.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CapabilityRegistry } from '../src/capability-registry.js';
@@ -194,6 +194,51 @@ if (actualHtml !== expectedHtml) {
   failed = true;
 } else {
   console.log('Inspector HTML sync: OK');
+}
+
+// 10. Package Manifest, Root Icon & Localized Metadata (v3.0.2)
+const rootPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const manifestIssues = [];
+if (rootPkg.private === true) manifestIssues.push('package.json must not set private: true');
+if (rootPkg.dsh?.manifestVersion !== 1) manifestIssues.push('dsh.manifestVersion must be 1');
+if (rootPkg.dsh?.bundle?.patch !== './cordis.patch.yml') manifestIssues.push('dsh.bundle.patch must be ./cordis.patch.yml');
+if (rootPkg.icon !== './icon.svg') manifestIssues.push('icon must be ./icon.svg');
+if (rootPkg.exports?.['./icon'] !== './icon.svg') manifestIssues.push('exports["./icon"] must be ./icon.svg');
+if (rootPkg.exports?.['./locale/*.json'] !== './locale/*.json') manifestIssues.push('exports["./locale/*.json"] must be ./locale/*.json');
+if (!Array.isArray(rootPkg.files) || !rootPkg.files.includes('icon.svg') || !rootPkg.files.includes('locale/')) {
+  manifestIssues.push('files must include icon.svg and locale/');
+}
+const rootIconPath = join(ROOT, 'icon.svg');
+const marketIconPath = join(ROOT, 'market', 'icons', 'gih-dsh.svg');
+if (!existsSync(rootIconPath)) {
+  manifestIssues.push('missing root icon.svg');
+} else {
+  const iconStat = statSync(rootIconPath);
+  const iconBytes = readFileSync(rootIconPath);
+  const marketIconBytes = readFileSync(marketIconPath);
+  if (iconStat.size > 256 * 1024) manifestIssues.push('icon.svg exceeds 256 KiB');
+  if (!iconBytes.toString('utf8').trimStart().startsWith('<svg')) manifestIssues.push('icon.svg must start with <svg');
+  if (!iconBytes.equals(marketIconBytes)) manifestIssues.push('icon.svg must match market/icons/gih-dsh.svg');
+}
+for (const loc of ['en.json', 'zh-cn.json']) {
+  const locPath = join(ROOT, 'locale', loc);
+  if (!existsSync(locPath)) {
+    manifestIssues.push(`missing locale/${loc}`);
+  } else {
+    const locData = JSON.parse(readFileSync(locPath, 'utf8'));
+    if (typeof locData.meta?.title !== 'string' || !locData.meta.title.trim()) {
+      manifestIssues.push(`locale/${loc} missing non-empty meta.title`);
+    }
+    if (typeof locData.meta?.description !== 'string' || !locData.meta.description.trim()) {
+      manifestIssues.push(`locale/${loc} missing non-empty meta.description`);
+    }
+  }
+}
+if (manifestIssues.length > 0) {
+  console.error('FAIL: Manifest/icon/locale validation failed:', manifestIssues);
+  failed = true;
+} else {
+  console.log('Manifest, icon & locale metadata: OK');
 }
 
 if (failed) {

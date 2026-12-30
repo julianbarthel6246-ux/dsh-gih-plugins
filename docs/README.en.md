@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use and how to combine them.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.1](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.1) · [简体中文](../README.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.2](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.2) · [简体中文](../README.md) · [MIT](../LICENSE)
 
 GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
 
@@ -41,7 +41,7 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**, Git and pnpm. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.1"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.2"
 dsh --profile headless --dump-config
 ```
 
@@ -53,7 +53,7 @@ Remove the bundle with `dsh plugin --profile headless remove @gih-dsh/bundle`. T
 
 There are 12 optional local tools and 200 reference entries. A catalog match does not grant access. The eight operations available in Native graphs can call only eligible local computation tools enabled for the current agent and visible in the current step. A preflight check does not execute the computation.
 
-From the repository root, run `npm ci --ignore-scripts` and `npm run verify`. The [CI workflow](../.github/workflows/ci.yml) verifies installation, headless execution, market validation and removal on both DSH `0.3.0-rc.5` and `0.4.0-rc.2`. The five-mode headless test uses a real DSH CLI and scripted model replies. It measures interface behavior. Live model choices, Windows and PTC remain untested.
+From the repository root, run `npm ci --ignore-scripts` and `npm run verify`. The [CI workflow](../.github/workflows/ci.yml) verifies installation, headless execution, market validation and removal on both DSH `0.3.0-rc.5` and `0.4.0-rc.2`. The five-mode headless test uses a real DSH CLI and scripted model replies. It measures interface behavior. Installation, loading, `cap_discover` capability registration and the 10 bundled skills have been verified on a real Windows Desktop profile; multi-step live model choices and PTC remain untested.
 
 GIH stands for General Intelligence Harness. In DSH we want to explore a practical question. How far can a model get with clear tool descriptions, working examples and feedback when a call fails?
 

@@ -16,7 +16,8 @@ import { McpBridge } from '../integrations/mcp/mcp-bridge.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = join(__dirname, '..');
-const PKG_VERSION = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8')).version;
+const PKG_MANIFEST = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8'));
+const PKG_VERSION = PKG_MANIFEST.version;
 
 const VALUE_FLAGS = new Set([
   'domain',
@@ -359,7 +360,11 @@ function runSdk(_env, positionals, flags) {
   if (sub === 'check-host') {
     const pkgJson = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf8'));
     const res = checkHostCompatibility(pkgJson, flags['dsh-version'] ?? '0.4.0-rc.2');
-    console.log(JSON.stringify(res, null, 2));
+    const supportedHosts = ['0.3.0-rc.5', '0.4.0-rc.2'].map((version) => ({
+      version,
+      compatible: checkHostCompatibility(pkgJson, version).compatible,
+    }));
+    console.log(JSON.stringify({ ...res, supportedHosts }, null, 2));
     if (!res.compatible) process.exit(1);
     return;
   }
@@ -390,11 +395,16 @@ function runDoctor(env, flags) {
     env.counts.layerDshOps >= 30 &&
     env.counts.layerAntipatterns >= 30;
   const localToolsOk = env.counts.localToolsCount >= 12;
-  const healthy = nodeOk && domainsOk && knowledgeOk && layersOk && localToolsOk;
+  const iconExists = existsSync(join(ROOT_DIR, 'icon.svg'));
+  const localesOk = existsSync(join(ROOT_DIR, 'locale', 'en.json')) && existsSync(join(ROOT_DIR, 'locale', 'zh-cn.json'));
+  const healthy = nodeOk && domainsOk && knowledgeOk && layersOk && localToolsOk && iconExists && localesOk;
 
   const report = {
     healthy,
     version: PKG_VERSION,
+    enginesDsh: PKG_MANIFEST.engines?.dsh,
+    iconExists,
+    localesOk,
     scope: 'static_assets_only',
     dshMountTested: false,
     nodeVersion: process.versions.node,
