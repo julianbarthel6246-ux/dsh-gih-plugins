@@ -12,6 +12,10 @@ GIH-DSH 是 DeepSeek Harness 的工具发现与组合插件。遇到陌生工具
 
 同一模型（`DeepSeek-V4.1-Flash Max` · 标准模式）与相同核心任务下，真实 Windows 桌面端 A/B 对比（单次实测观察，非基准评测）：
 
+| 无 GIH 基线版 | 使用 GIH 版 |
+|---|---|
+| ![无 GIH 基线版：复古海岸骑行海报](examples/showcase/pelican-bicycle/baseline.png) | ![使用 GIH 版：杂志封面式骑行海报](examples/showcase/pelican-bicycle/with-gih.png) |
+
 | 维度 | 无 GIH（[`baseline.html`](examples/showcase/pelican-bicycle/baseline.html)） | 使用 GIH（[`with-gih.html`](examples/showcase/pelican-bicycle/with-gih.html)） |
 |---|---|---|
 | 体积 / 行数 | `45.7 KB` / `1,015` 行 | **`68.1 KB` / `1,670` 行** |

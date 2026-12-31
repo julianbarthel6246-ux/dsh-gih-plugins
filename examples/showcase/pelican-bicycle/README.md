@@ -10,6 +10,14 @@
   > `使用GIH插件，在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。`
 - **运行环境**：Windows Desktop DeepSeek Harness、`DeepSeek-V4.1-Flash Max` · 标准模式、无外链单文件。
 
+## 渲染效果对比
+
+以下为同一 `1440×1000` 视口下用 Edge 实际渲染的截图：
+
+| 无 GIH 基线版（`baseline.html`） | 使用 GIH 版（`with-gih.html`） |
+|---|---|
+| ![无 GIH 基线版渲染截图：复古海岸骑行海报](./baseline.png) | ![使用 GIH 版渲染截图：杂志封面式骑行海报](./with-gih.png) |
+
 ## 结果对比
 
 | 维度 | 无 GIH 基线版（[`baseline.html`](./baseline.html)） | 使用 GIH 版（[`with-gih.html`](./with-gih.html)） |
