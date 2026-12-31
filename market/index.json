@@ -5,8 +5,8 @@
     "zh-cn": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
-    "en": "Tools, worked examples and optional ways to organize a task in DeepSeek Harness.",
-    "zh-cn": "为 DeepSeek Harness 提供本地工具、调用示例和可供参考的组织方法。"
+    "en": "Let models in DeepSeek Harness discover tools, inspect examples, compose local computations, and draw on practical organization methods—on demand.",
+    "zh-cn": "让 DeepSeek Harness 中的模型按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
   },
   "metadata": {
     "categories": {
@@ -27,8 +27,8 @@
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "Let the model find tools, inspect examples and combine local operations. It can parse a CSV once to compute a total and count matching rows. An optional mode starts with a single search tool.",
-        "zh-cn": "模型可以查找工具、查看用法，再按任务组合本地计算。例如，只解析一次 CSV，就能同时求总分、统计达标人数。可选单入口模式。"
+        "en": "Describe a task; the model discovers tools, reads examples, and composes local computations on demand—parse a CSV once to total a score and count matching rows. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
+        "zh-cn": "你描述任务，模型按需找工具、看示例、组合本地计算——只解析一次 CSV，就能同时求总分、统计达标人数。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
