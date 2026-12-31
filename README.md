@@ -41,12 +41,20 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 
 ## 安装
 
-本版适配 **DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式**（无需升级 DSH `0.3.0-rc.5`）。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
+本版适配 **DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式**（无需升级 DSH `0.3.0-rc.5`）。插件已发布到 npm，推荐直接按包名安装（需要 pnpm，不需要 Git）：
+
+```sh
+dsh plugin --profile headless add @gih-dsh/bundle
+dsh --profile headless --dump-config
+```
+
+首次试用建议使用独立的 DSH 配置。也可以从 GitHub 固定标签安装（需要 Git 和 pnpm）：
 
 ```sh
 dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.6"
-dsh --profile headless --dump-config
 ```
+
+本版 npm 包：[`@gih-dsh/bundle@3.0.6`](https://www.npmjs.com/package/@gih-dsh/bundle)。
 
 确认配置中只有一个 `id: gih-dsh` 节点。若使用其他配置，请替换 `headless`。也可以在 DSH 的插件发现页面添加以下索引，已订阅的用户直接刷新即可。
 

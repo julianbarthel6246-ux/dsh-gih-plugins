@@ -27,11 +27,17 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 
 ## Install
 
-Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**, Git and pnpm. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
+Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**. The plugin is published on npm as [`@gih-dsh/bundle`](https://www.npmjs.com/package/@gih-dsh/bundle), so installing by package name requires pnpm but no Git checkout. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run:
+
+```sh
+dsh plugin --profile headless add @gih-dsh/bundle
+dsh --profile headless --dump-config
+```
+
+To pin the GitHub tag instead (requires Git and pnpm):
 
 ```sh
 dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.6"
-dsh --profile headless --dump-config
 ```
 
 Check for a single `id: gih-dsh` entry. To start with one tool, merge [this overlay](../profiles/gih-single.patch.yml) into the profile's `cordis.patch.yml` and reload. Calling `cap_discover` with `openManager: true` makes `org_manage` available in the next step. The agent can later use `shed` to return to one entry while retaining its history.

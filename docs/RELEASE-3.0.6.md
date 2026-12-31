@@ -12,7 +12,13 @@
 - 把 guard 模式回归测试中的敏感路径夹具换为同类的 `~/.ssh/config`，三种 guard 模式的放行/拦截语义保持不变。
 - 同步版本号、安装说明、市场索引与发布文档。
 
-如果你已经安装了 `3.0.5`，可以直接升级到 `3.0.6`；功能与接口完全一致。升级命令：
+`3.0.6` 已发布到 npm：[`@gih-dsh/bundle`](https://www.npmjs.com/package/@gih-dsh/bundle)。现在可以直接按包名安装：
+
+```sh
+dsh plugin --profile <你的配置名> add @gih-dsh/bundle
+```
+
+如果你已经安装了 `3.0.5`，可以直接升级到 `3.0.6`；功能与接口完全一致。也可以继续用 GitHub 固定标签安装：
 
 ```sh
 dsh plugin --profile <你的配置名> add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.6"
