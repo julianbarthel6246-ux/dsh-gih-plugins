@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.2 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.2) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [3.0.3 正式版](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.3) · [English](docs/README.en.md) · [安装](#安装) · [使用指南](docs/USER_GUIDE.md) · [MIT](LICENSE)
 
 GIH-DSH 是 DeepSeek Harness 的工具发现与组合插件。遇到陌生工具，模型可以查阅输入要求、返回值和调用示例。它可以直接回答，也可以按需启用工具，把几步本地计算连起来。你无需为每种任务预先写好流程。
 
@@ -25,6 +25,20 @@ id,notes,score
 
 [查看这组调用](docs/USER_GUIDE.md#查看并执行一张计算图) · [查看 DSH 测试](tests/dsh/host.test.js)
 
+## 实测对比案例：鹈鹕骑自行车单文件网页
+
+同一模型（`DeepSeek-V4.1-Flash Max` · 标准模式）与相同核心任务下，真实 Windows 桌面端 A/B 对比（单次实测观察，非基准评测）：
+
+| 维度 | 无 GIH（[`baseline.html`](examples/showcase/pelican-bicycle/baseline.html)） | 使用 GIH（[`with-gih.html`](examples/showcase/pelican-bicycle/with-gih.html)） |
+|---|---|---|
+| 体积 / 行数 | `45.7 KB` / `1,015` 行 | **`68.1 KB` / `1,670` 行** |
+| 骑行运动 | CSS 静态腿部 + 海风摆动 | **双骨逆运动学（`solveLeg`）+ `requestAnimationFrame`** 联动踩踏 |
+| 交互与音效 | 1 个 CSS 海风开关 | **Web Audio API 合成双响车铃** + 摇铃波纹 + 完整暂停/继续（含子动画） |
+| 响应式与自检 | 基础媒体查询；修开关与接缝 | **`cqw` 容器查询 + `prefers-reduced-motion`**；修复文案尾羽重叠与微光/水尘暂停问题 |
+| 耗时 / 费用 | `9 分 53 秒` · `37 步` · `¥0.8706` | `17 分 7 秒` · `64 步` · `¥1.558` |
+
+[查看完整对比说明与离线 HTML 文件 →](examples/showcase/pelican-bicycle/README.md)
+
 ## 模型还能怎样使用它
 
 **第一次用一个新工具。** 假设你注册了一个新工具，用来统计最长单词的长度和并列个数。它只接收单词数组，而用户给的是整段文本。模型可以查阅接口，把现有的分词工具接在它前面，将这两步保存为可复用的组合。输入 `red blue gold`，它会返回最大长度 4，并列数量 2。开发者撤回工具或变更接口后，旧组合会停止并报告原因。这个统计工具是[测试中临时注册的示例](tests/dsh/rc2.test.js)。
@@ -43,7 +57,7 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 本版适配 **DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 Native 工具模式**（无需升级 DSH `0.3.0-rc.5`）。命令行安装需要 Git 和 pnpm。首次试用建议使用独立的 DSH 配置。
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.2"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.3"
 dsh --profile headless --dump-config
 ```
 

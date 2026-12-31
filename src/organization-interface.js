@@ -412,7 +412,7 @@ export class OrganizationInterface {
       {
         name: 'cap_discover',
         description:
-          '查找工具或参考资料。installedOnly=true 仅列已绑定项，支持 cursor 翻页。native 按宿主工具名直接调用，optional 需先激活，reference 无执行接口。',
+          '多步骤开发、创作、分析或排错任务开始时建议优先调用，先核对已绑定工具与参考资料。installedOnly=true 仅列已绑定项，支持 cursor 翻页。native 按宿主工具名直接调用，optional 需先激活，reference 无执行接口。',
         parameters: {
           ...(single ? { openManager: { type: 'boolean', description: '显式请求在下个步骤打开 org_manage。默认仅查询。' } } : {}),
           query: { type: 'string' },
@@ -455,7 +455,7 @@ export class OrganizationInterface {
       {
         name: 'org_knowledge_query',
         applicability: '查阅组织知识、组织方式和协作方法，例如多人协作、同行评审、独立评审、双盲评审、分工协作与保留少数意见。',
-        description: '默认搜索文章并附分层建议。layer 可查组织形态、机制、操作映射和反模式。按 id 读详情，映射不表示已接通。',
+        description: '涉及网页/工程设计、方案评审、复杂排错或质量验收时，建议主动查阅验证清单与反模式（如独立验证、过早收敛、同行评审）。默认搜索文章并附分层建议。layer 可查组织形态、机制、操作映射和反模式。按 id 读详情，映射不表示已接通。',
         parameters: {
           query: { type: 'string' },
           id: { type: 'string', description: '按精确 ID 读取来源、适用条件、成本与失败模式，可沿图谱查询' },
@@ -511,7 +511,7 @@ export class OrganizationInterface {
       },
       {
         name: 'ctx_manage',
-        description: '查询本步输入估计、读写本代理工作记忆、创建与切换记忆分支。compact 需检查 compacted 字段。',
+        description: '多步骤任务中建议用来记录关键需求、约束与验收检查项。查询本步输入估计、读写本代理工作记忆、创建与切换记忆分支。compact 需检查 compacted 字段。',
         parameters: {
           action: { type: 'string', required: true, description: 'status | mem_set (params.key, value, ttlMs?, detectConflicts?) | mem_get | mem_delete | branch_create | branch_switch | compact | conflicts | resolve_conflict' },
           params: { type: 'object' },
@@ -520,7 +520,7 @@ export class OrganizationInterface {
       },
       {
         name: 'exp_query',
-        description: '检索当前运行实例的历史假说，执行状态与自述观察分开保存。',
+        description: '执行相似任务前可检索当前运行实例的历史经验与踩坑假说，执行状态与自述观察分开保存。',
         parameters: {
           query: { type: 'string' },
           capabilityId: { type: 'string' },
@@ -531,7 +531,7 @@ export class OrganizationInterface {
       },
       {
         name: 'exp_record',
-        description: '记录带客观证据关联的经验假设（默认 unverified_hypothesis，不自动固化为永久规则）。',
+        description: '完成关键工具调用或修复问题后，建议记录带客观证据关联的经验假设（默认 unverified_hypothesis，不自动固化为永久规则）。',
         parameters: {
           taskContext: { type: 'string', required: true },
           capabilityId: { type: 'string', required: true },

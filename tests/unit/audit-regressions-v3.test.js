@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createGihRuntime, createStandaloneHost } from '../../src/index.js';
 import { CapabilityRegistry } from '../../src/capability-registry.js';
+import { CapabilityAwareness } from '../../src/capability-awareness.js';
 import { CapabilityAlgebraExecutor, verifyAlgebraGraph } from '../../src/capability-algebra.js';
 import { optionalTools } from '../../src/local-tools.js';
 import { ContextMemoryBridge } from '../../src/context-memory-bridge.js';
@@ -239,4 +240,26 @@ test('v3 audit: McpRpcClient ignores JSON null stdout line & non-JSON SSE keepal
   assert.doesNotThrow(() => client._handleStdioLine('null'));
   const res = client._parseSseResponse('data: keepalive\n\ndata: {"jsonrpc":"2.0","id":7,"result":{"ok":true}}\n\n', { id: 7, method: 'ping' });
   assert.deepEqual(res, { jsonrpc: '2.0', id: 7, result: { ok: true } });
+});
+
+test('v3.0.3: proactive hints engage on complex tasks, stay quiet on trivial pings, and showcase exists', () => {
+  const rt = createGihRuntime(null, { enableProactiveHints: true, lazyBootstrap: false });
+  try {
+    const complexHint = rt.awareness.suggestForContext('在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。');
+    assert.ok(complexHint && complexHint.advisoryOnly === true && complexHint.candidates.length > 0);
+    assert.match(complexHint.note, /建议先调用对应 GIH 工具/);
+
+    const fallbackAwareness = new CapabilityAwareness(new CapabilityRegistry(), { enableProactiveHints: true });
+    const fb = fallbackAwareness.suggestForContext('帮我从零设计一个全新的离线自定义工作流并验证');
+    assert.ok(fb && fb.candidates.some((c) => c.startsWith('cap_discover')));
+    assert.equal(fallbackAwareness.suggestForContext('hi'), null);
+    fallbackAwareness.dispose();
+
+    const patchYml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');
+    assert.match(patchYml, /enableProactiveHints:\s*true/);
+    assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/baseline.html', import.meta.url)));
+    assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/with-gih.html', import.meta.url)));
+  } finally {
+    rt.dispose();
+  }
 });

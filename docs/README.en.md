@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use and how to combine them.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.2](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.2) · [简体中文](../README.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.3](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.3) · [简体中文](../README.md) · [MIT](../LICENSE)
 
 GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
 
@@ -23,6 +23,10 @@ second line",95
 
 One approach is to parse the CSV once, keeping the two lines of the first note in a single record. Two branches can then use the same rows. One adds the scores and the other counts qualifying students. An assertion that the total equals 184 fails. The [DSH test](../tests/dsh/host.test.js) also checks the count separately.
 
+## Real-world A/B showcase: Pelican on a bicycle
+
+In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on the same single-file HTML/CSS/SVG prompt, the [GIH run](../examples/showcase/pelican-bicycle/with-gih.html) (`68.1 KB / 1,670 lines`) added **2-bone inverse-kinematics pedaling**, a **synthesized Web Audio double bell**, **container queries**, `prefers-reduced-motion`, and caught headline/tail overlap plus paused sub-animations — compared with the [baseline](../examples/showcase/pelican-bicycle/baseline.html) (`45.7 KB / 1,015 lines`, CSS breeze toggle only), at higher time/token cost (`17m07s / 64 steps / ¥1.558` vs `9m53s / 37 steps / ¥0.8706`). [Full comparison & notes →](../examples/showcase/pelican-bicycle/README.md)
+
 ## What happens when a tool changes?
 
 In a [runtime registration test](../tests/dsh/rc2.test.js), a developer adds a tool that takes an array of words. The model can inspect the input, find a tokenizer and compose the two. Given `red blue gold`, the combination reports a maximum length of 4 and a tie count of 2. If the developer withdraws the tool or changes its contract, the old combination stops and reports why. The word-length tool is a test fixture.
@@ -41,7 +45,7 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**, Git and pnpm. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.2"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.3"
 dsh --profile headless --dump-config
 ```
 

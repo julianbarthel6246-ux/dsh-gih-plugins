@@ -2,7 +2,7 @@
   - id: gih-dsh
     name: '@gih-dsh/bundle'
     config:
-      enableProactiveHints: false
+      enableProactiveHints: true
       maxActiveTools: 24
       maxSubagentDepth: 3
       ephemeralTimeoutMs: 5000

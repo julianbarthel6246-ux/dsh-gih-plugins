@@ -390,12 +390,13 @@ export async function mountDsh(ctx, config, createRuntime) {
     if (decision.kind !== 'enter') return decision;
     // A direct answer should not instantiate an Agent's entire private search index.
     const rt = sessions.get(agent)?.rt;
-    const steps = (firstSteps.get(agent)?.steps ?? 0) + 1;
+    const prevState = firstSteps.get(agent);
+    const steps = (prevState?.steps ?? 0) + 1;
+    let lastHintedUserText = prevState?.lastHintedUserText ?? null;
     const estimate = decision.messages.reduce(
       (sum, msg) => sum + shared.contextBridge.estimateTokens(JSON.stringify(msg)),
       0
     );
-    firstSteps.set(agent, { steps, estimate });
     if (rt) {
       rt.adapter.advanceStep();
       rt.contextBridge.estimatedUsedTokens = estimate;
@@ -403,10 +404,10 @@ export async function mountDsh(ctx, config, createRuntime) {
     const notes = [];
     if (config.injectL0Overview !== false && steps === 1) {
       notes.push(
-        single ? '可直接回答。cap_discover 查询资料，显式 openManager=true 可在下一步显示 org_manage，再按需启用其他工具。'
-        : bootstrapMode === 'dual' ? '可直接回答。用 cap_discover 查接口，按需用 org_manage 启用 cap_inspect 或其他工具，下一步再调用。'
+        single ? '已挂载 GIH-DSH（single 模式）。多步骤开发、创作、分析或评审任务建议先用 cap_discover(installedOnly=true) 核对能力，显式传 openManager=true 可在下一步打开 org_manage 按需启用其他工具。仅简单单步问答可直接作答。'
+        : bootstrapMode === 'dual' ? '已挂载 GIH-DSH（dual 模式）。多步骤任务建议先用 cap_discover(installedOnly=true) 查工具与知识，按需用 org_manage 启用 cap_inspect 或其他工具（下一步可用）。仅简单单步问答可直接作答。'
         : Boolean(core)
-          ? '可直接回答。用 cap_discover 查工具或资料，cap_inspect 查用法。reference 仅供参考，native 由宿主裁定。按需查 kind=gih-meta、installedOnly=true、limit=9，含知识、预检、组合、记忆与经验。按 next 提示用 org_manage 启用 deferred 或 optional，下一步查看声明。'
+          ? '已挂载 GIH-DSH（minimal 模式）。多步骤任务建议先用 cap_discover(installedOnly=true) 核对可用能力、用 cap_inspect 查用法。reference 仅供参考，native 由宿主裁定。按需查 kind=gih-meta、installedOnly=true、limit=9（含知识、预检、组合、记忆与经验），按 next 提示用 org_manage 启用。仅简单单步问答可直接作答。'
           : L0_ENVIRONMENT_OVERVIEW
       );
     }
@@ -415,9 +416,14 @@ export async function mountDsh(ctx, config, createRuntime) {
       const text = Array.isArray(user?.content)
         ? user.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ')
         : (typeof user?.content === 'string' ? user.content : '');
-      const hint = (rt ?? shared).awareness.suggestForContext(text?.slice(0, 2048));
-      if (hint) notes.push(hint.note, ...hint.candidates);
+      const sliced = text?.slice(0, 2048) ?? '';
+      if (sliced && sliced !== lastHintedUserText) {
+        const hint = (rt ?? shared).awareness.suggestForContext(sliced);
+        if (hint) notes.push(hint.note, ...hint.candidates);
+        lastHintedUserText = sliced;
+      }
     }
+    firstSteps.set(agent, { steps, estimate, lastHintedUserText });
     if (!notes.length) return decision;
     const info = createUserMessage({
       source: { kind: 'gih-dsh', form: 'catalog' },

@@ -7,10 +7,19 @@
 import { BM25Index } from './bm25.js';
 
 export const L0_ENVIRONMENT_OVERVIEW =
-  '可直接作答。需要时用 cap_discover 查询，installedOnly=true 只看有运行时绑定的条目。' +
-  '能力目录（cap_discover / cap_inspect）提供可用资源及其适用边界，组织知识库（org_knowledge_query）提供人类与 AI 领域的参考经验。' +
-  'reference 仅为资料。native 走宿主调用。optional 可通过 org_manage 的 activate_tools 按需启用。' +
-  '能力描述与历史经验可能存在局限，请以实际执行结果为准。';
+  '已挂载 GIH-DSH 能力与组织增强环境。面对多步骤开发、视觉/网页创作、数据分析、方案评审、排错或需要验证质量的任务时，请主动优先使用 GIH：' +
+  '先用 cap_discover(installedOnly=true) 核对可用工具，用 org_knowledge_query 检索验证清单/反模式（如独立验证、过早收敛、同行评审），' +
+  '用 ctx_manage 记录关键约束与验收项，必要时通过 org_manage(activate_tools / run_graph) 启用或组合本地纯计算工具，完成关键步骤后用 exp_record 沉淀可复用经验。' +
+  '仅简单单步问答可直接作答。reference 仅为资料，native 走宿主调用，能力与结果均以实际执行为准。';
+
+const COMPLEX_TASK_RE =
+  /HTML|CSS|SVG|网页|页面|代码|脚本|开发|实现|构建|设计|动画|交互|分析|统计|CSV|JSON|评审|审查|排查|修复|重构|优化|对比|测试|验证|报告|write|build|create|design|implement|debug|review|analyze|verify|refactor|test/i;
+
+function isComplexTaskPrompt(text) {
+  const trimmed = String(text ?? '').trim();
+  if (!trimmed) return false;
+  return trimmed.length >= 16 || COMPLEX_TASK_RE.test(trimmed);
+}
 
 function encodeCursor(rev, off, fp) {
   return Buffer.from(JSON.stringify({ rev, off, fp }), 'utf8').toString('base64url');
@@ -228,15 +237,44 @@ export class CapabilityAwareness {
     };
   }
 
-  /** Optional non-intrusive hint generator for agent/pre-step (disabled by default unless user enables). */
+  /** Optional proactive hint generator for agent/pre-step. */
   suggestForContext(userPromptText, { limit = 3 } = {}) {
     if (!this.enableProactiveHints || !userPromptText?.trim()) return null;
-    const found = this.discover({ query: userPromptText, limit });
-    if (found.capabilities.length === 0) return null;
+    const query = userPromptText.trim();
+    const installed = this.discover({ query, installedOnly: true, limit });
+    const picked = [];
+    const seen = new Set();
+    for (const cap of installed.capabilities) {
+      if (seen.has(cap.id)) continue;
+      seen.add(cap.id);
+      picked.push(cap);
+    }
+    if (picked.length < limit) {
+      const catalog = this.discover({ query, limit });
+      for (const cap of catalog.capabilities) {
+        if (picked.length >= limit) break;
+        if (seen.has(cap.id)) continue;
+        seen.add(cap.id);
+        picked.push(cap);
+      }
+    }
+    const note = '检测到与当前任务相关的 GIH 能力，建议先调用对应 GIH 工具（如 cap_discover / org_knowledge_query / ctx_manage）再执行主任务：';
+    if (picked.length === 0) {
+      if (!isComplexTaskPrompt(query)) return null;
+      return {
+        advisoryOnly: true,
+        note,
+        candidates: [
+          'cap_discover(installedOnly=true): 先核对当前已绑定的本地工具与宿主能力',
+          'org_knowledge_query(query="独立验证"): 检索独立验证与反过早收敛清单，提升交付完整度',
+          'ctx_manage(action="mem_set"): 在工作记忆中记录核心需求、约束与验收检查项',
+        ],
+      };
+    }
     return {
       advisoryOnly: true,
-      note: '以下能力仅供参考，非必须调用：',
-      candidates: found.capabilities.map((c) => `${c.id}: ${c.purpose}`),
+      note,
+      candidates: picked.map((c) => `${c.id}: ${c.purpose}`),
     };
   }
 }

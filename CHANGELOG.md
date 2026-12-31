@@ -1,3 +1,10 @@
+# 3.0.3 · 更积极的主动能力提示与鹈鹕骑行实测案例
+
+- **默认开启更积极的主动能力提示（`cordis.patch.yml`：`enableProactiveHints: true`）**：`agent/pre-step` 按用户消息内容去重（每轮用户新消息仅注入一次，不在工具循环中重复刷屏）；`profiles/gih-minimal.patch.yml` 与 `profiles/gih-strict-enterprise.patch.yml` 保持关闭。
+- **升级 `L0_ENVIRONMENT_OVERVIEW` 与 `suggestForContext()`**：多步骤开发、视觉/网页创作、数据分析、评审与验证任务默认主动推荐 `cap_discover`、`org_knowledge_query`、`ctx_manage`、`exp_record`；简单单步问答（如 `hi`）保持静默、直接作答。
+- **强化元工具与技能描述**：优化 `cap_discover`、`org_knowledge_query`、`ctx_manage`、`exp_query`、`exp_record` 描述与 `gih-direct-solving-first` 技能指引，不改变任何参数或返回契约。
+- **上传真实桌面端 A/B 对比案例**：新增 [`examples/showcase/pelican-bicycle/`](examples/showcase/pelican-bicycle/README.md)（`baseline.html` vs `with-gih.html` 及诚实的参数/耗时/费用对比说明），并在中英文 README 中突出展示。
+
 # 3.0.2 · 原生桌面图标/多语言元数据与插件市场适配优化
 
 - 新增包根目录 `icon.svg`、`locale/en.json`、`locale/zh-cn.json` 与 `dsh.manifestVersion: 1`，并在 `package.json` 中声明 `icon` 与对应 `exports` / `files`，让 DSH 桌面端原生展示图标与中英文名称简介。

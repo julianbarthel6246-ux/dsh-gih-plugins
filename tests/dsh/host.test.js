@@ -519,3 +519,33 @@ test('Single-entry discovery surfaces Chinese tool descriptions without activati
   assert.ok(refs.capabilities.some(c => c.id === 'data.sql.duckdb' && c.binding === 'reference'));
   assert.deepEqual(ctx.tools.getAll(a).map(tool => tool.name), ['cap_discover']);
 });
+
+test('Proactive hints inject once per user turn and do not duplicate across tool-loop steps', { timeout: 10000 }, async t => {
+  const { ctx, a } = await setup(t, {}, { enableProactiveHints: true, registerSkills: false });
+  const seen = [];
+  class OneCall extends LlmAdapter {
+    async *stream(opts) {
+      const idx = seen.length;
+      seen.push(opts.messages);
+      const block = idx === 0
+        ? { type: 'tool-call', id: 'proactive-1', name: 'cap_discover', arguments: JSON.stringify({ installedOnly: true, limit: 3 }) }
+        : { type: 'text', text: 'done' };
+      yield { type: 'block-start', index: 0, blockType: block.type };
+      yield { type: 'block-end', index: 0, block };
+      yield { type: 'finish', reason: { kind: idx === 0 ? 'tool-calls' : 'stop' } };
+    }
+  }
+  ctx.llm.registerAdapter(['proactive-offline'], new OneCall());
+  a.model.select({ provider: 'proactive-offline', model: 'fixture' });
+  a.followup(createUserMessage({
+    source: { kind: 'user' },
+    content: [{ type: 'text', text: '在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。' }],
+  }));
+  await a.whenIdle();
+  assert.equal(seen.length, 2);
+  const gihStep1 = seen[0].filter(m => m.source?.kind === 'gih-dsh');
+  const gihStep2 = seen[1].filter(m => m.source?.kind === 'gih-dsh');
+  assert.equal(gihStep1.length, 1);
+  assert.match(gihStep1[0].content[0].text, /检测到与当前任务相关的 GIH 能力/);
+  assert.equal(gihStep2.length, 1, 'same user turn must not duplicate proactive hint on step 2');
+});
