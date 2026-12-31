@@ -2,18 +2,18 @@
   "format": 1,
   "title": {
     "en": "GIH-DSH for DeepSeek Harness",
-    "zh-cn": "GIH-DSH · DeepSeek Harness 社区插件"
+    "zh": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
     "en": "Let models in DeepSeek Harness discover tools, inspect examples, and compose local computations on demand, with practical organization methods to draw on.",
-    "zh-cn": "让模型按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
+    "zh": "让模型按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
   },
   "metadata": {
     "categories": {
       "tools": {
         "title": {
           "en": "Tools",
-          "zh-cn": "工具"
+          "zh": "工具"
         }
       }
     }
@@ -23,12 +23,12 @@
       "name": "@gih-dsh/bundle",
       "title": {
         "en": "GIH-DSH · Tool discovery and composition",
-        "zh-cn": "GIH-DSH · 工具发现与组合"
+        "zh": "GIH-DSH · 工具发现与组合"
       },
       "author": "GIH-DSH Contributors",
       "description": {
         "en": "The model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
-        "zh-cn": "让模型按需找工具、看示例、做预检，再组合本地计算。在鹈鹕骑自行车的单文件网页实测中，开启 GIH 的版本在版式、插画细节、动效与交互上表现更丰富。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
+        "zh": "让模型按需找工具、看示例、做预检，再组合本地计算。在鹈鹕骑自行车的单文件网页实测中，开启 GIH 的版本在版式、插画细节、动效与交互上表现更丰富。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
@@ -49,15 +49,15 @@
       },
       "versions": [
         {
-          "version": "3.0.4",
-          "publishTimestamp": 1798710741,
+          "version": "3.0.5",
+          "publishTimestamp": 1798713780,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "4ad711ff865e35ac780ad8074fcfae09a7091d3e"
+            "commit": "9c24ee99cc408c497f105983cf7cec39942fe2a5"
           }
         }
       ]
