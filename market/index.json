@@ -5,8 +5,8 @@
     "zh-cn": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
-    "en": "Let models in DeepSeek Harness discover tools, inspect examples, compose local computations, and draw on practical organization methods—on demand.",
-    "zh-cn": "让 DeepSeek Harness 中的模型按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
+    "en": "More thinking, better results: let models in DeepSeek Harness discover tools, inspect examples, compose local computations, and draw on practical organization methods—on demand.",
+    "zh-cn": "让模型多想一步，以更多思考提升表现：按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
   },
   "metadata": {
     "categories": {
@@ -27,8 +27,8 @@
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "Describe a task; the model discovers tools, reads examples, and composes local computations on demand—parse a CSV once to total a score and count matching rows. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
-        "zh-cn": "你描述任务，模型按需找工具、看示例、组合本地计算——只解析一次 CSV，就能同时求总分、统计达标人数。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
+        "en": "More thinking, better results: the model discovers tools, reads examples, runs preflight checks, and composes local computations on demand—parse a CSV once to total a score and count matching rows. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
+        "zh-cn": "让模型多想一步，以更多思考提升表现：按需找工具、看示例、做预检，再组合本地计算——只解析一次 CSV，就能同时求总分、统计达标人数。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
