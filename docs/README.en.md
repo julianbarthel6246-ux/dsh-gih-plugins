@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use and how to combine them.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.3](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.3) · [简体中文](../README.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.4](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.4) · [简体中文](../README.md) · [MIT](../LICENSE)
 
 GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
 
@@ -30,7 +30,7 @@ node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
 Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**, Git and pnpm. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run the following commands.
 
 ```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.3"
+dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.4"
 dsh --profile headless --dump-config
 ```
 

@@ -412,7 +412,7 @@ export class OrganizationInterface {
       {
         name: 'cap_discover',
         description:
-          '多步骤开发、创作、分析或排错任务开始时建议优先调用，先核对已绑定工具与参考资料。installedOnly=true 仅列已绑定项，支持 cursor 翻页。native 按宿主工具名直接调用，optional 需先激活，reference 无执行接口。',
+          '[任务起步优先] 除纯寒暄/单行常识问答外，任何开发、网页/视觉创作、数据分析、排错或评审任务的第一步请先调用本工具（installedOnly=true）核对已就绪工具与本地计算能力。支持 cursor 翻页。native 按宿主工具名直接调用，optional 需先激活，reference 无执行接口。',
         parameters: {
           ...(single ? { openManager: { type: 'boolean', description: '显式请求在下个步骤打开 org_manage。默认仅查询。' } } : {}),
           query: { type: 'string' },
@@ -455,7 +455,7 @@ export class OrganizationInterface {
       {
         name: 'org_knowledge_query',
         applicability: '查阅组织知识、组织方式和协作方法，例如多人协作、同行评审、独立评审、双盲评审、分工协作与保留少数意见。',
-        description: '涉及网页/工程设计、方案评审、复杂排错或质量验收时，建议主动查阅验证清单与反模式（如独立验证、过早收敛、同行评审）。默认搜索文章并附分层建议。layer 可查组织形态、机制、操作映射和反模式。按 id 读详情，映射不表示已接通。',
+        description: '[方案与验收必查] 在写代码、做页面/视觉设计、方案评审或复杂排错前，请主动检索验证清单与反模式（如“独立验证”“过早收敛”“同行评审”）。默认搜索文章并附分层建议。layer 可查组织形态、机制、操作映射和反模式。按 id 读详情，映射不表示已接通。',
         parameters: {
           query: { type: 'string' },
           id: { type: 'string', description: '按精确 ID 读取来源、适用条件、成本与失败模式，可沿图谱查询' },
@@ -482,7 +482,7 @@ export class OrganizationInterface {
       },
       {
         name: 'org_manage',
-        description: `启用或撤回本代理的工具，也可管理黑板和关系图。新增节点不启动代理。check_graph 只查结构与成员，run_graph 执行当前已启用的本地计算图。可用 cap_inspect 查看示例。支持 action：${actionList}。`,
+        description: `[按需启用与组合] 发现适用的 optional 本地计算工具后，用 activate_tools 启用并用 run_graph 组合执行；也可撤回工具、管理黑板和关系图。新增节点不启动代理。check_graph 只查结构与成员。可用 cap_inspect 查看示例。支持 action：${actionList}。`,
         parameters: {
           action: { type: 'string', required: true, description: actionList },
           params: { type: 'object' },
@@ -511,7 +511,7 @@ export class OrganizationInterface {
       },
       {
         name: 'ctx_manage',
-        description: '多步骤任务中建议用来记录关键需求、约束与验收检查项。查询本步输入估计、读写本代理工作记忆、创建与切换记忆分支。compact 需检查 compacted 字段。',
+        description: '[约束与清单必记] 多步骤任务开始时请用 mem_set 记录核心目标、约束与验收检查项，避免中途遗漏。查询本步输入估计、读写本代理工作记忆、创建与切换记忆分支。compact 需检查 compacted 字段。',
         parameters: {
           action: { type: 'string', required: true, description: 'status | mem_set (params.key, value, ttlMs?, detectConflicts?) | mem_get | mem_delete | branch_create | branch_switch | compact | conflicts | resolve_conflict' },
           params: { type: 'object' },
@@ -520,7 +520,7 @@ export class OrganizationInterface {
       },
       {
         name: 'exp_query',
-        description: '执行相似任务前可检索当前运行实例的历史经验与踩坑假说，执行状态与自述观察分开保存。',
+        description: '[相似任务先查] 执行相似任务或排错前可检索本实例历史经验与踩坑假说，执行状态与自述观察分开保存。',
         parameters: {
           query: { type: 'string' },
           capabilityId: { type: 'string' },
@@ -531,7 +531,7 @@ export class OrganizationInterface {
       },
       {
         name: 'exp_record',
-        description: '完成关键工具调用或修复问题后，建议记录带客观证据关联的经验假设（默认 unverified_hypothesis，不自动固化为永久规则）。',
+        description: '[关键交付后沉淀] 完成关键工具调用、修复缺陷或验收通过后，记录带 traceIds 客观证据的经验假设（默认 unverified_hypothesis，不自动固化为永久规则）。',
         parameters: {
           taskContext: { type: 'string', required: true },
           capabilityId: { type: 'string', required: true },

@@ -242,17 +242,36 @@ test('v3 audit: McpRpcClient ignores JSON null stdout line & non-JSON SSE keepal
   assert.deepEqual(res, { jsonrpc: '2.0', id: 7, result: { ok: true } });
 });
 
-test('v3.0.3: proactive hints engage on complex tasks, stay quiet on trivial pings, and showcase exists', () => {
+test('v3.0.4: proactive hints emit concrete mode-aware first steps, exclude reference noise, and skip trivial pings', () => {
   const rt = createGihRuntime(null, { enableProactiveHints: true, lazyBootstrap: false });
   try {
     const complexHint = rt.awareness.suggestForContext('在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。');
-    assert.ok(complexHint && complexHint.advisoryOnly === true && complexHint.candidates.length > 0);
-    assert.match(complexHint.note, /建议先调用对应 GIH 工具/);
+    assert.ok(complexHint && complexHint.advisoryOnly === true && complexHint.candidates.length >= 3);
+    assert.match(complexHint.note, /【GIH 执行指引】/);
+    const joined = complexHint.candidates.join('\n');
+    assert.match(joined, /cap_discover\(\{"installedOnly":true/);
+    assert.match(joined, /org_knowledge_query\(\{"query":"独立验证 过早收敛 评审","limit":3\}\)/);
+    assert.match(joined, /ctx_manage\(\{"action":"mem_set"/);
+    assert.doesNotMatch(joined, /web\.browser\.playwright|data\.sql\.duckdb/);
+
+    const singleHint = rt.awareness.suggestForContext(
+      '在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。',
+      { bootstrapMode: 'single' }
+    );
+    assert.ok(singleHint);
+    assert.match(singleHint.candidates[0], /"openManager":true/);
+    assert.doesNotMatch(singleHint.candidates[0], /org_knowledge_query/);
+
+    for (const trivial of ['hi', '你好', '谢谢', '1+1', 'ok']) {
+      assert.equal(rt.awareness.suggestForContext(trivial), null, `expected null for ${trivial}`);
+    }
 
     const fallbackAwareness = new CapabilityAwareness(new CapabilityRegistry(), { enableProactiveHints: true });
     const fb = fallbackAwareness.suggestForContext('帮我从零设计一个全新的离线自定义工作流并验证');
-    assert.ok(fb && fb.candidates.some((c) => c.startsWith('cap_discover')));
-    assert.equal(fallbackAwareness.suggestForContext('hi'), null);
+    assert.ok(fb && fb.candidates.some((c) => c.includes('cap_discover')));
+    for (const trivial of ['hi', '你好', '1+1']) {
+      assert.equal(fallbackAwareness.suggestForContext(trivial), null, `expected null fallback for ${trivial}`);
+    }
     fallbackAwareness.dispose();
 
     const patchYml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');

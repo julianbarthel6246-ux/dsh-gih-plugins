@@ -520,10 +520,10 @@ test('Single-entry discovery surfaces Chinese tool descriptions without activati
   assert.deepEqual(ctx.tools.getAll(a).map(tool => tool.name), ['cap_discover']);
 });
 
-test('Proactive hints inject once per user turn and do not duplicate across tool-loop steps', { timeout: 10000 }, async t => {
+test('Proactive hints inject tail-placed guidance once per user turn and re-engage on Turn 2', { timeout: 10000 }, async t => {
   const { ctx, a } = await setup(t, {}, { enableProactiveHints: true, registerSkills: false });
   const seen = [];
-  class OneCall extends LlmAdapter {
+  class TwoTurn extends LlmAdapter {
     async *stream(opts) {
       const idx = seen.length;
       seen.push(opts.messages);
@@ -535,7 +535,7 @@ test('Proactive hints inject once per user turn and do not duplicate across tool
       yield { type: 'finish', reason: { kind: idx === 0 ? 'tool-calls' : 'stop' } };
     }
   }
-  ctx.llm.registerAdapter(['proactive-offline'], new OneCall());
+  ctx.llm.registerAdapter(['proactive-offline'], new TwoTurn());
   a.model.select({ provider: 'proactive-offline', model: 'fixture' });
   a.followup(createUserMessage({
     source: { kind: 'user' },
@@ -546,6 +546,19 @@ test('Proactive hints inject once per user turn and do not duplicate across tool
   const gihStep1 = seen[0].filter(m => m.source?.kind === 'gih-dsh');
   const gihStep2 = seen[1].filter(m => m.source?.kind === 'gih-dsh');
   assert.equal(gihStep1.length, 1);
-  assert.match(gihStep1[0].content[0].text, /检测到与当前任务相关的 GIH 能力/);
+  assert.equal(seen[0].at(-1).source?.kind, 'gih-dsh', 'proactive hint must be appended at the tail for recency');
+  assert.match(gihStep1[0].content[0].text, /【GIH 执行指引】/);
+  assert.match(gihStep1[0].content[0].text, /cap_discover/);
+  assert.match(gihStep1[0].content[0].text, /org_knowledge_query/);
   assert.equal(gihStep2.length, 1, 'same user turn must not duplicate proactive hint on step 2');
+
+  a.followup(createUserMessage({
+    source: { kind: 'user' },
+    content: [{ type: 'text', text: '再帮我排查并修复这段 CSV 汇总脚本的统计偏差。' }],
+  }));
+  await a.whenIdle();
+  assert.equal(seen.length, 3);
+  assert.equal(seen[2].at(-1).source?.kind, 'gih-dsh', 'turn 2 must append a fresh tail-placed hint');
+  assert.match(seen[2].at(-1).content[0].text, /local-tool/);
+  assert.match(seen[2].at(-1).content[0].text, /交叉验证/);
 });

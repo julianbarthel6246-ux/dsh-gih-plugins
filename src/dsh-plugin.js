@@ -404,21 +404,22 @@ export async function mountDsh(ctx, config, createRuntime) {
     const notes = [];
     if (config.injectL0Overview !== false && steps === 1) {
       notes.push(
-        single ? '已挂载 GIH-DSH（single 模式）。多步骤开发、创作、分析或评审任务建议先用 cap_discover(installedOnly=true) 核对能力，显式传 openManager=true 可在下一步打开 org_manage 按需启用其他工具。仅简单单步问答可直接作答。'
-        : bootstrapMode === 'dual' ? '已挂载 GIH-DSH（dual 模式）。多步骤任务建议先用 cap_discover(installedOnly=true) 查工具与知识，按需用 org_manage 启用 cap_inspect 或其他工具（下一步可用）。仅简单单步问答可直接作答。'
+        single ? '已挂载 GIH-DSH（single 模式，默认开启主动协作）。除纯寒暄或单行常识问答外，请第一步直接调用 cap_discover({"installedOnly":true,"openManager":true}) 核对能力并解锁 org_manage，按需启用工具与知识检索。仅纯寒暄或单行常识问答可直接作答。'
+        : bootstrapMode === 'dual' ? '已挂载 GIH-DSH（dual 模式，默认开启主动协作）。除纯寒暄或单行常识问答外，请第一步直接调用 cap_discover({"installedOnly":true}) 查工具与知识，按需用 org_manage 启用 cap_inspect、org_knowledge_query 或其他工具（下一步可用）。仅纯寒暄或单行常识问答可直接作答。'
         : Boolean(core)
-          ? '已挂载 GIH-DSH（minimal 模式）。多步骤任务建议先用 cap_discover(installedOnly=true) 核对可用能力、用 cap_inspect 查用法。reference 仅供参考，native 由宿主裁定。按需查 kind=gih-meta、installedOnly=true、limit=9（含知识、预检、组合、记忆与经验），按 next 提示用 org_manage 启用。仅简单单步问答可直接作答。'
+          ? '已挂载 GIH-DSH（minimal 模式，默认开启主动协作）。除纯寒暄或单行常识问答外，请第一步直接调用 cap_discover({"installedOnly":true}) 核对可用能力、用 cap_inspect 查用法。reference 仅供参考，native 由宿主裁定。按需查 kind=gih-meta、installedOnly=true、limit=9（含知识、预检、组合、记忆与经验），按 next 提示用 org_manage 启用。仅纯寒暄或单行常识问答可直接作答。'
           : L0_ENVIRONMENT_OVERVIEW
       );
     }
-    if (config.enableProactiveHints) {
+    const lastMsg = decision.messages.at(-1);
+    if (config.enableProactiveHints && (steps === 1 || lastMsg?.source?.kind === 'user')) {
       const user = decision.messages.filter((m) => m.source?.kind === 'user').at(-1);
       const text = Array.isArray(user?.content)
         ? user.content.filter((b) => b.type === 'text').map((b) => b.text).join(' ')
         : (typeof user?.content === 'string' ? user.content : '');
       const sliced = text?.slice(0, 2048) ?? '';
       if (sliced && sliced !== lastHintedUserText) {
-        const hint = (rt ?? shared).awareness.suggestForContext(sliced);
+        const hint = (rt ?? shared).awareness.suggestForContext(sliced, { bootstrapMode });
         if (hint) notes.push(hint.note, ...hint.candidates);
         lastHintedUserText = sliced;
       }
@@ -429,7 +430,7 @@ export async function mountDsh(ctx, config, createRuntime) {
       source: { kind: 'gih-dsh', form: 'catalog' },
       content: [{ type: 'text', text: notes.join('\n') }],
     });
-    return { ...decision, messages: [info, ...decision.messages] };
+    return { ...decision, messages: [...decision.messages, info] };
   });
 
   ctx.on('agent/disposed', ({ agent }) => {

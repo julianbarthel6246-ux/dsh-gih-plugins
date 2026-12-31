@@ -1,6 +1,6 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "Tool discovery and composition for DeepSeek Harness. Models can inspect examples, choose tools on demand and combine local computations.",
   "icon": "./icon.svg",
   "license": "MIT",

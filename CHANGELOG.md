@@ -1,3 +1,11 @@
+# 3.0.4 · 强化主动调用指引与尾置高权重提示
+
+- **尾置高权重提示（`src/dsh-plugin.js`）**：将 `agent/pre-step` 的 `gih-dsh` 提示从消息头部（index 0）改为追加到消息列表末尾（紧邻最新用户消息），提升长上下文与第 2+ 轮对话中的模型注意力权重，同时对工具循环第 2 步不重复注入，避免干扰工具返回与 KV-cache。
+- **剔除不可调用的 `reference` 噪声（`src/capability-awareness.js`）**：只要运行时存在已绑定工具（真实 DSH 环境始终满足），主动提示不再混入仅作资料参考的 `reference` 条目（如 `web.browser.playwright`、`data.sql.duckdb`），避免模型看到无法执行的能力而忽略整条指引。
+- **按任务域生成可直接照抄的 JSON 起步调用**：区分视觉/网页/SVG、数据/CSV/JSON、代码/排错/重构、评审/方案与通用非寒暄任务，直接给出匹配 `bootstrapMode`（`full` / `minimal` / `dual` / `single`）的具体工具名与 JSON 参数示例，仅排除纯寒暄与简单四则运算。
+- **强化 `L0_ENVIRONMENT_OVERVIEW`、元工具描述与技能指引**：为 `cap_discover`、`org_knowledge_query`、`ctx_manage`、`org_manage`、`exp_query`、`exp_record` 增加明确行动前缀（不改变任何参数或返回契约），并将 `gih-direct-solving-first` 升级为默认两步核验流程。
+- **回归测试增强**：验证尾置插入、第 2 步去重、第 2 轮新任务重新注入、剔除 `reference` 噪声、`single` 模式遵循与纯寒暄静默。
+
 # 3.0.3 · 更积极的主动能力提示与鹈鹕骑行实测案例
 
 - **默认开启更积极的主动能力提示（`cordis.patch.yml`：`enableProactiveHints: true`）**：`agent/pre-step` 按用户消息内容去重（每轮用户新消息仅注入一次，不在工具循环中重复刷屏）；`profiles/gih-minimal.patch.yml` 与 `profiles/gih-strict-enterprise.patch.yml` 保持关闭。
