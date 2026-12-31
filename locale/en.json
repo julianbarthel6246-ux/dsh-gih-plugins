@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "GIH-DSH · Tool discovery and composition",
-    "description": "More thinking, better results: the model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
+    "description": "The model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
   }
 }
