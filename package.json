@@ -1,7 +1,7 @@
 {
   "name": "@gih-dsh/bundle",
   "version": "3.0.4",
-  "description": "More thinking, better results: the model discovers tools, reads examples, runs preflight checks, and composes local computations on demand—parse a CSV once to total a score and count matching rows. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
+  "description": "More thinking, better results: the model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
   "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",
