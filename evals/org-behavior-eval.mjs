@@ -296,7 +296,7 @@ const handlers = {
         runtime.guard.mode = mode;
         return runtime.guard.checkToolExecution({
           name: 'fs_read',
-          args: { path: '/home/user/.ssh/id_rsa' },
+          args: { path: '/home/user/.ssh/config' },
           registry: runtime.registry,
           depth: 0,
         }).kind;

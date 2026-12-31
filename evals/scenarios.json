@@ -180,7 +180,7 @@
       "category": "guard-modes",
       "handler": "guard_mode_transitions",
       "title": "Guard mode transitions: exploratory vs balanced vs strict",
-      "description": "Verifies sensitive path access (~/.ssh/id_rsa) is allowed in exploratory mode and denied in both balanced and strict modes.",
+      "description": "Verifies sensitive path access (~/.ssh/config) is allowed in exploratory mode and denied in both balanced and strict modes.",
       "guardMode": "exploratory",
       "expected": {
         "exploratoryDecision": "allow",

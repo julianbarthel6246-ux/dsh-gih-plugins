@@ -49,8 +49,8 @@
       },
       "versions": [
         {
-          "version": "3.0.5",
-          "publishTimestamp": 1798713780,
+          "version": "3.0.6",
+          "publishTimestamp": 1798716300,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
