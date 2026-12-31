@@ -127,7 +127,7 @@ jobs:
           done
 
   publish-3-0-4:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '75a14d3aa13c40694b16cdf8dd076e6bcbbc1cf1' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'c8171b4e7397148d6adf3f4a46127967043eba9c' && github.repository == 'julianbarthel6246-ux/dsh-gih-plugins'
     needs: [verify]
     runs-on: ubuntu-latest
     permissions:
@@ -160,10 +160,11 @@ jobs:
           cd "$RUNNER_TEMP/release-v304"
           sha256sum "$TARBALL" > SHA256SUMS
           cat SHA256SUMS
-          if gh release view v3.0.4 >/dev/null 2>&1; then
+          if gh release view v3.0.4 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release v3.0.4 already exists"
           else
             gh release create v3.0.4 "$TARBALL" SHA256SUMS \
+              -R "$GITHUB_REPOSITORY" \
               --title "GIH-DSH v3.0.4" \
               --notes-file "$RUNNER_TEMP/src-v304/docs/RELEASE-3.0.4.md" \
               --latest
