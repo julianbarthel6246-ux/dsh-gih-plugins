@@ -1,3 +1,9 @@
+# 3.0.5 · 修复 DSH 中文元数据语言标识
+
+- **修复插件卡片与详情的中文标题、简介回退为英文**：DSH 内置语言 id 为 `zh` / `en`（`dsh-client-locale` 的 `LOCALE_IDS`），插件 `locale/<id>.json` 的文件名会直接作为语言键。此前使用 `zh-cn.json`，生成的键与界面查找的 `zh` 不一致，因此总是回退 `en`。现已更名为 `locale/zh.json`。
+- **市场索引同步使用 `zh` 键**：`market/index.json` 的栏目名、插件标题/简介及分类标题由 `zh-cn` 改为 `zh`，与市场客户端的 `resolveText` 一致；`scripts/check-market.mjs` 和新增的 `tests/unit/locale-metadata.test.js` 会阻止旧键名回归。
+- **校验与自检同步**：`scripts/validate-assets.js`、`bin/gih-dsh.mjs doctor` 改为检查 `locale/en.json` 与 `locale/zh.json`，并拒绝残留的 `locale/zh-cn.json`。
+
 # 3.0.4 · 强化主动调用指引与尾置高权重提示
 
 - **尾置高权重提示（`src/dsh-plugin.js`）**：将 `agent/pre-step` 的 `gih-dsh` 提示从消息头部（index 0）改为追加到消息列表末尾（紧邻最新用户消息），提升长上下文与第 2+ 轮对话中的模型注意力权重，同时对工具循环第 2 步不重复注入，避免干扰工具返回与 KV-cache。

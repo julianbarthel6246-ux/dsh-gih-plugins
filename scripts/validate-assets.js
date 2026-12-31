@@ -220,7 +220,7 @@ if (!existsSync(rootIconPath)) {
   if (!iconBytes.toString('utf8').trimStart().startsWith('<svg')) manifestIssues.push('icon.svg must start with <svg');
   if (!iconBytes.equals(marketIconBytes)) manifestIssues.push('icon.svg must match market/icons/gih-dsh.svg');
 }
-for (const loc of ['en.json', 'zh-cn.json']) {
+for (const loc of ['en.json', 'zh.json']) {
   const locPath = join(ROOT, 'locale', loc);
   if (!existsSync(locPath)) {
     manifestIssues.push(`missing locale/${loc}`);
@@ -233,6 +233,9 @@ for (const loc of ['en.json', 'zh-cn.json']) {
       manifestIssues.push(`locale/${loc} missing non-empty meta.description`);
     }
   }
+}
+if (existsSync(join(ROOT, 'locale', 'zh-cn.json'))) {
+  manifestIssues.push('locale/zh-cn.json is not recognized by DSH locale resolution; use locale/zh.json');
 }
 if (manifestIssues.length > 0) {
   console.error('FAIL: Manifest/icon/locale validation failed:', manifestIssues);

@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.0.4
+  version: 3.0.5
 ---
 
 # 默认优先启动 GIH 两步核验流程

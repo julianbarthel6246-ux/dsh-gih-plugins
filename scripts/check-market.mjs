@@ -16,7 +16,19 @@ try {
   ({evaluatePluginCompatibility:evalCompat}=await import(pathToFileURL(req.resolve('@deepseek-ai/dsh-app-boot'))));
 } catch {}
 const url='https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json';
-const index=parseMarketIndex(JSON.parse(readFileSync('market/index.json','utf8')),url);
+const raw=JSON.parse(readFileSync('market/index.json','utf8'));
+for (const [label,text] of [
+  ['title',raw.title],
+  ['description',raw.description],
+  ['categories.tools.title',raw.metadata?.categories?.tools?.title],
+  ['plugins[0].title',raw.plugins?.[0]?.title],
+  ['plugins[0].description',raw.plugins?.[0]?.description],
+]) {
+  assert.equal(typeof text?.en,'string',label+' must include en');
+  assert.ok(typeof text?.zh==='string'&&text.zh.trim(),label+' must include non-empty zh (DSH built-in locale id)');
+  assert.equal(Object.hasOwn(text??{},'zh-cn'),false,label+' must not use zh-cn');
+}
+const index=parseMarketIndex(raw,url);
 assert.equal(index.plugins.length,1);
 const [plugin]=index.plugins;
 assert.equal(plugin.name,pkg.name);

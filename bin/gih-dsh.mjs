@@ -396,7 +396,7 @@ function runDoctor(env, flags) {
     env.counts.layerAntipatterns >= 30;
   const localToolsOk = env.counts.localToolsCount >= 12;
   const iconExists = existsSync(join(ROOT_DIR, 'icon.svg'));
-  const localesOk = existsSync(join(ROOT_DIR, 'locale', 'en.json')) && existsSync(join(ROOT_DIR, 'locale', 'zh-cn.json'));
+  const localesOk = existsSync(join(ROOT_DIR, 'locale', 'en.json')) && existsSync(join(ROOT_DIR, 'locale', 'zh.json'));
   const healthy = nodeOk && domainsOk && knowledgeOk && layersOk && localToolsOk && iconExists && localesOk;
 
   const report = {
