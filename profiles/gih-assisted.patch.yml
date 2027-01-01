@@ -1,0 +1,10 @@
+- insert:
+  - id: gih-dsh
+    name: '@gih-dsh/bundle'
+    config:
+      # 推荐新安装使用的辅助档：初始展示 cap_discover、cap_inspect、org_manage（3 个入口）
+      workMode: assisted
+      maxActiveTools: 24
+      maxSubagentDepth: 3
+      ephemeralTimeoutMs: 5000
+      guardMode: balanced

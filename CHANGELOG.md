@@ -1,3 +1,29 @@
+# 3.2.0 · 自主评议与独立判断
+
+- 汇入 3.1 的三档模式、工具学习、可质疑与遗忘的经验，以及 DSH 原生多智能体协作。保留旧配置映射。
+- 增加按目标版本发起的评议、异议回应与可追溯验收。按评议者核对派工、接收和报告范围，严格区分原始材料和局部片段，限制事后转换。
+- 统一中英文机制数、安装与回退说明。市场验证同时检查索引版本与固定提交，并在 CI 执行负例。
+- [版本说明](docs/RELEASE-3.2.0.md) · [v3.3 构想](docs/ROADMAP-3.3.md)
+
+# 3.1.0-rc.2 · 独立审查阻断项修复、真实 DSH 原生多智能体协作验证与知识库质量升级（候选版）
+
+- **阻断项 #1 修复（M3 / `src/client.js`）**：`GihWorkModeCard` 改为返回真实 React 元素（支持 `summary` 与 `page` 视图、`useSyncExternalStore` 实时订阅、无障碍 `role="radiogroup"` 3 档单选按钮、只读/不可用/冲突/错误提示与放弃/重试控件）；`GihWorkModeController` 对齐真实 DSH `ConfigForm` 契约（`mutate([{ op: 'set', path: ['workMode'], value }], expectedRevision) => Promise<boolean>`、两参 `set(field, value)`、引用稳定 `getSnapshot()`），修复 Cordis 可选服务 `ctx.get('locale')` 安全读取。
+- **阻断项 #2 修复（R3 / `src/dsh-collaboration.js` & `src/dsh-plugin.js`）**：`bindAssignment` 改为严格唯一身份交集校验，禁止调用方 `childSessionId` 覆盖 `receipt.resolvedChildSessionId`，所有校验在状态变更前原子完成（失败保持回执未绑定、任务状态不变）；真实 DSH `subagent/start` 通过 `ctx.subagents.namesOf(ctx.agents.get(info.id)).self` 权威解析子代理名称，`ctx.subagents.resolveName` 补齐必填 `AbortSignal`。
+- **阻断项 #3 修复（R4 / `src/dsh-collaboration.js` & `src/organization-interface.js`）**：`acceptDeliverable` 强制唯一 `resultId`、显式 `passed: true`（移除 `params.passed !== false` 危险默认值）、活跃 `goalVersion`/`planRevision`、非 `closed` 方案状态（修复 `rec?.state` 传递）及核验来源（`self_report` / `self_check` / `independent_verification`），禁止批量批准冲突产物（183 vs 143），保留可追溯 `acceptanceHistory`。
+- **阻断项 #4 修复（E1 / `src/experience-store.js` & `src/index.js`）**：`refuteExperience` 将跨版本轨迹路由至 `scope_changed`（标记 `stale: true` 而非 `refuted`）；同版本 `ok: true` 轨迹若仅提供文本 `conflictBasis` 或调用方自填布尔值，降级为 `challenge`（不置 `refuted`）；仅在宿主真实轨迹失败或声明式 `independentCheck` 在宿主实测 `resultSummary`/`observedValue` 上验证矛盾时允许 `refuted`。
+- **真实 DSH 原生多智能体协作验证（`tests/dsh/v31-dsh-host.test.js`）**：移除手动 `ctx.emit('subagent/start')`，改用真实 `@deepseek-ai/dsh-subagent` + `@deepseek-ai/dsh-subagent-spawn-in-process` + `@deepseek-ai/dsh-tool-subagent` + `@deepseek-ai/dsh-session-persistence-jsonl` 在不先调用 `cap_discover` 的情况下真实启动两个独立子会话，动态解析订单 CSV（`001,60 / 002,83 / 001,40` -> 183 vs 143，以及 `001,41` -> 184/143 变更反硬编码证明）。
+- **组织知识库质量升级（`knowledge/layers/mechanisms.json`）**：全部 50 条原子机制的 `simplification`、`exit_conditions`、`single_agent_fallback` 与 `source_basis` 实现 50/50 唯一（彻底消除 41/50 模板化重复文案）。
+- **回归测试与诚实验收**：新增 `tests/unit/v31-rc2-review-fixes.test.js`，完整覆盖独立审查 5 项失败用例及扩展边界；更新 `docs/V3.1_ACCEPTANCE_REPORT.md` 与 `docs/V3.1_REPRO_GUIDE.md`。本版仍为本地候选包，暂不线上发布。
+
+# 3.1.0-rc.1 · 三档工作模式、渐进学习、可遗忘经验与真实 DSH 多智能体协作（候选版）
+
+- **主线 1（最小启动核心与三档工作模式）**：新增 `src/work-mode.js` 统一 `workMode`（`autonomous` / `assisted` / `guided` -> 1 / 3 / 9 入口）与旧配置兼容优先级（`off` > `workMode` > `bootstrapMode` > `minimalBootstrap` > 默认 `guided`，显式 `false` 作为上限）；接入 DSH 原生 `Config`（`.volatile()`）与设置页控件（`src/client.js`）；移除强制起步流程与关键词路由（`VISUAL_TASK_RE`、`buildDomainFirstSteps`），默认 `enableProactiveHints: false`；新增 `profiles/gih-assisted.patch.yml`。
+- **主线 2（陌生工具自主发现与渐进学习）**：`org_manage` 新增 `describe_action` 由单一权威描述符表驱动；12 个内置本地工具补齐合法示例、反例、限制与 `outputSchema`；支持动态注册未知运行时工具的完整生命周期（发现、学习、字段级校验 `executed: false`、直接数组调用与组合、撤回及契约变更失效与缓存清理）。
+- **主线 3（模块化人类组织知识）**：50 条原子机制补齐 `minimal_practice`、`failure_conditions`、`simplification`、`exit_conditions`、`single_agent_fallback`；新增 10 条多智能体关系与协作形态（共 115 种形态），支持「防止跑偏」「互相挑错」「保留反对意见」等中文日常检索及 `org_knowledge_query({ id, view: "practice" })`，并标注当前宿主实时可用性。
+- **主线 4（可质疑、可修订、可遗忘的经验机制）**：确立 4 种基础状态（`unverified_hypothesis` / `verified` / `refuted` / `superseded`）+ 正交适用性标记（`stale` / `evidence_missing` / `expired`）；严格校验门禁拒绝自述与仅 `executed !== false` 升级；新增 `challenge_experience`、`refute_experience`、`forget_experience` 与原子 `supersedesId`/`expectedRevision`，遗忘时同步清除主库、索引、反向引用与学习包缓存。
+- **主线 5（多智能体关系表达与真实 DSH 协作）**：新增 `src/organization-plan.js`（v2 方案，分离有环多重关系图与无环硬任务依赖图并报告精确 `cyclePath`）与 `src/dsh-collaboration.js`（不要求先调用 `cap_discover` 即可有界观测 `tools/result` 与 `subagent/start`/`subagent/end`，支持目标版本变更重审、旧结果隔离与无委托能力诚实降级）。
+- **文档与验收**：更新 `README.md`、`docs/USER_GUIDE.md`、`docs/UNIMPLEMENTED_AND_DEFERRED.md`，新增 `docs/V3.1_ACCEPTANCE_REPORT.md` 与 `docs/V3.1_REPRO_GUIDE.md`。本版为本地候选包，尚未线上发布。
+
 # 3.0.6 · 市场扫描兼容性与发布准备
 
 - **修复安全扫描误报，不改变运行行为**：`src/capability-factory.js` 的 Python 沙箱改为从 builtins 命名空间解析内建执行函数，避免把合法的运行时代码误报为 shell 命令执行；`evals/org-behavior-eval.mjs` 的 guards 夹具路径改为同属敏感路径的 `~/.ssh/config`，继续验证探索/平衡/严格三种模式的放行与拦截。

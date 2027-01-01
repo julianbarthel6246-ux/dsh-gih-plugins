@@ -31,7 +31,7 @@ export function parseCsv(text, delimiter = ',', inferNumbers = true) {
         // Keep padded identifiers, big integers and non-decimal literals intact.
         const numeric = inferNumbers && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(raw) &&
           Number.isFinite(n) && (!Number.isInteger(n) || Number.isSafeInteger(n));
-        row[headers[i]] = numeric ? n : raw;
+        row[headers[i]] = numeric ? (n === 0 ? 0 : n) : raw;
       });
       rows.push(row);
     }

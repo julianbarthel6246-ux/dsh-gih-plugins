@@ -212,8 +212,8 @@ test('Challenge 6: Wrong historical experience detection & counterexample refuta
   const tr1 = rt.experience.recordTrace({
     capabilityId: 'gih_unit_convert',
     version: '1.0.0',
-    action: 'convert km->m',
-    observedResult: '1000',
+    action: 'convert 0C->C',
+    observedResult: { value: 0 },
     ok: true,
   });
   const hyp = rt.experience.recordExperience({
@@ -222,6 +222,7 @@ test('Challenge 6: Wrong historical experience detection & counterexample refuta
     actionDescription: 'convert C to F',
     observedResultDescription: 'claimed 0C = 0F',
     interpretationDescription: 'gih_unit_convert returns Celsius unchanged for Fahrenheit',
+    claimSpec: { field: 'value', operator: 'eq', expected: 0 },
     traceIds: [tr1.trace_id],
   });
 
@@ -233,12 +234,13 @@ test('Challenge 6: Wrong historical experience detection & counterexample refuta
     capabilityId: 'gih_unit_convert',
     version: '1.0.0',
     action: 'convert 0C->F',
-    observedResult: '32F',
+    observedResult: { value: realOut.value },
     ok: true,
   });
   const refuted = rt.experience.refuteWithCounterexample(hyp.experience_id, {
     counterexampleTraceId: tr2.trace_id,
     note: 'Real execution returned 32F for 0C, refuting erroneous historical claim.',
+    independentCheck: { field: 'value', operator: 'eq', expected: 0 },
   });
   assert.equal(refuted.ok, true);
   assert.equal(refuted.experience.interpretation.status, 'refuted');
@@ -349,7 +351,14 @@ test('Challenge 9: Cross-task experience promotion to skill draft & Developer SD
     interpretationDescription: 'Use gih_code_inspect for zero-eval JS symbol discovery',
     traceIds: [tr.trace_id],
   });
-  rt.experience.updateStatus(exp.experience_id, 'verified', 'Confirmed by trace');
+  rt.experience.updateStatus(exp.experience_id, 'verified', 'Confirmed by independent check', {
+    verification: {
+      checkerType: 'independent_checker',
+      targetTraceId: tr.trace_id,
+      assertion: 'extracted 2 exports cleanly',
+      checkResult: 'passed',
+    },
+  });
 
   const draft = rt.experience.promoteToSkillDraft(exp.experience_id);
   assert.equal(draft.ok, true);

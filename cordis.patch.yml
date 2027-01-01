@@ -2,9 +2,11 @@
   - id: gih-dsh
     name: '@gih-dsh/bundle'
     config:
-      enableProactiveHints: true
+      # 推荐新安装选择 workMode: assisted（辅助 · 初始 3 个入口）；
+      # 为避免升级时强改存量默认值，此处不强制写死 workMode，可在 DSH 设置页三选一或参考 profiles/gih-assisted.patch.yml。
+      enableProactiveHints: false
+      injectL0Overview: true
       maxActiveTools: 24
       maxSubagentDepth: 3
       ephemeralTimeoutMs: 5000
-      injectL0Overview: true
       guardMode: balanced

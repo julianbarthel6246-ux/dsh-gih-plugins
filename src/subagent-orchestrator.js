@@ -13,7 +13,7 @@ export class SubagentOrchestrator {
 
   /** Stigmergy blackboard write with optional Compare-And-Swap (expectedVersion). */
   blackboardWrite({ key, value, owner = 'main', status = 'open', expectedVersion = null }) {
-    if (!key) return { ok: false, error: 'Blackboard key is required.' };
+    if (typeof key !== 'string' || !key.trim()) return { ok: false, error: 'Blackboard key must be a non-empty string.' };
     const existing = this.blackboard.get(key);
     const actualVersion = existing ? existing.version : 0;
     if (expectedVersion !== null && actualVersion !== expectedVersion) {

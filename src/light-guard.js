@@ -5,15 +5,24 @@
  */
 
 const DEFAULT_SENSITIVE_PATTERNS = [
-  /\/\.ssh(\/|$)/i,
-  /\/\.aws(\/|$)/i,
-  /\.credentials\.yaml$/i,
-  /\/\.gnupg(\/|$)/i,
+  /(?:^|\/)\.ssh(?:\/|$)/i,
+  /(?:^|\/)\.aws(?:\/|$)/i,
+  /\.credentials\.yaml(?:$|[?#\s])/i,
+  /(?:^|\/)\.gnupg(?:\/|$)/i,
 ];
 
 function collectNormalizedStrings(value, out = [], seen = new Set()) {
   if (typeof value === 'string') {
-    out.push(value.replace(/\\/g, '/'));
+    const trimmed = value.trim().replace(/\\/g, '/');
+    out.push(trimmed);
+    if (trimmed.includes('%')) {
+      try {
+        const decoded = decodeURIComponent(trimmed).trim().replace(/\\/g, '/');
+        if (decoded !== trimmed) out.push(decoded);
+      } catch {
+        // Malformed percent-encoding stays checked via raw trimmed string.
+      }
+    }
     return out;
   }
   if (!value || typeof value !== 'object' || seen.has(value)) return out;

@@ -1,4 +1,4 @@
-export type GuardMode = 'exploratory' | 'balanced' | 'strict';
+export type GuardMode = 'permissive' | 'exploratory' | 'balanced' | 'strict';
 export type TrustTier = 'host-policy' | 'T0-core' | 'T1-verified-plugin' | 'T2-community' | 'T3-ephemeral' | 'T3-untrusted';
 export type McpTransport = 'stdio' | 'streamable-http' | 'mock';
 export type CapabilityProfile =
@@ -12,6 +12,11 @@ export type CapabilityProfile =
 export type ExperienceStatus = 'unverified_hypothesis' | 'verified' | 'refuted' | 'superseded';
 
 export type OrgManageAction =
+  | 'describe_action' | 'check_org' | 'revise_org' | 'close_org'
+  | 'prepare_assignment' | 'bind_assignment' | 'org_status'
+  | 'record_deliverable' | 'record_verification' | 'compare_deliverables' | 'accept_deliverable'
+  | 'prepare_review' | 'record_judgment' | 'review_status' | 'close_review'
+  | 'challenge_experience' | 'refute_experience' | 'forget_experience'
   | 'sketch_org' | 'activate_org' | 'downscale_budget' | 'shed'
   | 'check_graph' | 'run_graph' | 'filter_forms' | 'trace_form' | 'trace_dsh_op' | 'diagnose_antipattern'
   | 'activate_tools'
@@ -41,6 +46,7 @@ export interface GihConfig {
   ledgerStoragePath?: string | null;
   storageBaseDir?: string | null;
   registerSkills?: boolean;
+  workMode?: WorkMode;
   /** DSH only. Expose discovery, inspection and activation at startup. */
   minimalBootstrap?: boolean;
   bootstrapMode?: BootstrapMode;
@@ -669,16 +675,113 @@ export declare class OrgKnowledgeSpace {
   getLayerStats(): Record<string,number>;
 }
 
+export type ClaimOperator = 'eq' | 'neq' | 'gte' | 'gt' | 'lte' | 'lt' | 'includes' | 'length_eq' | 'length_gte';
+
+export interface ExperienceClaimSpec {
+  field?: string | null;
+  metric?: string | null;
+  operator: ClaimOperator;
+  expected: unknown;
+  applicability?: string | null;
+  scopeKind?: 'sample' | 'class';
+  claimKind?: 'metric' | 'availability';
+  applicabilityDomain?: unknown;
+}
+
+export interface RecordTraceInput {
+  capabilityId: string;
+  capabilityVersion?: string;
+  version?: string;
+  contractHash?: string | null;
+  parentTraceId?: string | null;
+  action?: string | null;
+  observedResult?: unknown;
+  delivered?: boolean;
+  executed?: boolean;
+  executionOk?: boolean;
+  ok?: boolean;
+  businessOk?: boolean | 'unknown';
+  error?: string | null;
+  code?: string | null;
+  errorCode?: string | null;
+  stage?: string | null;
+  stepIndex?: number | null;
+  proposalHash?: string | null;
+  fieldPath?: string | null;
+  durationMs?: number;
+  dryRunOnly?: boolean;
+  args?: unknown;
+  inputDigest?: string | null;
+  argsSummary?: Record<string, unknown> | null;
+  resultSummary?: Record<string, unknown> | null;
+}
+
+export interface RecordExperienceInput {
+  taskContext: string;
+  capabilityId: string;
+  actionDescription?: string;
+  observedResultDescription?: string;
+  interpretationDescription: string;
+  applicabilityConditions?: string[];
+  claimSpec?: ExperienceClaimSpec | null;
+  traceIds: string[];
+  supersedesId?: string | null;
+  expectedRevision?: number | null;
+  ttlMs?: number | null;
+}
+
+export interface RefuteExperienceInput {
+  id: string;
+  counterexampleTraceId: string;
+  claim?: string;
+  conflictBasis?: string;
+  independentCheck?: Record<string, unknown> | null;
+  applicability?: string | null;
+  note?: string;
+  expectedRevision?: number | null;
+}
+
+export interface RefuteExperienceResult {
+  ok: boolean;
+  refuted?: boolean;
+  downgradedTo?: 'challenge' | 'scope_changed';
+  code?: string;
+  downgradeReason?: string;
+  id?: string;
+  status?: ExperienceStatus;
+  disputed?: boolean;
+  revision?: number;
+  applicabilityFlags?: Record<string, boolean>;
+  challenge?: Record<string, unknown>;
+  counterexample?: Record<string, unknown>;
+  experience?: Record<string, unknown>;
+  note?: string;
+  error?: string;
+}
+
 export declare class ExperienceStore {
-  constructor(options?: { storagePath?: string | null });
-  recordTrace(trace: { capabilityId: string; action: string; observedResult: string; ok: boolean }): Readonly<ExperienceTrace>;
+  constructor(options?: {
+    storagePath?: string | null;
+    maxTraces?: number;
+    maxExperiences?: number;
+    ttlMs?: number;
+    namespace?: string | null;
+    allowPersistence?: boolean;
+  });
+  recordTrace(trace: RecordTraceInput): Readonly<ExperienceTrace>;
   getRecentTraces(capabilityId?: string, limit?: number): ReadonlyArray<ExperienceTrace>;
-  recordExperience(entry: { taskContext: string; capabilityId: string; actionDescription?: string; observedResultDescription?: string; interpretationDescription: string; traceIds: string[] }): ExperienceEntry;
-  refuteWithCounterexample(experienceId: string, opts: { counterexampleTraceId: string; note?: string }): { ok: boolean; experience?: Record<string, unknown>; error?: string };
+  recordExperience(entry: RecordExperienceInput): Record<string, unknown>;
+  challengeExperience(opts: { id: string; reason: string; challenger?: string; counterexampleTraceId?: string | null; expectedRevision?: number | null }): Record<string, unknown>;
+  refuteExperience(opts: RefuteExperienceInput): RefuteExperienceResult;
+  refuteWithCounterexample(
+    experienceId: string,
+    opts: { counterexampleTraceId: string; note?: string; claim?: string; conflictBasis?: string; independentCheck?: Record<string, unknown> | null; applicability?: string | null }
+  ): RefuteExperienceResult;
+  forgetExperience(opts: { id: string; reason?: string; expectedRevision?: number | null }): Record<string, unknown>;
   promoteToSkillDraft(experienceId: string): { ok: boolean; name?: string; kind?: string; installed?: boolean; content?: string; error?: string };
-  updateStatus(experienceId: string, status: ExperienceStatus, reason?: string): ExperienceEntry | null;
+  updateStatus(experienceId: string, status: ExperienceStatus, reason?: string, opts?: { verification?: Record<string, unknown> | null; expectedRevision?: number | null }): Record<string, unknown>;
   deleteExperience(experienceId: string): boolean;
-  query(options?: { query?: string; capabilityId?: string; includeRefuted?: boolean; limit?: number }): { experiences: ExperienceEntry[] };
+  query(options?: { query?: string; capabilityId?: string; includeRefuted?: boolean; limit?: number }): { experiences: ExperienceEntry[]; totalMatched?: number };
 }
 
 export declare class LightGuard {
@@ -714,11 +817,12 @@ export declare class OrganizationInterface {
     dependencyResolver?: DependencyResolver | null;
     modelRouter?: MultiModelRouter | null;
   });
-  mountMetaTools(): string[];
+  mountMetaTools(options?: { single?: boolean; workMode?: WorkMode | 'dual' | 'off' | null }): string[];
   handleCapCreate(args: Record<string, unknown>): Promise<Record<string, unknown>>;
   handleCtxManage(args: Record<string, unknown>, messages?: HostMessage[]): Promise<Record<string, unknown>>;
-  handleOrgManage(args: { action: OrgManageAction; [key: string]: unknown }): Record<string, unknown>;
+  handleOrgManage(action: OrgManageAction | string, params?: Record<string, unknown>, exec?: Record<string, unknown> | null): Record<string, unknown>;
   cleanupEphemeral(): void;
+  dispose(): void;
 }
 
 export declare class EventLedger {
@@ -956,3 +1060,241 @@ export declare function generatePluginScaffold(options: {
   targetDir: string;
   description?: string;
 }): { ok: boolean; dir: string; toolName: string; files: string[] };
+
+// === GIH-DSH v3.1 Additions ===
+export type WorkMode = 'autonomous' | 'assisted' | 'guided';
+
+export interface ResolvedWorkMode {
+  workMode: WorkMode | 'dual' | 'off';
+  effectiveBootstrapMode: 'off' | 'single' | 'dual' | 'minimal' | 'full';
+  singleEntry: boolean;
+  disabled: boolean;
+  entryTools: string[];
+  deferredTools: string[];
+  promptPolicy: {
+    level: 'none' | 'minimal' | 'guided';
+    injectStartupNote: boolean;
+    startupNote: string;
+    allowDiagnosticHints: boolean;
+    capDiscoverDescription: string;
+    judgmentPrinciple: string;
+  };
+  skillPolicy: {
+    registerSkills: boolean;
+    neutralOnly: boolean;
+  };
+  source: string;
+  explicitDisabledFlags: {
+    enableProactiveHints: boolean;
+    injectL0Overview: boolean;
+    registerSkills: boolean;
+  };
+  legacyDualNotice: boolean;
+  invalidWorkMode: { valid: false; code: string; field: string; error: string } | null;
+}
+
+export declare const WORK_MODE_VALUES: readonly WorkMode[];
+export declare const WORK_MODE_COPY: Record<string, { capDiscoverDescription: string; preStepNote: string }>;
+export declare const Config: unknown;
+export declare function resolveMode(rawConfig?: Record<string, unknown>, options?: { defaultWorkMode?: WorkMode | null; strict?: boolean }): ResolvedWorkMode;
+export declare function validateWorkMode(value: unknown): { valid: boolean; value?: WorkMode; code?: string; field?: string; error?: string };
+export declare function buildDshConfigSchema(z: unknown): unknown;
+
+export declare const ORG_ACTION_DESCRIPTORS: Record<string, {
+  category: string;
+  summary: string;
+  required: string[];
+  optional: string[];
+  mutatesState: boolean;
+  nextStepVisibility: string;
+  errorCodes: string[];
+  example: Record<string, unknown>;
+}>;
+
+export interface OrganizationPlanV2 {
+  schemaVersion: 2;
+  planId?: string;
+  revision?: number;
+  goal: {
+    version?: number;
+    source?: string;
+    objective: string;
+    constraints?: string[];
+    acceptance?: string[];
+  };
+  roles: Array<{ id: string; duty?: string; binding?: string; modelHint?: string }>;
+  relations?: Array<{ id?: string; relationId?: string; from: string; to: string; kind: string; scope?: string; when?: string; visibility?: string; stopWhen?: string }>;
+  tasks?: Array<{ id: string; owner: string; output?: string; dependsOn?: string[]; goalVersion?: number; reviewState?: string; status?: string }>;
+  limits?: { maxNewAgents?: number; maxReviewRounds?: number; maxDepth?: number };
+  mechanisms?: string[];
+  independence?: { requested?: string; observed?: string };
+  dissents?: Array<Record<string, unknown>>;
+}
+
+export declare function findTaskDependencyCycle(tasks: Array<{ id: string; dependsOn?: string[] }>): string[] | null;
+export declare function validateV2Plan(plan: OrganizationPlanV2, options?: { maxSubagentDepth?: number; hostCapabilities?: Record<string, unknown> | null }): { ok: boolean; errors: Array<Record<string, unknown>>; warnings: Array<Record<string, unknown>>; cyclePath: string[] | null };
+export declare class OrganizationPlanManager {
+  constructor(options?: { maxSubagentDepth?: number });
+  sketchPlan(rawPlan: OrganizationPlanV2, options?: { opKey?: string | null; hostCapabilities?: Record<string, unknown> | null }): Record<string, unknown>;
+  checkPlan(params?: { planId: string; revision?: number | null; hostCapabilities?: Record<string, unknown> | null }): Record<string, unknown>;
+  activatePlan(params?: { planId: string; revision?: number | null; opKey?: string | null; hostCapabilities?: Record<string, unknown> | null }): Record<string, unknown>;
+  revisePlan(params?: { planId: string; expectedRevision: number; changes?: Record<string, unknown>; reason?: string; opKey?: string | null; hostCapabilities?: Record<string, unknown> | null }): Record<string, unknown>;
+  closePlan(params?: { planId: string; expectedRevision?: number | null; inFlightRuns?: Array<Record<string, unknown>> }): Record<string, unknown>;
+}
+
+export declare function probeHostCollaborationCapabilities(declaredToolNames?: Iterable<string>, options?: { teamEnabled?: boolean; delegationAllowed?: boolean }): Record<string, unknown>;
+export declare class DshCollaborationBridge {
+  constructor(options?: { parentSessionId?: string | null });
+  prepareAssignment(params?: Record<string, unknown>): Record<string, unknown>;
+  observeToolResult(params?: Record<string, unknown>): Record<string, unknown> | null;
+  observeSubagentStart(info?: Record<string, unknown>): Record<string, unknown> | null;
+  observeSubagentEnd(info?: Record<string, unknown>): Record<string, unknown> | null;
+  registerNameResolution(agentName: string, childSessionId: string): void;
+  bindAssignment(params?: Record<string, unknown>): Record<string, unknown>;
+  recordResultDelivery(params?: Record<string, unknown>): Record<string, unknown>;
+  recordVerificationAttestation(params?: Record<string, unknown>): Record<string, unknown>;
+  compareDeliverables(params?: Record<string, unknown>): Record<string, unknown>;
+  acceptDeliverable(params?: Record<string, unknown>): Record<string, unknown>;
+  dispose(): void;
+}
+
+// ============================================================================
+// v3.2 Independent Judgment & Host-Backed Review Session Exports
+// ============================================================================
+
+export const JUDGMENT_INDEPENDENCE_PRINCIPLE: string;
+export const AUTONOMOUS_JUDGMENT_SUFFIX: string;
+export function composeBriefJudgmentPrinciple(opts?: {
+  includeJudgmentPrinciple?: boolean;
+  alreadyInjectedInChannel?: boolean;
+  promptsDisabled?: boolean;
+}): string | null;
+
+export interface BoundedReviewPayload {
+  reviewId?: string;
+  stance?: string;
+  summary?: string;
+  reasoning?: string;
+  checkedScope?: string | string[] | Record<string, unknown>;
+  evidenceRefs?: unknown[];
+  dissentRef?: string;
+  suggestedAction?: string;
+  targetResultId?: string;
+  total?: number;
+  mode?: string;
+  truncated?: boolean;
+}
+
+export function extractBoundedReviewPayload(
+  lastAssistantMessage: unknown,
+  maxBytes?: number,
+): BoundedReviewPayload | null;
+
+export const MAX_OPEN_REVIEWS: number;
+export const MAX_JUDGMENTS_PER_REVIEW: number;
+export const MAX_CORRELATION_CACHE_ENTRIES: number;
+export const CORRELATION_CACHE_TTL_MS: number;
+export const MAX_STRUCTURED_JUDGMENT_BYTES: number;
+export const MAX_SESSION_BYTES: number;
+
+export interface ReviewLimits {
+  readonly MAX_OPEN_REVIEWS: number;
+  readonly MAX_JUDGMENTS_PER_REVIEW: number;
+  readonly MAX_CORRELATION_CACHE_ENTRIES: number;
+  readonly CORRELATION_CACHE_TTL_MS: number;
+  readonly MAX_STRUCTURED_JUDGMENT_BYTES: number;
+  readonly MAX_SESSION_BYTES: number;
+}
+
+export const REVIEW_LIMITS: ReviewLimits;
+
+export type ReviewTargetInput =
+  | { kind: 'deliverable'; assignmentId: string; resultId: string }
+  | { kind: 'experience'; experienceId: string; revision?: number }
+  | { kind: 'plan'; planId: string; revision?: number };
+
+export type ReviewStance = 'agree' | 'disagree' | 'refine' | 'uncertain' | 'abstain' | 'comment';
+export type GuidanceVisibility = 'host_channel_attached' | 'disabled_by_config' | 'unconfirmed';
+
+export interface PrepareReviewParams {
+  target: ReviewTargetInput;
+  focus?: string;
+  scope?: string | string[];
+  independenceDisclosure?: Record<string, unknown>;
+  hostCapabilities?: Record<string, unknown> | null;
+  includeJudgmentPrinciple?: boolean;
+  channelAlreadyHasPrinciple?: boolean;
+  promptsDisabled?: boolean;
+  externalBackend?: boolean;
+  opKey?: string | null;
+}
+
+export interface RecordJudgmentParams {
+  reviewId: string;
+  sourceType?: 'self_judgment' | 'parent_relay';
+  stance?: ReviewStance;
+  summary?: string;
+  reasoning?: string;
+  checkedScope?: string | string[] | null;
+  evidenceRefs?: unknown[];
+  dissentRef?: string | null;
+  replyTo?: string | null;
+  suggestedAction?: string | null;
+  decision?: {
+    choice: string;
+    rationale?: string;
+    acknowledgedDissentIds?: string[];
+    decidedBy?: 'user' | 'lead';
+  } | null;
+  structured?: Record<string, unknown> | null;
+  opKey?: string | null;
+}
+
+export interface ReviewActionResult {
+  ok: boolean;
+  code?: string;
+  error?: string;
+  reviewId?: string;
+  revision?: number;
+  state?: 'open' | 'closed';
+  guidanceVisibility?: GuidanceVisibility;
+  [key: string]: unknown;
+}
+
+export class ReviewSessionManager {
+  constructor(opts?: {
+    planManager?: unknown;
+    collaboration?: unknown;
+    experienceStore?: unknown;
+    maxOpenReviews?: number;
+    maxJudgmentsPerReview?: number;
+    maxCorrelationCacheEntries?: number;
+    correlationCacheTtlMs?: number;
+    maxStructuredJudgmentBytes?: number;
+    maxSessionBytes?: number;
+    now?: () => number;
+  });
+  prepareReview(params: PrepareReviewParams): ReviewActionResult;
+  recordJudgment(params: RecordJudgmentParams): ReviewActionResult;
+  reviewStatus(params?: { reviewId?: string }): ReviewActionResult;
+  closeReview(params: { reviewId: string; reason?: string; expectedRevision?: number | null; opKey?: string | null }): ReviewActionResult;
+  forgetTarget(target: { kind: 'experience'; experienceId: string } | { kind: 'plan'; planId: string } | { kind: 'deliverable'; assignmentId: string; resultId?: string }): {
+    ok: boolean;
+    targetKey: string | null;
+    removedReviews: number;
+    removedCorrelations: number;
+    hostHistoryBoundaryNote: string;
+  };
+  listReviews(): Array<{
+    reviewId: string;
+    state: 'open' | 'closed';
+    targetKind: string;
+    judgmentCount: number;
+    dissentCount: number;
+    createdAt: string;
+    closedAt: string | null;
+  }>;
+  markRestartUnavailable(): void;
+  shed(): { ok: boolean; clearedOpenReviews: number; subagentsStopped: number };
+  dispose(): void;
+}

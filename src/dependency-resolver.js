@@ -144,7 +144,7 @@ export class DependencyResolver {
 
     const ready =
       checks.installed === true &&
-      checks.enabled &&
+      checks.enabled === true &&
       checks.authorized === true &&
       checks.env &&
       checks.binaries &&

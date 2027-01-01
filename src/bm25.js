@@ -129,7 +129,7 @@ export class BM25Index {
     const totalMatched = matched.length;
     const items = safeLimit === 0 ? [] : matched.slice(safeOffset, safeOffset + safeLimit);
     const returned = items.length;
-    const hasMore = safeOffset + returned < totalMatched;
+    const hasMore = safeLimit > 0 && safeOffset + returned < totalMatched;
     return {
       totalMatched,
       returned,

@@ -1,4 +1,5 @@
 import { canonicalize } from './canonicalize.js';
+import { deepFreeze } from './shared.js';
 /**
  * Append-Only Event Sourcing Ledger (Zero-Dependency ESM).
  * Provides tamper-evident auditability via canonical SHA-256 hash chaining,
@@ -12,16 +13,7 @@ import { dirname } from 'node:path';
 
 const GENESIS_HASH = '0'.repeat(64);
 
-function deepFreeze(value) {
-  if (value === null || typeof value !== 'object' || Object.isFrozen(value)) {
-    return value;
-  }
-  Object.freeze(value);
-  for (const key of Object.keys(value)) {
-    deepFreeze(value[key]);
-  }
-  return value;
-}
+
 
 function computeEventHash({ seq, ts, type, actor, correlationId, payload, prevHash }) {
   return createHash('sha256')
@@ -78,7 +70,7 @@ export class EventLedger {
         hash: parsed.hash,
       });
       this._events.push(frozen);
-      if (frozen.seq >= this._lastSeq) {
+      if (frozen.seq > this._lastSeq) {
         this._lastSeq = frozen.seq;
         this._lastHash = frozen.hash;
       }

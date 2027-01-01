@@ -26,6 +26,8 @@ const VALUE_FLAGS = new Set([
   'depth',
   'discipline',
   'type',
+  'layer',
+  'offset',
   'id',
   'trace-form',
   'trace-dsh',
@@ -126,7 +128,7 @@ function loadEnvironment() {
   const knowledgeValidation = knowledge.validate();
   const layerStats = typeof knowledge.getLayerStats === 'function'
     ? knowledge.getLayerStats()
-    : { forms: 0, mechanisms: 0, dshOps: 0, antipatterns: 0 };
+    : { forms: 0, mechanisms: 0, dshOperations: 0, antipatterns: 0 };
 
   const mcpBridge = new McpBridge();
   const localToolsCount = optionalTools.length;
@@ -247,20 +249,20 @@ function runInspect(env, positionals, flags) {
       : env.awareness.inspect(capabilityId, { depth });
 
   console.log(JSON.stringify(result, null, 2));
-  if (!result.found) process.exit(1);
+  if (!result.found) process.exitCode = 1;
 }
 
 function runKnowledge(env, positionals, flags) {
   if (flags['trace-form']) {
     const res = env.knowledge.traceFormToDsh(flags['trace-form']);
     console.log(JSON.stringify(res, null, 2));
-    if (!res.found) process.exit(1);
+    if (!res.found) process.exitCode = 1;
     return;
   }
   if (flags['trace-dsh']) {
     const res = env.knowledge.traceDshToForms(flags['trace-dsh']);
     console.log(JSON.stringify(res, null, 2));
-    if (!res.found) process.exit(1);
+    if (!res.found) process.exitCode = 1;
     return;
   }
   if (flags.diagnose) {
@@ -269,12 +271,16 @@ function runKnowledge(env, positionals, flags) {
     return;
   }
 
+  const offset = flags.offset === undefined ? 0 : Number(flags.offset);
+  if (!Number.isInteger(offset) || offset < 0) {
+    throw new Error(`Invalid --offset "${flags.offset}". Expected a non-negative integer.`);
+  }
   const query = positionals.join(' ').trim();
   const result = env.knowledge.query({
     query,
     id: flags.id || undefined,
     layer: flags.layer || undefined,
-    offset: Number(flags.offset || 0),
+    offset,
     discipline: flags.discipline || undefined,
     type: flags.type || undefined,
     limit: parseLimit(flags.limit, 5),
@@ -365,7 +371,7 @@ function runSdk(_env, positionals, flags) {
       compatible: checkHostCompatibility(pkgJson, version).compatible,
     }));
     console.log(JSON.stringify({ ...res, supportedHosts }, null, 2));
-    if (!res.compatible) process.exit(1);
+    if (!res.compatible) process.exitCode = 1;
     return;
   }
   if (sub === 'scaffold') {
@@ -452,7 +458,7 @@ function runDoctor(env, flags) {
     console.log(`  Status:       ${healthy ? 'HEALTHY' : 'ISSUES FOUND'}`);
   }
 
-  if (!healthy) process.exit(1);
+  if (!healthy) process.exitCode = 1;
 }
 
 function runStatus(env, flags) {

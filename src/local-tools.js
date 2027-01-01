@@ -130,6 +130,7 @@ export const optionalTools = [
       'output validated at runtime against { words: string[] } (additionalProperties: false)',
     ],
     examples: [{ input: { text: 'One two one' } }],
+    counterexamples: [{ input: { text: '武汉理工大学' }, issue: '按空白切分中文无空格短语会得到单元素数组 ["武汉理工大学"]，不识别中文词界', fix: '仅用于空格分隔文本；中文需先自行切分或改用数组输入工具' }, { input: { words: ['a'] }, issue: '传入 words 而非 text 会触发参数校验失败', fix: '将文本放在 input.text 中' }],
     async execute({ input }) {
       if (typeof input?.text !== 'string' || input.text.length > 16000) {
         throw runtimeConstraintError('input.text', 'string(max 16000)', typeof input?.text, 'input.text: string, max 16000');
@@ -167,6 +168,7 @@ export const optionalTools = [
       'output validated at runtime against { total: integer>=0, unique: integer>=0 } (additionalProperties: false)',
     ],
     examples: [{ input: { words: ['one', 'two', 'one'] } }],
+    counterexamples: [{ input: { text: 'one two' }, issue: '缺少 input.words 字符串数组', fix: '先通过 gih_tokenize 切分文本，或直接传入 { input: { words: ["one", "two"] } }' }, { input: { words: ['Red', 'red'] }, issue: '区分大小写，会统计为 unique=2', fix: '如需忽略大小写，先统一转小写或前置 gih_tokenize' }],
     async execute({ input }) {
       const words = input?.words;
       if (!Array.isArray(words) || words.length > 16000 || !words.every((w) => typeof w === 'string')) {
@@ -207,6 +209,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['1 <= input.values.length <= 100000', 'all values must be finite numbers'],
     examples: [{ input: { values: [2, 4, 4, 4, 5, 5, 7, 9] } }],
+    counterexamples: [{ input: { values: [] }, issue: '空数组无法计算统计量', fix: '至少传入 1 个有限数值' }, { input: { values: ['10', '20'] }, issue: '元素为字符串而非数字', fix: '先转换为 number 数组' }],
     async execute({ input }) {
       const vals = input?.values;
       if (!Array.isArray(vals) || !vals.length || vals.length > 100000 || !vals.every((n) => typeof n === 'number' && Number.isFinite(n))) {
@@ -266,6 +269,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['from and to must belong to the same physical dimension'],
     examples: [{ input: { value: 100, from: 'C', to: 'F' } }],
+    counterexamples: [{ input: { value: 10, from: 'kg', to: 'm' }, issue: '质量与长度属于不同物理量纲，无法换算', fix: '确保 from 与 to 属于同一量纲（长度/质量/存储/时间/温度）' }],
     async execute({ input }) {
       const { value, from, to } = input ?? {};
       if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -274,6 +278,9 @@ export const optionalTools = [
       if (['C', 'F', 'K'].includes(from) && ['C', 'F', 'K'].includes(to)) {
         const c = from === 'C' ? value : from === 'F' ? ((value - 32) * 5) / 9 : value - 273.15;
         const out = to === 'C' ? c : to === 'F' ? (c * 9) / 5 + 32 : c + 273.15;
+        if (!Number.isFinite(out)) {
+          throw runtimeConstraintError('input.value', 'finite converted number', 'overflow', 'Unit conversion overflow');
+        }
         return { value: Number(out.toFixed(6)), unit: to, group: 'temperature' };
       }
       const f = Object.hasOwn(UNIT_FACTORS, from) ? UNIT_FACTORS[from] : null;
@@ -281,7 +288,11 @@ export const optionalTools = [
       if (!f || !t || f.group !== t.group) {
         throw runtimeConstraintError('input.from/to', 'compatible unit pair', `${from}->${to}`, `Incompatible or unsupported units: ${from} -> ${to}`);
       }
-      return { value: Number(((value * f.factor) / t.factor).toFixed(6)), unit: to, group: f.group };
+      const out = (value * f.factor) / t.factor;
+      if (!Number.isFinite(out)) {
+        throw runtimeConstraintError('input.value', 'finite converted number', 'overflow', 'Unit conversion overflow');
+      }
+      return { value: Number(out.toFixed(6)), unit: to, group: f.group };
     },
   },
   {
@@ -318,6 +329,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['max 2000 nodes'],
     examples: [{ input: { nodes: ['a', 'b', 'c'], edges: [['a', 'b'], ['b', 'c']], source: 'a', target: 'c' } }],
+    counterexamples: [{ input: { nodes: ['a', 'b'], edges: [['a', 'b'], ['b', 'a']] }, issue: '存在环路时 topologicalOrder 为空数组', fix: '先根据 hasCycle=true 排查循环依赖' }],
     async execute({ input }) {
       const nodes = input?.nodes ?? [];
       const edges = input?.edges ?? [];
@@ -330,11 +342,13 @@ export const optionalTools = [
       const uniqueNodes = [...new Set(nodes)];
       const adj = new Map(uniqueNodes.map((n) => [n, []]));
       const indeg = new Map(uniqueNodes.map((n) => [n, 0]));
+      let acceptedEdgeCount = 0;
       for (const e of edges) {
         const [u, v] = Array.isArray(e) ? e : [e?.from, e?.to];
         if (!adj.has(u) || !adj.has(v)) continue;
         adj.get(u).push(v);
         indeg.set(v, (indeg.get(v) ?? 0) + 1);
+        acceptedEdgeCount += 1;
       }
       const q = uniqueNodes.filter((n) => indeg.get(n) === 0);
       const topo = [];
@@ -367,7 +381,7 @@ export const optionalTools = [
           shortestPath.reverse();
         }
       }
-      return { hasCycle, topologicalOrder: hasCycle ? [] : topo, nodeCount: nodes.length, edgeCount: edges.length, shortestPath };
+      return { hasCycle, topologicalOrder: hasCycle ? [] : topo, nodeCount: uniqueNodes.length, edgeCount: acceptedEdgeCount, shortestPath };
     },
   },
   {
@@ -403,6 +417,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['rows.length <= 10000', 'input.limit, if supplied, must be a positive integer'],
     examples: [{ input: { rows: [{ k: 'a', v: 2 }, { k: 'b', v: 1 }], sortBy: 'v', order: 'asc' } }],
+    counterexamples: [{ input: { rows: [{ a: 1 }], limit: 0 }, issue: 'input.limit 必须为正整数 (>= 1)', fix: '省略 limit 或传入 >= 1 的整数' }],
     async execute({ input }) {
       if (invalidQueryLimit(input)) {
         throw runtimeConstraintError('input.limit', 'integer>=1', typeof input.limit, 'input.limit must be a positive integer');
@@ -413,16 +428,22 @@ export const optionalTools = [
       }
       if (input.where && typeof input.where === 'object') {
         rows = rows.filter((r) =>
-          r && typeof r === 'object' && Object.entries(input.where).every(([k, v]) => r[k] === v)
+          r && typeof r === 'object' && Object.entries(input.where).every(([k, v]) => Object.hasOwn(r, k) && r[k] === v)
         );
       }
       if (input.sortBy) {
         const dir = input.order === 'desc' ? -1 : 1;
+        const isMissing = (v) => v === undefined || v === null || Number.isNaN(v);
         rows = [...rows].sort((a, b) => {
-          const av = a?.[input.sortBy];
-          const bv = b?.[input.sortBy];
+          const av = a && Object.hasOwn(a, input.sortBy) ? a[input.sortBy] : undefined;
+          const bv = b && Object.hasOwn(b, input.sortBy) ? b[input.sortBy] : undefined;
+          const am = isMissing(av);
+          const bm = isMissing(bv);
+          if (am && bm) return 0;
+          if (am) return 1;
+          if (bm) return -1;
           if (av === bv) return 0;
-          return av > bv ? dir : -dir;
+          return av > bv ? dir : av < bv ? -dir : String(av).localeCompare(String(bv)) * dir;
         });
       }
       if (Array.isArray(input.select) && input.select.length) {
@@ -461,6 +482,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['input.text.length <= 200000'],
     examples: [{ input: { text: 'name,score\nalice,95\nbob,88' } }],
+    counterexamples: [{ input: { text: 'id,amount\n001,60,extra' }, issue: '列数与表头不一致会报错', fix: '检查分隔符与引号转义，保证每行列数与表头一致' }],
     async execute({ input }) {
       const text = input?.text;
       if (typeof text !== 'string' || text.length > 200000) {
@@ -492,6 +514,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['pure structural inspection'],
     examples: [{ input: { sample: { id: 1, tags: ['a'] } } }],
+    counterexamples: [{ input: { sample: [] }, issue: '空数组无法推断元素结构，只能返回宽松 json 项', fix: '提供包含典型元素与字段的样例对象' }],
     async execute({ input }) {
       return { schema: inferValueSchema(input?.sample) };
     },
@@ -523,6 +546,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['input.text.length <= 200000'],
     examples: [{ input: { text: '# Title\n## Section\n[Docs](https://example.com)' } }],
+    counterexamples: [{ input: { text: 123 }, issue: 'input.text 必须为字符串', fix: '传入 Markdown 文本字符串' }],
     async execute({ input }) {
       const text = input?.text;
       if (typeof text !== 'string' || text.length > 200000) {
@@ -531,6 +555,7 @@ export const optionalTools = [
       const headings = [];
       const codeLangs = new Set();
       let inCode = false;
+      let linkCount = 0;
       for (const line of text.split(/\r?\n/)) {
         const fence = line.match(/^```([a-zA-Z0-9_-]*)/);
         if (fence) {
@@ -541,9 +566,10 @@ export const optionalTools = [
         if (inCode) continue;
         const h = line.match(/^(#{1,6})\s+(.+)$/);
         if (h) headings.push({ level: h[1].length, text: h[2].trim() });
+        const lineLinks = line.match(/\[[^\]]+\]\([^)]+\)/g);
+        if (lineLinks) linkCount += lineLinks.length;
       }
-      const links = text.match(/\[[^\]]+\]\([^)]+\)/g) ?? [];
-      return { headings, codeLanguages: [...codeLangs], linkCount: links.length };
+      return { headings, codeLanguages: [...codeLangs], linkCount };
     },
   },
   {
@@ -577,9 +603,10 @@ export const optionalTools = [
     },
     runtimeConstraints: ['each input <= 100000 chars'],
     examples: [{ input: { before: 'a\nb', after: 'a\nc' } }],
+    counterexamples: [{ input: { before: 'a' }, issue: '缺少必填字段 input.after', fix: '同时提供 input.before 与 input.after 字符串' }],
     async execute({ input }) {
-      const rawBefore = input?.before ?? '';
-      const rawAfter = input?.after ?? '';
+      const rawBefore = input?.before;
+      const rawAfter = input?.after;
       if (typeof rawBefore !== 'string' || rawBefore.length > 100000) {
         throw runtimeConstraintError('input.before', 'string(<=100000)', typeof rawBefore, 'Invalid before text');
       }
@@ -588,16 +615,30 @@ export const optionalTools = [
       }
       const before = rawBefore.split(/\r?\n/);
       const after = rawAfter.split(/\r?\n/);
-      const beforeSet = new Set(before);
-      const afterSet = new Set(after);
+      const afterCounts = new Map();
+      for (const l of after) afterCounts.set(l, (afterCounts.get(l) ?? 0) + 1);
+      const beforeCounts = new Map();
+      for (const l of before) beforeCounts.set(l, (beforeCounts.get(l) ?? 0) + 1);
       const changes = [];
       let added = 0, removed = 0, unchanged = 0;
       for (const l of before) {
-        if (!afterSet.has(l)) { removed++; changes.push({ op: '-', line: l }); }
-        else unchanged++;
+        const rem = afterCounts.get(l) ?? 0;
+        if (rem > 0) {
+          afterCounts.set(l, rem - 1);
+          unchanged += 1;
+        } else {
+          removed += 1;
+          changes.push({ op: '-', line: l });
+        }
       }
       for (const l of after) {
-        if (!beforeSet.has(l)) { added++; changes.push({ op: '+', line: l }); }
+        const rem = beforeCounts.get(l) ?? 0;
+        if (rem > 0) {
+          beforeCounts.set(l, rem - 1);
+        } else {
+          added += 1;
+          changes.push({ op: '+', line: l });
+        }
       }
       return { added, removed, unchanged, changes: changes.slice(0, 200) };
     },
@@ -631,6 +672,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['input.code.length <= 200000', 'static lexical analysis only (never evals code)'],
     examples: [{ input: { code: "import fs from 'node:fs';\nexport function run(x) { return x > 0 ? 1 : 0; }" } }],
+    counterexamples: [{ input: { code: '' }, issue: '仅做静态词法统计，不验证运行时行为或类型正确性', fix: '需要语义检查时结合真实解析器或测试' }],
     async execute({ input }) {
       const code = input?.code;
       if (typeof code !== 'string' || code.length > 200000) {
@@ -679,6 +721,7 @@ export const optionalTools = [
     },
     runtimeConstraints: ['read-only process metrics; never leaks env vars or secrets'],
     examples: [{ input: {} }],
+    counterexamples: [{ input: { secret: true }, issue: 'input 不允许额外属性（additionalProperties: false）', fix: '传入空对象 { input: {} }' }],
     async execute() {
       const mem = process.memoryUsage();
       return {
@@ -771,6 +814,7 @@ export function registerOptionalTool(adapter, registry, tool, { replace = false 
     runtimeConstraints: wrapped.runtimeConstraints,
     trust_tier: wrapped.trust_tier ?? 'T0-core',
     examples: wrapped.examples ?? [],
+    counterexamples: wrapped.counterexamples ?? [],
     side_effects: 'compute-only',
     state: { installed: true, enabled: true, authorized: true, visible: false },
   });
