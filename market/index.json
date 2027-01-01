@@ -5,8 +5,8 @@
     "zh": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
-    "en": "Let models in DeepSeek Harness discover tools, inspect examples, and compose local computations on demand, with practical organization methods to draw on.",
-    "zh": "让模型按需发现工具、查阅示例、组合本地计算，并参考实用的组织方法。"
+    "en": "Discover and compose tools on demand, draw on organization methods and review a specific version of a result.",
+    "zh": "让模型按需发现并组合工具，借鉴组织方法，独立复核指定版本的结果。"
   },
   "metadata": {
     "categories": {
@@ -22,13 +22,13 @@
     {
       "name": "@gih-dsh/bundle",
       "title": {
-        "en": "GIH-DSH · Tool discovery and composition",
-        "zh": "GIH-DSH · 工具发现与组合"
+        "en": "GIH-DSH · Tool discovery and autonomous organization",
+        "zh": "GIH-DSH · 工具发现与自主组织"
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "The model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
-        "zh": "让模型按需找工具、看示例、做预检，再组合本地计算。在鹈鹕骑自行车的单文件网页实测中，开启 GIH 的版本在版式、插画细节、动效与交互上表现更丰富。内置 12 个可选本地工具、200 条工具资料、105 种组织方法与 40 个反模式，支持单入口探索模式。"
+        "en": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover unfamiliar tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode.",
+        "zh": "提供「自主 / 辅助 / 引导」三档工作模式（推荐辅助档）。模型可直接完成任务，也可按需发现陌生工具、查看契约与反例、借鉴单一组织机制、质疑或遗忘经验，并结合 DSH 原生能力开展多智能体协作。内置 12 个可选本地工具、200 条工具资料、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
@@ -49,18 +49,19 @@
       },
       "versions": [
         {
-          "version": "3.0.6",
-          "publishTimestamp": 1798716194,
+          "version": "3.2.0",
+          "publishTimestamp": 1798821988,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "469f5e2febe07d7e742a0de05857461859ee4370"
+            "commit": "6a9ea1e66ec63cb53a738b1bc02a9f88ea5d78af"
           }
         }
-      ]
+      ],
+      "version": "3.2.0"
     }
   ]
 }
