@@ -70,8 +70,23 @@ test('CapabilityAwareness provides L0 overview, L1/L2 discovery, and L3 inspect'
   assert.ok('limitations' in l3.semantics);
   assert.ok('source' in l3.authoritative_contract);
 
-  const hint = awareness.suggestForContext('需要抓取网页并做浏览器自动化');
-  assert.ok(hint && hint.candidates.length > 0);
+  // v3.1: default suggestForContext does NOT inject unsolicited hints on ordinary prompts
+  assert.equal(awareness.suggestForContext('需要抓取网页并做浏览器自动化'), null);
+  reg.register({
+    id: 'local_browser_tool',
+    name: 'Local Browser Tool',
+    domain: 'Web自动化与抓取',
+    kind: 'tool',
+    purpose: '网页抓取与浏览器自动化测试',
+    state: { registered: true, installed: true, enabled: true, visible: true, authorized: true },
+  });
+  const optInAwareness = new CapabilityAwareness(reg, { enableProactiveHints: true });
+  // v3.1: prompt text alone never triggers keyword-based routing even when proactive hints are enabled
+  assert.equal(optInAwareness.suggestForContext('需要抓取网页并做浏览器自动化'), null);
+  // Real runtime diagnostic context emits neutral advisory candidates
+  const hint = optInAwareness.suggestForContext('', { diagnostic: { capabilityId: 'local_browser_tool' } });
+  assert.ok(hint && hint.advisoryOnly === true && hint.candidates.length > 0);
+  optInAwareness.dispose();
 });
 
 test('CapabilityLearning dryRun never fabricates success for uninstalled or failing tools', async () => {

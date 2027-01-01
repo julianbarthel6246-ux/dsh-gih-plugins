@@ -520,8 +520,8 @@ test('Single-entry discovery surfaces Chinese tool descriptions without activati
   assert.deepEqual(ctx.tools.getAll(a).map(tool => tool.name), ['cap_discover']);
 });
 
-test('Proactive hints inject tail-placed guidance once per user turn and re-engage on Turn 2', { timeout: 10000 }, async t => {
-  const { ctx, a } = await setup(t, {}, { enableProactiveHints: true, registerSkills: false });
+test('v3.1: guided startup note is neutral, injected once per session, and never forces workflow steps or keyword routing', { timeout: 10000 }, async t => {
+  const { ctx, a } = await setup(t, {}, { workMode: 'guided', registerSkills: false });
   const seen = [];
   class TwoTurn extends LlmAdapter {
     async *stream(opts) {
@@ -546,11 +546,9 @@ test('Proactive hints inject tail-placed guidance once per user turn and re-enga
   const gihStep1 = seen[0].filter(m => m.source?.kind === 'gih-dsh');
   const gihStep2 = seen[1].filter(m => m.source?.kind === 'gih-dsh');
   assert.equal(gihStep1.length, 1);
-  assert.equal(seen[0].at(-1).source?.kind, 'gih-dsh', 'proactive hint must be appended at the tail for recency');
-  assert.match(gihStep1[0].content[0].text, /【GIH 执行指引】/);
-  assert.match(gihStep1[0].content[0].text, /cap_discover/);
-  assert.match(gihStep1[0].content[0].text, /org_knowledge_query/);
-  assert.equal(gihStep2.length, 1, 'same user turn must not duplicate proactive hint on step 2');
+  assert.doesNotMatch(gihStep1[0].content[0].text, /【GIH 执行指引】|起步两步|必须先/);
+  assert.match(gihStep1[0].content[0].text, /由你决定是否采用、组合或跳过/);
+  assert.equal(gihStep2.length, 1, 'same user turn must not duplicate startup note on step 2');
 
   a.followup(createUserMessage({
     source: { kind: 'user' },
@@ -558,7 +556,7 @@ test('Proactive hints inject tail-placed guidance once per user turn and re-enga
   }));
   await a.whenIdle();
   assert.equal(seen.length, 3);
-  assert.equal(seen[2].at(-1).source?.kind, 'gih-dsh', 'turn 2 must append a fresh tail-placed hint');
-  assert.match(seen[2].at(-1).content[0].text, /local-tool/);
-  assert.match(seen[2].at(-1).content[0].text, /交叉验证/);
+  // Turn 2 does not spam another forced keyword-routed prompt
+  const gihStep3 = seen[2].filter(m => m.source?.kind === 'gih-dsh');
+  assert.equal(gihStep3.length, 1);
 });

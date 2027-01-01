@@ -1,55 +1,49 @@
 # GIH-DSH
 
-**Let the model choose which tools to use and how to combine them.**
+**Let the model choose which tools to use, what organization mechanisms to borrow, and how to adapt on demand.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · [3.0.6](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases/tag/v3.0.6) · [简体中文](../README.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.2.0` · [简体中文](../README.md) · [Migration](V3.2_MIGRATION_GUIDE.md) · [MIT](../LICENSE)
 
-GIH-DSH lets a model find tools, inspect their inputs and outputs, and read working examples. It can answer a simple question directly, call one tool, or combine several local operations. You can register a new tool without having to design a workflow for every task that might use it.
+The model can answer directly, discover an unfamiliar tool, or ask another participant to check a specific result. Optional reviews distinguish an opinion from receipt of the assigned version and from a reproducible match on the same input. A challenge alone cannot establish that an answer is wrong.
 
-In `single` mode, the model starts with one GIH tool for discovery. The default `full` mode exposes nine GIH tools. Both leave DSH's own tools and access controls in place.
+## Three Work Modes
 
-## Real-world A/B showcase: Pelican on a bicycle
+Configure one 3-way switch (`workMode`) in the DSH plugin settings panel (takes effect on new sessions; use the plugin toggle to disable):
 
-In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on the same single-file HTML/CSS/SVG prompt, the [GIH run](../examples/showcase/pelican-bicycle/with-gih.html) (`68.1 KB / 1,670 lines`) added **2-bone inverse-kinematics pedaling**, a **synthesized Web Audio double bell**, **container queries**, `prefers-reduced-motion`, and caught headline/tail overlap plus paused sub-animations — compared with the [baseline](../examples/showcase/pelican-bicycle/baseline.html) (`45.7 KB / 1,015 lines`, CSS breeze toggle only), at higher time/token cost (`17m07s / 64 steps / ¥1.558` vs `9m53s / 37 steps / ¥0.8706`). [Full comparison & notes →](../examples/showcase/pelican-bicycle/README.md)
+| Mode | `workMode` | Initial GIH Entry Tools | Intended Use |
+|---|---|---|---|
+| **Autonomous** | `autonomous` | **1** (`cap_discover`) | Zero-intrusion start; model answers directly or discovers/enables tools on demand |
+| **Assisted (Recommended)** | `assisted` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | Best balance: inspect contracts/counterexamples and toggle tools anytime without clutter |
+| **Guided** | `guided` | **9** (all GIH meta-tools + optional navigation) | Full GIH toolset upfront with optional, non-mandatory navigation |
 
-## What happens when a tool changes?
+- **Zero forced startup workflows**: `enableProactiveHints` defaults to `false`; hardcoded visual/domain keyword routers (`VISUAL_TASK_RE`, `buildDomainFirstSteps`) have been removed. Simple questions, translations, or explicit no-tool requests finish in 0 GIH tool calls.
+- **Backward-compatible config precedence**: `off` > `workMode` > `bootstrapMode` > `minimalBootstrap` > default `full` (existing `3.0.x` configs continue working; legacy `dual` stays supported with a notice; explicit `false` flags act as ceilings).
 
-In a [runtime registration test](../tests/dsh/rc2.test.js), a developer adds a tool that takes an array of words. The model can inspect the input, find a tokenizer and compose the two. Given `red blue gold`, the combination reports a maximum length of 4 and a tie count of 2. If the developer withdraws the tool or changes its contract, the old combination stops and reports why. The word-length tool is a test fixture.
+## Core features
 
-The model can also look up ways to organize work. A peer review entry explains how to keep judgments independent and preserve dissenting views. The model can use the ideas or skip them. Saving a plan starts no other agents.
-
-Try discovery from the source directory. These commands inspect bundled tools and references offline, without opening a DSH session.
-
-```sh
-node bin/gih-dsh.mjs discover 同行评审 --limit=3
-node bin/gih-dsh.mjs inspect gih_json_query --depth=learning
-```
+1. **Minimal Bootstrap Core & Native Settings UI**: Pure `resolveMode(config)` in `src/work-mode.js`, real DSH `Config` (`.volatile()`), and native client settings slot (`src/client.js`).
+2. **Autonomous Tool Discovery & Progressive Learning**: Single authoritative contract per tool (`org_manage` `describe_action`, 12 built-in tools with valid examples, counterexamples, limits, and `outputSchema`), plus dynamic unknown runtime tool discovery, preflight (`cap_dry_run`), real execution, and contract-drift invalidation.
+3. **Modular Human Organization Knowledge**: `org_knowledge_query({ id, view: "practice" })` extracts single-mechanism practice cards (`minimal_practice`, `failure_conditions`, `simplification`, `exit_conditions`, `single_agent_fallback`) across all **50 mechanisms** and **115 organization forms** (including Section 8 multi-agent relationship patterns and everyday Chinese queries), annotated with live host availability.
+4. **Challengeable, Revisable, Forgettable Experience**: 4 base statuses (`unverified_hypothesis`, `verified`, `refuted`, `superseded`) + orthogonal applicability flags (`stale`, `evidence_missing`, `expired`), strict verification gate bound to real `traceIds` and `contract_hash`, `challenge_experience`, `refute_experience`, atomic `supersedesId`/`expectedRevision`, and zero-leak `forget_experience`.
+5. **Multi-Agent Relationships & Real DSH Collaboration**: `src/organization-plan.js` (v2 schema separating cyclic multi-edge `relations[]` from acyclic `tasks[].dependsOn` with exact `cyclePath`) and `src/dsh-collaboration.js` (bounded `tools/result` + `subagent/start`/`subagent/end` observation, deliverable acceptance, goal-version superseding, and shared-identity disclosure without requiring prior `cap_discover`).
 
 ## Install
 
-Use **DSH `0.3.0-rc.5` or `0.4.0-rc.2` in Native mode**. The plugin is published on npm as [`@gih-dsh/bundle`](https://www.npmjs.com/package/@gih-dsh/bundle), so installing by package name requires pnpm but no Git checkout. Users on DSH `0.3.0-rc.5` do not need to upgrade. Try a separate profile first. Add the [market index](https://raw.githubusercontent.com/julianbarthel6246-ux/dsh-gih-plugins/main/market/index.json) in Discover or run:
+For Native mode in DSH 0.3.0-rc.5 or 0.4.0-rc.2 with pnpm, select the profile you use. The following example targets headless.
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle
+dsh plugin --profile headless add @gih-dsh/bundle@3.2.0
 dsh --profile headless --dump-config
 ```
 
-To pin the GitHub tag instead (requires Git and pnpm):
+To remove the plugin, run `dsh plugin --profile headless remove @gih-dsh/bundle` in the same profile. Restore your previous settings before reinstalling an earlier version.
 
-```sh
-dsh plugin --profile headless add "git+https://github.com/julianbarthel6246-ux/dsh-gih-plugins.git#v3.0.6"
-```
+## Real-world A/B Showcase: Pelican on a Bicycle (v3.0.3 Historical Run)
 
-Check for a single `id: gih-dsh` entry. To start with one tool, merge [this overlay](../profiles/gih-single.patch.yml) into the profile's `cordis.patch.yml` and reload. Calling `cap_discover` with `openManager: true` makes `org_manage` available in the next step. The agent can later use `shed` to return to one entry while retaining its history.
+In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on the same single-file HTML/CSS/SVG prompt, the [GIH run](../examples/showcase/pelican-bicycle/with-gih.html) (`68.1 KB / 1,670 lines`) added **2-bone inverse-kinematics pedaling**, a **synthesized Web Audio double bell**, **container queries**, `prefers-reduced-motion`, and caught headline/tail overlap plus paused sub-animations — compared with the [baseline](../examples/showcase/pelican-bicycle/baseline.html) (`45.7 KB / 1,015 lines`, CSS breeze toggle only), at higher time/token cost (`17m07s / 64 steps / ¥1.558` vs `9m53s / 37 steps / ¥0.8706`). [Full comparison & notes →](../examples/showcase/pelican-bicycle/README.md)
 
-Remove the bundle with `dsh plugin --profile headless remove @gih-dsh/bundle`. The four v0.2.1 plugins remain installed until you remove them. The new bundle does not take over the old guard, brake, watcher or telemetry settings. See the [migration notes in Chinese](MIGRATION-v0.2.1.md).
+## Scope and Verification
 
-## Scope and testing
+There are **12 optional local tools**, **200 tool references**, **115 organization forms**, **53 modular mechanisms**, and **40 anti-patterns**. A catalog match never grants access; `cap_dry_run` checks structure (`executed: false`) without executing computation; saving an organization plan spawns no agents.
 
-There are 12 optional local tools and 200 reference entries. A catalog match does not grant access. The eight operations available in Native graphs can call only eligible local computation tools enabled for the current agent and visible in the current step. A preflight check does not execute the computation.
-
-From the repository root, run `npm ci --ignore-scripts` and `npm run verify`. The [CI workflow](../.github/workflows/ci.yml) verifies installation, headless execution, market validation and removal on both DSH `0.3.0-rc.5` and `0.4.0-rc.2`. The five-mode headless test uses a real DSH CLI and scripted model replies. It measures interface behavior. Installation, loading, `cap_discover` capability registration and the 10 bundled skills have been verified on a real Windows Desktop profile; multi-step live model choices and PTC remain untested.
-
-GIH stands for General Intelligence Harness. In DSH we want to explore a practical question. How far can a model get with clear tool descriptions, working examples and feedback when a call fails?
-
-We welcome [examples of tools a model tried for the first time](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/issues/new?template=org_behavior_showcase.md). Which example helped? Where did the model get stuck? Remove private paths, keys and conversation details before posting.
+Run `npm run verify` in a full Git clone with development dependencies installed. See [release notes](RELEASE-3.2.0.md) for the test scope and [the roadmap](ROADMAP-3.3.md) for potential future work.

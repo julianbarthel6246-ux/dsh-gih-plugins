@@ -1,6 +1,6 @@
 import { canonicalize } from './canonicalize.js';
 /**
- * Unified Open Capability Registry (GIH-DSH 3.0).
+ * Unified Open Capability Registry (GIH-DSH v3.1).
  * Implements 10-state capability lifecycle separation:
  *   discovered_catalog_only | declared | installed | configured | connected |
  *   verified | active | degraded | suspended | withdrawn
@@ -30,10 +30,17 @@ export function computeContractHash(entry) {
       id: entry.id,
       version: entry.version ?? 'unknown',
       source: entry.source ?? '',
+      binding: entry.binding ?? null,
+      trust_tier: entry.trust_tier ?? null,
+      side_effects: entry.side_effects ?? null,
+      outputSchemaKnown: entry.outputSchemaKnown ?? null,
       interface: entry.interface ?? {},
       runtimeConstraints: entry.runtimeConstraints ?? [],
       description: entry.purpose ?? '',
+      applicability: entry.applicability ?? '',
+      limitations: entry.limitations ?? '',
       permissions: [...(entry.permissions ?? [])].sort(),
+      dependencies: [...(entry.dependencies ?? [])].sort(),
     })
   );
   return createHash('sha256').update(canonical).digest('hex').slice(0, 16);
@@ -133,8 +140,14 @@ export class CapabilityRegistry {
       permissions: entry.permissions ?? [],
       install_hint: entry.install_hint ?? '',
       interface: entry.interface ?? { inputs: {}, outputs: {} },
+      outputSchemaKnown:
+        entry.outputSchemaKnown !== undefined
+          ? Boolean(entry.outputSchemaKnown)
+          : Boolean(entry.interface?.outputs && Object.keys(entry.interface.outputs).length > 0),
       runtimeConstraints: Array.isArray(entry.runtimeConstraints) ? [...entry.runtimeConstraints] : [],
-      examples: entry.examples ?? [],
+      examples: Array.isArray(entry.examples) ? entry.examples : [],
+      counterexamples: Array.isArray(entry.counterexamples) ? entry.counterexamples : [],
+      side_effects: entry.side_effects ?? 'unknown',
       kind,
       trust_tier: trustTier,
       state: {
@@ -181,6 +194,7 @@ export class CapabilityRegistry {
       const old = this.entries.get(id);
       if (old?.binding === 'reference') this.shadowedReferences.set(id, old);
       else if (old && old.binding !== 'native') continue;
+      const hasOutputSchema = Boolean(tool.output?.schema && typeof tool.output.schema === 'object');
       const entry = this._normalizeEntry({
         id,
         name: id,
@@ -191,11 +205,19 @@ export class CapabilityRegistry {
         domain: '宿主工具',
         purpose: tool.description,
         trust_tier: 'host-policy',
-        interface: { inputs: tool.parameters, outputs: tool.output?.schema ?? {} },
-        limitations: '宿主已公开声明，调用时仍受 DSH 本步可见性、权限与审批约束。',
+        interface: {
+          inputs: tool.parameters ?? null,
+          outputs: hasOutputSchema ? tool.output.schema : null,
+        },
+        outputSchemaKnown: hasOutputSchema,
+        side_effects: 'unknown',
+        limitations: hasOutputSchema
+          ? '宿主已公开声明，调用时仍受 DSH 本步可见性、权限与审批约束。'
+          : '宿主已公开声明，未声明输出契约（outputSchema 未知），调用时仍受 DSH 本步可见性、权限与审批约束。',
         state: { installed: true, enabled: true, visible: true },
       });
-      entry.version = 'host-' + computeContractHash(entry);
+      const baseHash = computeContractHash(entry);
+      entry.version = 'host-' + baseHash;
       const nextHash = computeContractHash(entry);
       if (old?.contract_hash === nextHash) continue;
       entry.state.authorized = null;

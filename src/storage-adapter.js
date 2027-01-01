@@ -148,7 +148,7 @@ export class StorageAdapter {
     if (this.storageDomain) {
       const prefix = `${ns}:`;
       const keys = await this.storageDomain.list(prefix);
-      return keys.map((k) => (k.startsWith(prefix) ? k.slice(prefix.length) : k));
+      return keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
     }
 
     if (this.baseDir) {

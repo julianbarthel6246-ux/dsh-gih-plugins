@@ -1,7 +1,7 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.0.6",
-  "description": "The model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode.",
+  "version": "3.2.0",
+  "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
   "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",
@@ -44,7 +44,11 @@
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./algebra": "./src/capability-algebra.js",
     "./sdk": "./src/sdk.js",
-    "./canonicalize": "./src/canonicalize.js"
+    "./canonicalize": "./src/canonicalize.js",
+    "./work-mode": "./src/work-mode.js",
+    "./org-plan": "./src/organization-plan.js",
+    "./collaboration": "./src/dsh-collaboration.js",
+    "./review-session": "./src/review-session.js"
   },
   "files": [
     "bin/",
@@ -78,7 +82,8 @@
     "@deepseek-ai/dsh-agent": "0.3.0-rc.5 || 0.4.0-rc.2",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5 || 0.4.0-rc.2",
     "@deepseek-ai/dsh-skill": "0.3.0-rc.5 || 0.4.0-rc.2",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.5 || 0.4.0-rc.2"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "react": ">=18"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
@@ -95,12 +100,24 @@
     },
     "@deepseek-ai/dsh-tools": {
       "optional": true
+    },
+    "react": {
+      "optional": true
     }
   },
   "dsh": {
     "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "entry": "./src/client.js",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-plugin-manager"
+      ],
+      "platform": "web"
     }
   },
   "scripts": {
@@ -111,7 +128,7 @@
     "doctor": "node bin/gih-dsh.mjs doctor",
     "ci": "npm run validate && npm test && npm run demo && npm run eval",
     "test:dsh": "node --test tests/dsh/*.test.js",
-    "check:types": "tsc --noEmit --strict --target es2022 --module nodenext src/index.d.ts",
+    "check:types": "tsc --noEmit --strict --module nodenext --moduleResolution nodenext --target es2022 src/index.d.ts tests/types/consumer-check.mts",
     "verify": "npm run ci && npm run test:dsh && npm run check:types",
     "test:headless": "node scripts/check-headless.mjs",
     "bench": "node scripts/benchmark-bootstrap.mjs",
@@ -130,12 +147,29 @@
   "devDependencies": {
     "@deepseek-ai/cordis": "4.3.0",
     "@deepseek-ai/dsh-agent": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-agent-loop": "0.4.0-rc.2",
     "@deepseek-ai/dsh-agent-loop-testkit": "0.4.0-rc.2",
     "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-data": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-data-persisted": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-persistence-jsonl": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-projection": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-query": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-store": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-session-title": "0.4.0-rc.2",
     "@deepseek-ai/dsh-skill": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-subagent": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-subagent-spawn-in-process": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tool-registry-native": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-subagent": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-subagent-control": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-todo": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
     "@types/node": "24.19.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "5.9.3"
   },
   "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",

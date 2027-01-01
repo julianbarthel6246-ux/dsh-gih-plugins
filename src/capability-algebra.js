@@ -321,7 +321,11 @@ export class CapabilityAlgebraExecutor {
       }
 
       case 'loop': {
-        const maxIter = Math.min(Number(node.maxIterations ?? 10), MAX_LOOP_ITERATIONS);
+        const rawIter = node.maxIterations ?? 10;
+        if (!Number.isInteger(rawIter) || rawIter < 1) {
+          throw new TypeError(`Algebra loop maxIterations must be a positive integer, got ${String(rawIter)}`);
+        }
+        const maxIter = Math.min(rawIter, MAX_LOOP_ITERATIONS);
         let out = scope.prev;
         for (let i = 0; i < maxIter; i++) {
           scope.vars.__iteration = i;
@@ -456,6 +460,9 @@ export class CapabilityAlgebraExecutor {
 
       case 'timeout': {
         const ms = Number(node.timeoutMs ?? 2000);
+        if (!Number.isFinite(ms) || ms <= 0) {
+          throw new TypeError(`Algebra timeoutMs must be a positive finite number, got ${String(node.timeoutMs)}`);
+        }
         let timer;
         const innerController = new AbortController();
         const onParentAbort = () => innerController.abort(signal?.reason);
@@ -466,9 +473,14 @@ export class CapabilityAlgebraExecutor {
           item: scope.item,
           vars: structuredClone(scope.vars),
         };
+        const branchState = {
+          ...state,
+          trace: [],
+          checkpointsCreated: [],
+        };
         try {
           const result = await Promise.race([
-            this._evalNode(node.step, branchScope, state, innerController.signal),
+            this._evalNode(node.step, branchScope, branchState, innerController.signal),
             new Promise((_, reject) => {
               timer = setTimeout(() => {
                 innerController.abort();
@@ -478,6 +490,9 @@ export class CapabilityAlgebraExecutor {
               }, ms);
             }),
           ]);
+          state.steps = branchState.steps;
+          state.trace.push(...branchState.trace);
+          state.checkpointsCreated.push(...branchState.checkpointsCreated);
           scope.prev = branchScope.prev;
           scope.vars = branchScope.vars;
           return result;

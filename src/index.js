@@ -10,6 +10,8 @@ import { CapabilityAlgebraExecutor, verifyAlgebraGraph } from './capability-alge
 import { validateCapabilityContract, checkHostCompatibility, generatePluginScaffold } from './sdk.js';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { canonicalize } from './canonicalize.js';
 import { DshAdapter, createStandaloneHost } from './dsh-adapter.js';
 import { CapabilityRegistry } from './capability-registry.js';
 import { CapabilityAwareness } from './capability-awareness.js';
@@ -21,7 +23,20 @@ import { RuntimeObserver } from './runtime-observer.js';
 import { OrgKnowledgeSpace } from './org-knowledge.js';
 import { ExperienceStore } from './experience-store.js';
 import { LightGuard } from './light-guard.js';
-import { OrganizationInterface } from './organization-interface.js';
+import { OrganizationInterface, ORG_ACTION_DESCRIPTORS } from './organization-interface.js';
+import { resolveMode, validateWorkMode, WORK_MODE_VALUES, WORK_MODE_COPY, buildDshConfigSchema, DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES , JUDGMENT_INDEPENDENCE_PRINCIPLE, AUTONOMOUS_JUDGMENT_SUFFIX, composeBriefJudgmentPrinciple } from "./work-mode.js";
+import { OrganizationPlanManager, validateV2Plan, findTaskDependencyCycle } from './organization-plan.js';
+import {
+  ReviewSessionManager,
+  MAX_OPEN_REVIEWS,
+  MAX_JUDGMENTS_PER_REVIEW,
+  MAX_CORRELATION_CACHE_ENTRIES,
+  CORRELATION_CACHE_TTL_MS,
+  MAX_STRUCTURED_JUDGMENT_BYTES,
+  MAX_SESSION_BYTES,
+  REVIEW_LIMITS,
+} from './review-session.js';
+import { DshCollaborationBridge, probeHostCollaborationCapabilities , extractBoundedReviewPayload } from "./dsh-collaboration.js";
 import { EventLedger } from './event-ledger.js';
 import { TopologyEngine } from './topology-engine.js';
 import { DependencyResolver } from './dependency-resolver.js';
@@ -48,6 +63,44 @@ function safePreview(value, maxLen = 300) {
 export const name = 'gih-dsh';
 export const inject = ['tools'];
 
+let _schemastery = null;
+try {
+  const mod = await import('@deepseek-ai/schemastery');
+  _schemastery = mod.default ?? mod;
+} catch {
+  _schemastery = null;
+}
+export const Config = _schemastery ? buildDshConfigSchema(_schemastery) : undefined;
+
+function computeInputDigest(args) {
+  if (args === undefined || args === null) return null;
+  try {
+    return createHash('sha256').update(JSON.stringify(canonicalize(args))).digest('hex').slice(0, 24);
+  } catch {
+    return null;
+  }
+}
+
+function extractSafeMetrics(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const out = {};
+  let count = 0;
+  for (const [k, v] of Object.entries(value)) {
+    if (count >= 16) break;
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      out[k] = v;
+      count += 1;
+    } else if (typeof v === 'boolean') {
+      out[k] = v;
+      count += 1;
+    } else if (Array.isArray(v)) {
+      out[`${k}_length`] = v.length;
+      count += 1;
+    }
+  }
+  return count > 0 ? out : null;
+}
+
 export function createGihRuntime(ctx, config = {}, shared = null) {
   const {
     catalogPath = join(ROOT_DIR, 'catalogs', 'open-capabilities.json'),
@@ -67,7 +120,7 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     maxActiveTools = 24,
     ephemeralTimeoutMs = 5000,
     maxContextTokens = 128000,
-    maxCompositeOutputBytes = 65536,
+    maxCompositeOutputBytes = DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES,
     localProviders = [],
     lazyBootstrap = false,
   } = config;
@@ -156,7 +209,8 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     hostExecutor,
   });
 
-  const mountedMetaTools = organization.mountMetaTools({single:config.bootstrapMode === 'single'});
+  const resolvedMode = resolveMode(config, { strict: false });
+  const mountedMetaTools = organization.mountMetaTools({ single: resolvedMode.singleEntry, workMode: resolvedMode.workMode });
   mountOptionalTools(adapter, registry, localProviders);
 
   let l0Injected = false;
@@ -167,8 +221,8 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     const messages = [...(decision.messages ?? [])];
     contextBridge.updateUsage(messages);
 
-    if (injectL0Overview && !l0Injected) {
-      const l0 = awareness.getL0Overview();
+    if (injectL0Overview && !l0Injected && resolvedMode.promptPolicy.injectStartupNote) {
+      const l0 = awareness.getL0Overview({ workMode: resolvedMode.workMode });
       knowledge.ensureLoaded?.();
       messages.unshift({
         role: 'user',
@@ -245,9 +299,16 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     const retryable = typeof diag?.retryable === 'boolean'
       ? diag.retryable
       : (typeof valFail?.retryable === 'boolean' ? valFail.retryable : null);
-    const executed = !isNative && (res.name === 'cap_dry_run' || (cap?.kind==='gih-meta' && res.value?.executed===false)) ? false : typeof diag?.executed === 'boolean'
-      ? diag.executed
-      : (typeof valFail?.executed === 'boolean' ? valFail.executed : executionOk);
+    let executed;
+    if (!isNative && (res.name === 'cap_dry_run' || (cap?.kind === 'gih-meta' && res.value?.executed === false))) {
+      executed = false;
+    } else if (typeof diag?.executed === 'boolean') {
+      executed = diag.executed;
+    } else if (typeof valFail?.executed === 'boolean') {
+      executed = valFail.executed;
+    } else {
+      executed = executionOk || stage === 'execute';
+    }
     const proposalHash = diag?.proposalHash ?? valFail?.proposalHash ?? null;
 
     eventLedger.append({
@@ -265,6 +326,9 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
       contractHash: cap?.contract_hash ?? null,
       action: recordPayloads === true ? safePreview(res.args ?? {}) : 'call',
       observedResult: recordPayloads === true ? safePreview(res.value) : (ok ? 'completed' : 'failed'),
+      args: res.args,
+      inputDigest: computeInputDigest(res.args),
+      resultSummary: extractSafeMetrics(res.value),
       ok,
       delivered,
       executionOk,
@@ -287,7 +351,7 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     if (disposed) return;
     disposed = true;
     awareness.dispose();
-    organization.cleanupEphemeral();
+    organization.dispose();
     adapter.dispose();
   };
 
@@ -377,6 +441,29 @@ export {
   renderInspectorHtml,
   checkComposition,
   registerLocalProvider,
+  resolveMode,
+  validateWorkMode,
+  WORK_MODE_VALUES,
+  WORK_MODE_COPY,
+  JUDGMENT_INDEPENDENCE_PRINCIPLE,
+  AUTONOMOUS_JUDGMENT_SUFFIX,
+  composeBriefJudgmentPrinciple,
+  buildDshConfigSchema,
+  ORG_ACTION_DESCRIPTORS,
+  OrganizationPlanManager,
+  validateV2Plan,
+  findTaskDependencyCycle,
+  DshCollaborationBridge,
+  ReviewSessionManager,
+  MAX_OPEN_REVIEWS,
+  MAX_JUDGMENTS_PER_REVIEW,
+  MAX_CORRELATION_CACHE_ENTRIES,
+  CORRELATION_CACHE_TTL_MS,
+  MAX_STRUCTURED_JUDGMENT_BYTES,
+  MAX_SESSION_BYTES,
+  REVIEW_LIMITS,
+  probeHostCollaborationCapabilities,
+  extractBoundedReviewPayload,
 };
 
 export {

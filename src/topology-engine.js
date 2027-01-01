@@ -28,7 +28,7 @@ function escapeDotLabel(value) {
 export class TopologyEngine {
   constructor() {
     this.nodes = new Map(); // id -> { id, kind, role, metadata }
-    this.edges = new Map(); // `${from}->${to}` -> { from, to, relation, weight }
+    this.edges = new Map(); // JSON.stringify([from, to]) -> { from, to, relation, weight }
   }
 
   addNode({ id, kind = 'agent', role = '', metadata = {} } = {}) {
@@ -268,9 +268,9 @@ export class TopologyEngine {
       }
     }
 
-    for (const edge of this.edges.values()) {
-      if (visited.has(edge.from) && visited.has(edge.to)) {
-        sub.addEdge(edge);
+    for (const u of visited) {
+      for (const edge of outgoing.get(u)) {
+        if (visited.has(edge.to)) sub.addEdge(edge);
       }
     }
 
@@ -336,10 +336,11 @@ export class TopologyEngine {
     if (!snap || typeof snap !== 'object' || !Array.isArray(snap.nodes) || !Array.isArray(snap.edges)) {
       throw new Error('TopologyEngine.restore requires a snapshot object with nodes and edges arrays.');
     }
-    this.nodes.clear();
-    this.edges.clear();
-    for (const node of snap.nodes) this.addNode(node);
-    for (const edge of snap.edges) this.addEdge(edge);
+    const next = new TopologyEngine();
+    for (const node of snap.nodes) next.addNode(node);
+    for (const edge of snap.edges) next.addEdge(edge);
+    this.nodes = next.nodes;
+    this.edges = next.edges;
     return this;
   }
 }

@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "layer": "mechanism",
-  "count": 50,
+  "count": 53,
   "entries": [
     {
       "id": "mech_direct_execution",
@@ -16,7 +16,15 @@
         "ap_parkinsons_law",
         "ap_second_system_effect"
       ],
-      "zh": "直接执行"
+      "zh": "直接执行",
+      "minimal_practice": "任务范围明确且一次可完成时直接作答，不启用额外工具、草图或子代理。",
+      "failure_conditions": "后续出现无法解释的事实争议、隐藏边界条件或跨文件副作用。",
+      "simplification": "只增设一个有明确职责的核验者，完成后立即撤销。",
+      "exit_conditions": "单轮产出已满足用户验收条件即结束。",
+      "single_agent_fallback": "本身即为单代理直解路径。",
+      "search_aliases": "直接回答 零开销 简单任务 不用工具",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "工程推演（遵循极简启动与奥卡姆剃刀原则）"
     },
     {
       "id": "mech_progressive_disclosure",
@@ -33,7 +41,15 @@
         "ap_tool_overload",
         "ap_context_rot"
       ],
-      "zh": "渐进披露 按需加载"
+      "zh": "渐进披露 按需加载",
+      "minimal_practice": "启动时仅暴露最少量入口，需要时按任务关键词用 cap_discover 检索并在下一步激活所需工具。",
+      "failure_conditions": "候选工具超过当前模型选择准确度或检索词与真实能力名称不匹配导致漏检。",
+      "simplification": "只暴露 1 条索引摘要（名称、适用场景、开销），仅在命中的那一步按需展开完整参数或规则。",
+      "exit_conditions": "当前任务所需契约字段已读取完毕，或发现索引项不相关时停止展开。",
+      "single_agent_fallback": "单代理先只读标题与参数概要，确有需要再拉取详情，避免把整份手册一次性塞进上下文。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "工程推演（源于渐进披露界面原则与上下文窗口成本控制）",
+      "search_aliases": "渐进披露 按需加载 延迟激活 精简入口 降低上下文负担"
     },
     {
       "id": "mech_blinded_verification",
@@ -49,7 +65,15 @@
         "ap_orchestration_herding",
         "ap_informational_cascade"
       ],
-      "zh": "盲法验证 独立复核"
+      "zh": "盲法验证 独立复核",
+      "minimal_practice": "先各自产出独立初稿或计算结果，再互相交换并对照差异。",
+      "failure_conditions": "代理已继承同一份父会话答案，或任务需要实时共同编辑同一草稿。",
+      "simplification": "无法保证上下文隔离时标注已共享上下文，改为普通交叉复核或分开核算。",
+      "exit_conditions": "两份结果一致或差异来源已查明并记录。",
+      "single_agent_fallback": "同一代理用不同口径分步重算并显式标注为自查，不宣称盲审独立。",
+      "search_aliases": "盲审 独立初稿 互相挑错 双盲复核 交叉检查",
+      "epistemic_status": "established_practice",
+      "source_basis": "科学同行评审与双盲实验方法（工程化适配）"
     },
     {
       "id": "mech_adversarial_red_team",
@@ -65,7 +89,15 @@
         "ap_echo_chamber",
         "ap_abilene_paradox"
       ],
-      "zh": "对抗性审查 反方质疑"
+      "zh": "对抗性审查 反方质疑",
+      "minimal_practice": "针对最关键的一项结论限时寻找反例、边界破坏或失效场景。",
+      "failure_conditions": "只挑措辞与细节毛病而忽略核心风险，导致交付被无休止拖延。",
+      "simplification": "预先限定要攻击的结论与可推翻条件；未发现反例时如实结束。",
+      "exit_conditions": "达到时间/轮次上限，或核心结论已被证伪并修正。",
+      "single_agent_fallback": "单代理针对关键结论显式构造至少一个反向输入做自测。",
+      "search_aliases": "临时反方 红队 挑刺 找反例 互相挑错 反证",
+      "epistemic_status": "established_practice",
+      "source_basis": "安全红队演练与对抗性合作方法（工程化适配）"
     },
     {
       "id": "mech_stigmergic_blackboard",
@@ -80,7 +112,15 @@
         "ap_brooks_law",
         "ap_silo_mentality"
       ],
-      "zh": "黑板间接协调"
+      "zh": "黑板间接协调",
+      "minimal_practice": "围绕同一份带版本号的共享产物或任务板协作，而非靠长篇口头同步。",
+      "failure_conditions": "不同 Agent 的本地黑板彼此不可见，误把本地写入当成跨代理同步。",
+      "simplification": "只维护一份带 revision 版本号的共享状态表（目标版本、任务状态、结果指针），取消自由群聊转发。",
+      "exit_conditions": "所有子任务状态均已写入终态或方案关闭时停止轮询黑板。",
+      "single_agent_fallback": "单代理用本地结构化工作记忆替代黑板，分步读写同一份修订记录，不启动额外参与者。",
+      "search_aliases": "共享黑板 任务池 共享状态 协同看板",
+      "epistemic_status": "established_theory",
+      "source_basis": "跨学科综合（源于群体生物学痕迹协调与黑板架构，需结合具体任务并发度评估）"
     },
     {
       "id": "mech_contract_preflight",
@@ -95,7 +135,15 @@
         "ap_normal_accidents",
         "ap_cascade_failure"
       ],
-      "zh": "契约预检"
+      "zh": "契约预检",
+      "minimal_practice": "首次调用外部能力前先用 cap_inspect 核对必填字段、类型与副作用边界，再构造真实入参。",
+      "failure_conditions": "工具契约说明滞后于实际实现，或外部服务在运行时动态变更返回结构。",
+      "simplification": "只对即将触发副作用或昂贵计算的那一次调用做字段类型、必填项与权限静态校验。",
+      "exit_conditions": "契约校验通过并放行执行，或发现阻断性字段缺失并直接返回诊断路径后退出。",
+      "single_agent_fallback": "单代理在调用前先读取目标工具的 schema 与 dry-run 诊断，确认无缺参再执行。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "软件工程实践（契约式设计与编译期静态检查原则）",
+      "search_aliases": "契约预检 参数校验 入参核对 先看说明书 接口检查"
     },
     {
       "id": "mech_circuit_breaker",
@@ -110,7 +158,15 @@
         "ap_cascade_failure",
         "ap_escalation_commitment"
       ],
-      "zh": "熔断"
+      "zh": "熔断",
+      "minimal_practice": "连续两次相同外部调用超时或报错时暂停重试，先记录失败状态并切换降级路径。",
+      "failure_conditions": "偶发瞬态抖动被误判为持续故障，或降级路径本身缺少必要数据导致结果失真。",
+      "simplification": "只对同一能力连续失败 2 次设定短路阈值，触发后直接切换至声明的降级路径而不再盲目重试。",
+      "exit_conditions": "上游恢复并通过单次探针校验，或任务已走完降级路径并向用户交代限制时退出。",
+      "single_agent_fallback": "单代理记录同一工具的连续失败计数，达到阈值立即停止重试并改用备选工具或人工说明。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "分布式系统弹性模式（断路器模式，适配工具调用容错）",
+      "search_aliases": "熔断 停止重试 连续失败 故障隔离 快速失败"
     },
     {
       "id": "mech_bulkhead_isolation",
@@ -126,7 +182,15 @@
         "ap_normal_accidents",
         "ap_tragedy_of_commons"
       ],
-      "zh": "舱壁隔离"
+      "zh": "舱壁隔离",
+      "minimal_practice": "将高风险或耗时任务拆到独立子会话或有限预算配额中，避免单点耗尽主会话上下文。",
+      "failure_conditions": "子任务之间需要高频共享全量中间状态，隔离后反复传递摘要反而增加总开销。",
+      "simplification": "仅为高风险或易污染上下文的子任务划出独立预算与会话边界，常规步骤共享主上下文。",
+      "exit_conditions": "被隔离分支已返回结构化结果摘要或因超时/异常被安全丢弃时拆除舱壁。",
+      "single_agent_fallback": "单代理通过分步摘要与显式丢弃中间草稿模拟隔离，并在结论中标注未启用独立子会话。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "系统可靠性工程（船舶水密舱壁与微服务资源隔离模式）",
+      "search_aliases": "舱壁隔离 资源隔离 故障域 独立配额 防止级联崩溃"
     },
     {
       "id": "mech_checkpoint_rollback",
@@ -141,7 +205,15 @@
         "ap_sunk_cost_fallacy",
         "ap_escalation_commitment"
       ],
-      "zh": "检查点与回滚"
+      "zh": "检查点与回滚",
+      "minimal_practice": "执行多步修改前先记录关键状态或版本快照，验证失败时按检查点回退而非继续打补丁。",
+      "failure_conditions": "外部副作用已发生且不可逆（如发邮件、调第三方写入接口），仅回滚本地状态无法还原外部世界。",
+      "simplification": "只覆盖不可逆写操作前的一次状态快照，不给只读分析步骤建检查点。",
+      "exit_conditions": "变更通过验收确认保留，或校验失败并完成一次回滚恢复后清理快照。",
+      "single_agent_fallback": "单代理在修改文件或计划前先保存旧版 revision/副本，异常时按快照还原。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "事务处理与数据库恢复理论（检查点与原子回滚机制）",
+      "search_aliases": "检查点 回滚 快照恢复 版本回退 失败恢复"
     },
     {
       "id": "mech_quorum_stopping",
@@ -156,7 +228,15 @@
         "ap_parkinsons_law",
         "ap_bikeshedding"
       ],
-      "zh": "法定人数与停止条件"
+      "zh": "法定人数与停止条件",
+      "minimal_practice": "事先声明覆盖条件或验收门槛，达成后立即停止扩展或继续讨论。",
+      "failure_conditions": "多个判断依赖同一个错误来源，导致“多数票一致”掩盖硬错误。",
+      "simplification": "只设定最小共识法定数（如 2 路独立验算一致即停），不再等待其余慢分支全部跑完。",
+      "exit_conditions": "达成预定法定一致数、确认分歧无法收敛，或到达时间/预算硬上限时立即停止并行探索。",
+      "single_agent_fallback": "单代理改用“一次主解 + 一次异构验算”的 2/2 自检，并标注缺乏真正独立法定人数。",
+      "search_aliases": "停止条件 达成共识 收束 避免无限讨论",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "分布式共识与序贯决策理论（法定人数提前终止法则）"
     },
     {
       "id": "mech_minority_report",
@@ -171,7 +251,15 @@
         "ap_groupthink",
         "ap_abilene_paradox"
       ],
-      "zh": "少数意见 异议保留"
+      "zh": "少数意见 异议保留",
+      "minimal_practice": "记录一条未被多数采纳、但附有具体依据或反例的反对意见。",
+      "failure_conditions": "反对意见只表达主观偏好，缺少可检验依据或区分条件。",
+      "simplification": "给出能区分两种解释的下一项检查；缺证据时直接保留不确定性。",
+      "exit_conditions": "新证据消除了分歧，或分歧已清晰呈报给用户决断。",
+      "single_agent_fallback": "在结论后单列「未决分歧与反例假设」段落。",
+      "search_aliases": "保留反对意见 少数意见 不同意见 分歧 异议 监督者意见相反",
+      "epistemic_status": "established_practice",
+      "source_basis": "司法异议意见书与情报分析红队实践（工程化适配）"
     },
     {
       "id": "mech_external_oracle_loop",
@@ -185,7 +273,15 @@
       "counters": [
         "ap_intrinsic_self_correction_fail"
       ],
-      "zh": "外部判据反馈"
+      "zh": "外部判据反馈",
+      "minimal_practice": "将主观判断替换为可执行命令、单元测试或独立校验脚本的真实输出，再据此修正方案。",
+      "failure_conditions": "外部测试本身存在盲区或过拟合当前样例，通过检查并不等价于满足全部业务约束。",
+      "simplification": "只在存在确定性外部校验器（测试、编译器、脚本计算）时允许迭代修改，最多不超过预设轮次。",
+      "exit_conditions": "外部校验器返回全量通过、连续两轮错误签名无收敛，或达到轮次上限时退出循环。",
+      "single_agent_fallback": "单代理直接以测试/校验命令输出驱动修订，避免无外部依据的自我改写。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "软件工程与形式化验证实践（测试驱动反馈闭环）",
+      "search_aliases": "外部判据 测试驱动 客观验证 自动化检查 真实反馈闭环"
     },
     {
       "id": "mech_dynamic_downscaling",
@@ -201,7 +297,15 @@
         "ap_tragedy_of_commons",
         "ap_context_rot"
       ],
-      "zh": "动态缩减预算"
+      "zh": "动态缩减预算",
+      "minimal_practice": "发现预算吃紧或协作收益低于沟通成本时，及时通过 downscale_budget 或 revise_org 缩减活跃工具与角色数。",
+      "failure_conditions": "过早缩编导致关键复核视角缺失，遗漏需要独立视角才能发现的逻辑错误。",
+      "simplification": "按“先撤非核心工具、再合并角色、最后保留单人闭环”的顺序一次缩编到位。",
+      "exit_conditions": "上下文占用与活跃参与者数回落至预算红线以内，或任务进入最终收尾阶段时完成缩编。",
+      "single_agent_fallback": "单代理直接回收此前激活的扩展工具，仅保留当前收尾必需的 1~2 个能力。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "自适应系统控制与容量治理原则（动态缩容与优雅降级）",
+      "search_aliases": "动态缩减 收缩预算 精简角色 降本控耗 及时减法"
     },
     {
       "id": "mech_harness_shedding",
@@ -216,7 +320,15 @@
         "ap_iron_law_oligarchy",
         "ap_cargo_cult_process"
       ],
-      "zh": "卸下可选工具"
+      "zh": "卸下可选工具",
+      "minimal_practice": "阶段任务完成后立即通过 org_manage(shed) 或 deactivate_tools 撤回不再需要的可选工具与草图。",
+      "failure_conditions": "后续轮次仍需复用同一工具，过早卸下会增加一次重新检索与激活的往返。",
+      "simplification": "任务关键争议已解决后立即关闭组织安排并撤销临时组合工具，只留下最终产物。",
+      "exit_conditions": "组织方案已置为 closed 且所有临时工具/角色引用均已释放时退出。",
+      "single_agent_fallback": "单代理在完成复杂任务后主动退出扩展工具集，恢复到默认极简入口。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "GIH 脚手架可撤原则（任务收敛即撤销临时结构，防结构滞留）",
+      "search_aliases": "卸下工具 清理工作台 回收入口 归零恢复 撤回草图"
     },
     {
       "id": "mech_parallel_fanout",
@@ -230,7 +342,15 @@
       "counters": [
         "ap_single_point_of_failure"
       ],
-      "zh": "并行分发"
+      "zh": "并行分发",
+      "minimal_practice": "对彼此无写冲突的独立子问题同时发起多路只读核查，收齐后再统一汇总。",
+      "failure_conditions": "子任务存在隐含顺序依赖或共享可变资源，并行执行引发竞态或重复劳动。",
+      "simplification": "只对真正无共享写状态且耗时的独立子切片做扇出（通常 2~3 路），其余串行完成。",
+      "exit_conditions": "所有扇出子任务均已回报结果或超时截断，并完成一次确定性归并后退出。",
+      "single_agent_fallback": "单代理按相同切片清单顺序逐项处理并在末尾统一归并，标注为串行等价执行。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "并行计算架构（扇出/扇入任务图与有界归并模式）",
+      "search_aliases": "并行分发 扇出并发 同时核查 多路并行 独立子任务"
     },
     {
       "id": "mech_speculative_branching",
@@ -244,7 +364,15 @@
       "counters": [
         "ap_sunk_cost_fallacy"
       ],
-      "zh": "推测分支"
+      "zh": "推测分支",
+      "minimal_practice": "在两条技术路线不确定时并行做最小可行验证，拿到实测信号后立即保留胜出分支并放弃另一路。",
+      "failure_conditions": "分支探索范围未设上限，导致双倍消耗且两边都停留在浅层演示无法决断。",
+      "simplification": "最多并行试探 2 条互斥假设，仅输出关键判别指标，胜出后立即丢弃败者分支上下文。",
+      "exit_conditions": "任一分支被关键证据证伪，或其中一条分支率先通过验收标准时收束为单主线。",
+      "single_agent_fallback": "单代理先用最小反例测试依次验证两条假设，避免同时展开冗长推理。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "体系结构推测执行与假设检验方法（隔离分支试错）",
+      "search_aliases": "推测分支 多路线试探 备选方案验证 并行探路 择优收敛"
     },
     {
       "id": "mech_double_loop_revision",
@@ -259,7 +387,15 @@
         "ap_echo_chamber",
         "ap_cargo_cult_process"
       ],
-      "zh": "双环学习 修正规则"
+      "zh": "双环学习 修正规则",
+      "minimal_practice": "发现执行偏离用户目标或原前提失效时，停下来修订目标版本或组织分工，而不是继续在旧方案上修补。",
+      "failure_conditions": "代理擅自改写用户目标，或在缺少偏离证据时频繁推翻方案。",
+      "simplification": "当同一假设被真实执行轨迹连续否定或触发机器可核验矛盾时，暂停调参并重写前提条件。",
+      "exit_conditions": "旧前提已被标记为 refuted/stale 且新假设获得至少一条真实轨迹支撑时退出修订。",
+      "single_agent_fallback": "单代理对照失败轨迹逐项核对假设前提与输入版本，显式记录“前提失效”再重做。",
+      "search_aliases": "防止跑偏 跑偏 纠偏 目标变更 重组 双环学习",
+      "epistemic_status": "established_theory",
+      "source_basis": "组织学习理论（Argyris & Schön 双环学习框架的工程化转译）"
     },
     {
       "id": "mech_separation_of_powers",
@@ -275,7 +411,15 @@
         "ap_principal_agent",
         "ap_iron_law_oligarchy"
       ],
-      "zh": "权力分离"
+      "zh": "权力分离",
+      "minimal_practice": "将方案执行与结果验收分配给不同职责，避免同一角色自审自批。",
+      "failure_conditions": "名义上拆了两个角色，实际上由同一代理承担且未披露自查。",
+      "simplification": "单代理场景如实标注自查；需要真独立时请求另一位真实参与者。",
+      "exit_conditions": "验收项逐条核对完毕并移交最终交付者。",
+      "single_agent_fallback": "将执行阶段与独立校验阶段分开，用确定性工具（如计算/解析工具）充当外部检查。",
+      "search_aliases": "权责分离 执行与验收分开 监督 防止跑偏 谁来决定分工",
+      "epistemic_status": "established_theory",
+      "source_basis": "制度制衡与软件工程独立 QA 实践（工程化适配）"
     },
     {
       "id": "mech_subsidiarity",
@@ -290,7 +434,15 @@
         "ap_iron_law_oligarchy",
         "ap_coordination_collapse"
       ],
-      "zh": "就近决策"
+      "zh": "就近决策",
+      "minimal_practice": "把局部实现细节留给最贴近上下文的执行者自行裁决，只在跨模块接口或目标变更时上报协调者。",
+      "failure_conditions": "局部决策暗中改变了全局约束或公共接口，协调者直到收尾合并才发现冲突。",
+      "simplification": "先让最贴近具体文件或局部数据的执行单元自行处理，只有跨模块冲突才上报协调者。",
+      "exit_conditions": "局部问题已在子单元边界内闭环解决，或确认超出局部权限并完成一次上移交接后退出。",
+      "single_agent_fallback": "单代理按模块边界逐个局部求解，仅在接口不兼容时再回到全局架构层调整。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "治理学辅助性原则（局部优先决策，减少顶层协调瓶颈）",
+      "search_aliases": "就近决策 基层自治 减少层层审批 局部裁决 权力下放"
     },
     {
       "id": "mech_permission_intersection",
@@ -305,7 +457,15 @@
         "ap_principal_agent",
         "ap_normal_accidents"
       ],
-      "zh": "权限交集"
+      "zh": "权限交集",
+      "minimal_practice": "子代理仅申请完成当前子任务所需的最小工具与只读范围，最终权限以宿主策略与任务需求的交集为准。",
+      "failure_conditions": "权限收得过窄导致子代理无法读取必要上下文，频繁中断回传请求补权。",
+      "simplification": "组合工具或委派子任务时直接取双方允许权限的交集，禁止因组合自动放大写权限。",
+      "exit_conditions": "组合契约校验完成并固化受限权限集合，或因交集为空而提前拒绝执行时退出。",
+      "single_agent_fallback": "单代理在组合多步操作前显式列出只读/可写边界，拒绝越权调用高危工具。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "信息安全最小权限原则（能力组合权限交集约束）",
+      "search_aliases": "权限交集 最小权限 只读边界 安全收敛 宿主审批边界"
     },
     {
       "id": "mech_version_pinning",
@@ -320,7 +480,15 @@
         "ap_normal_accidents",
         "ap_cascade_failure"
       ],
-      "zh": "版本锁定"
+      "zh": "版本锁定",
+      "minimal_practice": "在方案修订、验收和经验引用中显式携带 expectedRevision、goalVersion 与 contract_hash，拒绝静默覆盖。",
+      "failure_conditions": "高频协作下版本频繁递增，若未设计增量合并策略会造成大量乐观锁重试。",
+      "simplification": "只对正在依赖的外部能力记录版本号与契约哈希，发现漂移即暂停复用并重检 schema。",
+      "exit_conditions": "新版本契约已重新读取校验并更新引用，或已将旧经验标为 stale 停止复用时退出。",
+      "single_agent_fallback": "单代理在跨轮复用工具经验前核对当前版本号与参数签名，不一致则重新 inspect。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "软件供应链可复现工程实践（依赖版本锁定与契约哈希校验）",
+      "search_aliases": "版本锁定 乐观锁 契约哈希 防覆盖 版本一致性"
     },
     {
       "id": "mech_polycentric_rules",
@@ -334,7 +502,15 @@
       "counters": [
         "ap_tragedy_of_commons"
       ],
-      "zh": "多中心规则"
+      "zh": "多中心规则",
+      "minimal_practice": "不同子任务采用各自最合适的验收尺度和协作方式，只在最终交付边界对齐统一口径。",
+      "failure_conditions": "各子模块规则互相矛盾且缺少跨边界仲裁机制，汇总时无法统一标准。",
+      "simplification": "为每个活跃执行单元设置透明的步数、工具调用与新代理上限，超限即停而非事后追责。",
+      "exit_conditions": "任务在各自限额内完成，或任一单元触达硬上限并触发缩编/交还用户决策时退出。",
+      "single_agent_fallback": "单代理为自己设定单次任务的步数与工具调用预算，到点即汇报当前进展与缺口。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "公共池塘资源治理理论（Elinor Ostrom 多中心自治与透明限额原则）",
+      "search_aliases": "多中心规则 分域治理 差异化标准 边界对齐 非一刀切"
     },
     {
       "id": "mech_explicit_ownership",
@@ -348,7 +524,15 @@
       "counters": [
         "ap_diffusion_responsibility"
       ],
-      "zh": "明确责任归属"
+      "zh": "明确责任归属",
+      "minimal_practice": "为每项任务和每个待写文件指定唯一负责人，避免多人同时争写同一产物。",
+      "failure_conditions": "分工模糊导致重复劳动、互相等待或覆盖彼此修改。",
+      "simplification": "每份关键产物只指定 1 位产出负责人与 1 位验收核对者，禁止“多人共同负责”式模糊归属。",
+      "exit_conditions": "所有清单内产物均有明确 resultId 验收结论，且无悬挂未认领任务时退出。",
+      "single_agent_fallback": "单代理在任务清单中为每项产物标注“当前代理自产自检”，避免隐瞒责任边界。",
+      "search_aliases": "谁来决定分工 明确分工 唯一负责人 避免争写",
+      "epistemic_status": "established_practice",
+      "source_basis": "工程项目管理与 RACI 责任矩阵实践（单一明确归属原则）"
     },
     {
       "id": "mech_work_stealing",
@@ -363,7 +547,15 @@
         "ap_silo_mentality",
         "ap_coordination_collapse"
       ],
-      "zh": "工作窃取"
+      "zh": "工作窃取",
+      "minimal_practice": "当某路子任务提前结束而另一路积压队列过长时，将未开始的独立任务项重新分配给空闲执行者。",
+      "failure_conditions": "被转移的任务高度依赖原执行者已加载的隐性上下文，交接成本高于等待原执行者完成。",
+      "simplification": "仅在 DAG 中存在多个已就绪且无写冲突的同构子任务时，允许空闲执行者认领下一个任务。",
+      "exit_conditions": "共享就绪队列清空且在途任务全部落盘结算时退出。",
+      "single_agent_fallback": "单代理直接按依赖拓扑顺序消费就绪任务队列，无需跨代理窃取调度。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "并发运行时调度算法（Cilk/Fork-Join 工作窃取调度）",
+      "search_aliases": "工作窃取 负载均衡 空闲补位 动态重派 消除长尾阻塞"
     },
     {
       "id": "mech_triangulation",
@@ -378,7 +570,15 @@
         "ap_availability_cascade",
         "ap_echo_chamber"
       ],
-      "zh": "证据三角验证"
+      "zh": "证据三角验证",
+      "minimal_practice": "对关键数字或结论采用至少两种独立方法（如逐行加总与分组复算）交叉核对，一致后再定稿。",
+      "failure_conditions": "两种核对方式共用同一份有缺陷的源数据或同一段错误逻辑，形成虚假一致。",
+      "simplification": "只对核心结论补做 1 次不同来源或不同算法的交叉印证，不必对非关键细节做全量三方比对。",
+      "exit_conditions": "独立来源相互印证达到一致，或已定位矛盾源头并把差异写入正式报告后退出。",
+      "single_agent_fallback": "单代理先后使用两种不同工具或推导路径（如代码计算 + 人工抽检）交叉核对同一结论。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "社会科学方法论与情报分析（三角互证法）",
+      "search_aliases": "证据三角验证 交叉验证 多源核对 独立复算 防止单一来源偏差"
     },
     {
       "id": "mech_map_reduce",
@@ -392,7 +592,15 @@
       "counters": [
         "ap_context_rot"
       ],
-      "zh": "映射归约"
+      "zh": "映射归约",
+      "minimal_practice": "先将大批量数据或文档按统一结构分片映射提取摘要，再由归约阶段按固定规则合并统计。",
+      "failure_conditions": "跨分片存在全局关联（如跨文件引用或去重主键），单纯局部映射会丢失关键上下文。",
+      "simplification": "先确认数据可按独立行/键无副作用切分，映射端只产出紧凑统计值，归约端做一次确定性汇总。",
+      "exit_conditions": "所有分片完成映射并经确定性归约产出最终汇总值，且分片计数核对无遗漏时退出。",
+      "single_agent_fallback": "单代理用本地脚本或纯函数对数据分批映射并一次性归约，保持同样的数据流纯度。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "大规模数据处理范式（MapReduce 纯变换与确定性折叠）",
+      "search_aliases": "映射归约 分片汇总 批量处理 先分后合 结构化归并"
     },
     {
       "id": "mech_draft_before_commit",
@@ -407,7 +615,15 @@
         "ap_premature_optimization",
         "ap_second_system_effect"
       ],
-      "zh": "先草拟后提交"
+      "zh": "先草拟后提交",
+      "minimal_practice": "在执行外部写入或启动多代理前，先用 sketch_org 与 check_org 校验草图并让用户确认边界。",
+      "failure_conditions": "简单低风险操作也走完整草拟审批流程，造成不必要的交互延迟。",
+      "simplification": "复杂组织或批量变更先输出草图与预估成本，校验通过后再激活，避免边建边跑失控。",
+      "exit_conditions": "草图通过预算与无环校验并转为 active，或在草图阶段即判定无需多代理而直接放弃。",
+      "single_agent_fallback": "单代理先列出 3~5 行执行计划检查风险与依赖，确认无误再开始动手。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "基础设施即代码与变更管理实践（Plan/Apply 两阶段提交）",
+      "search_aliases": "先草拟后提交 预演校验 方案草图 确认后再执行 防止误操作"
     },
     {
       "id": "mech_skill_crystallization",
@@ -421,7 +637,15 @@
       "counters": [
         "ap_cargo_cult_process"
       ],
-      "zh": "经验转化为技能"
+      "zh": "经验转化为技能",
+      "minimal_practice": "仅在同类工作流经多次独立验证稳定有效后，才将固定步骤提炼为可复用技能并标明适用范围。",
+      "failure_conditions": "把单次偶发成功固化为通用模板，后续环境变化后仍机械套用导致系统性误判。",
+      "simplification": "只有经过至少 2 次真实成功轨迹验证的稳定做法，才提炼为可复用配方或技能草稿。",
+      "exit_conditions": "稳定模式已沉淀为结构化经验/技能条目，或发现场景高度一次性而不值得沉淀时退出。",
+      "single_agent_fallback": "单代理在任务收尾时仅记录经过真实轨迹验证的简洁要点，不把猜测写入长期知识。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "知识工程与组织记忆研究（隐性成功路径显性化沉淀）",
+      "search_aliases": "经验沉淀 技能固化 流程复用 稳定模式提炼 经验转技能"
     },
     {
       "id": "mech_context_boundary_placement",
@@ -435,7 +659,15 @@
       "counters": [
         "ap_context_rot"
       ],
-      "zh": "上下文隔离"
+      "zh": "上下文隔离",
+      "minimal_practice": "仅向子代理传递当前任务必需的输入片段与验收标准，刻意隔离无关历史对话与未定稿猜测。",
+      "failure_conditions": "裁剪过度导致子代理缺少关键背景约束，产出偏离真实目标。",
+      "simplification": "把目标版本、硬约束与最新已验收事实放在上下文首尾边界，中间冗余过程折叠为摘要指针。",
+      "exit_conditions": "当前上下文关键约束在首尾均清晰可见，且未再出现遗忘前文约束导致的跑偏时退出。",
+      "single_agent_fallback": "单代理在长对话关键转折处重述“当前目标版本 + 3 条硬约束”，主动清理过时草稿。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "长上下文注意力分布实证研究（Lost-in-the-Middle 边界放置策略）",
+      "search_aliases": "上下文隔离 信息边界 精准投喂 避免污染 防止上下文膨胀"
     },
     {
       "id": "mech_audit_trail",
@@ -449,7 +681,15 @@
         "ap_principal_agent",
         "ap_goodharts_law"
       ],
-      "zh": "审计轨迹"
+      "zh": "审计轨迹",
+      "minimal_practice": "保留每次关键工具调用的受限元数据、版本修订记录与验收依据，确保事后可追溯原因而非凭记忆口述。",
+      "failure_conditions": "记录了原始敏感正文或大段无结构日志，既增大泄露风险又难以快速检索。",
+      "simplification": "只记录脱敏后的结构化状态跃迁（版本、参与者 ID、轨迹 ID、验收结果），不存原始对话与敏感文本。",
+      "exit_conditions": "任务终结且验收历史与关键状态跃迁均可按 ID 回溯复查时完成归档。",
+      "single_agent_fallback": "单代理按时间顺序保留精简的“操作 -> 校验结果”结构化记录，确保事后可复核。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "信息安全与合规审计实践（最小化脱敏结构化审计日志）",
+      "search_aliases": "审计轨迹 操作留痕 可追溯记录 证据链 变更历史"
     },
     {
       "id": "mech_ttl_expiration",
@@ -465,7 +705,15 @@
         "ap_bureaucratic_inertia",
         "ap_stale_experience_lock_in"
       ],
-      "zh": "到期失效"
+      "zh": "到期失效",
+      "minimal_practice": "为依赖外部环境或易变配置的经验设置合理有效期，过期后默认降权并提示重新验证。",
+      "failure_conditions": "有效期设得过短导致稳定常识反复重测，或设得过长导致陈旧结论长期误导。",
+      "simplification": "为临时角色、工作记忆和外部事实加上明确有效期或轮次上限，到期自动失效不再默认沿用。",
+      "exit_conditions": "所有过期条目已清理或经新证据显式续期，无长期悬挂的僵尸规则时退出。",
+      "single_agent_fallback": "单代理在复用上一轮缓存结论前先核对时效标记，超时即重新查询。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "缓存一致性与访问控制工程（TTL 自动过期与显式续期机制）",
+      "search_aliases": "到期失效 有效期控制 陈旧经验清理 自动过期 生命周期管理"
     },
     {
       "id": "mech_exponential_backoff_jitter",
@@ -479,7 +727,15 @@
       "counters": [
         "ap_cascade_failure"
       ],
-      "zh": "指数退避与抖动"
+      "zh": "指数退避与抖动",
+      "minimal_practice": "遇到限流或短暂网络失败时按递增间隔叠加随机抖动重试，并在有限次数后显式失败。",
+      "failure_conditions": "错误本身属于权限拒绝或参数非法等确定性故障，继续退避重试只会白白消耗时间。",
+      "simplification": "对瞬态外部错误最多做 2~3 次带随机抖动的指数退避重试，非瞬态错误（如参数错、权限错）零重试。",
+      "exit_conditions": "请求成功返回、命中不可重试错误码，或达到最大退避次数转入降级处理时退出。",
+      "single_agent_fallback": "单代理区分可重试与不可重试错误，仅对瞬态超时做有上限退避，避免死循环刷接口。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "网络协议与云原生容错工程（截断指数退避与随机抖动）",
+      "search_aliases": "指数退避 随机抖动 限流重试 避峰重试 弹性恢复"
     },
     {
       "id": "mech_budgeted_horizon",
@@ -495,7 +751,15 @@
         "ap_infinite_recursion",
         "ap_unbounded_exploration"
       ],
-      "zh": "有预算的探索范围"
+      "zh": "有预算的探索范围",
+      "minimal_practice": "在开放式调研或试错前先划定轮次、代理数与上下文预算上限，到限即基于现有证据收敛决策。",
+      "failure_conditions": "问题真正需要突破性探索而预算过紧，导致在接近答案前被迫中止。",
+      "simplification": "开跑前写死步数、耗时、深度和最大新代理数 4 个硬顶，边际收益不足时提前收手。",
+      "exit_conditions": "任务提前达成目标，或触达任一预算硬顶并交付当前最佳阶段性结果时退出。",
+      "single_agent_fallback": "单代理严格按预设步数上限推进，接近上限时停止探索并直接收敛作答。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "有限理性与实时控制系统（有界地平线搜索与硬预算截止）",
+      "search_aliases": "预算边界 探索上限 限轮收敛 防止无限发散 控制范围"
     },
     {
       "id": "mech_idempotency_deduplication",
@@ -510,7 +774,15 @@
       "counters": [
         "ap_duplicate_work"
       ],
-      "zh": "幂等去重"
+      "zh": "幂等去重",
+      "minimal_practice": "对方案创建、修订和回执绑定携带唯一 opKey 或 receiptRef，确保重复提交返回同一结果而不重复生效。",
+      "failure_conditions": "相同 opKey 被误用于不同参数的新操作，若缺少请求哈希比对会静默吞掉真实变更。",
+      "simplification": "给每次写操作或方案修订附带唯一 opKey，重复投递时直接返回上次已提交结果而不二次执行。",
+      "exit_conditions": "所有请求均已按唯一键完成至多一次状态提交，无重复副作用时退出。",
+      "single_agent_fallback": "单代理在重跑命令或重试提交前先检查目标状态是否已变更，防止重复写入。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "分布式支付与消息队列工程（幂等键与内容寻址去重）",
+      "search_aliases": "幂等去重 防重复提交 重试安全 操作键去重 回执去重"
     },
     {
       "id": "mech_wip_cap",
@@ -525,7 +797,15 @@
         "ap_coordination_collapse",
         "ap_context_rot"
       ],
-      "zh": "在制品上限"
+      "zh": "在制品上限",
+      "minimal_practice": "限制同时处于进行中的子任务与未验收产物数量，优先完成并核验已有项再开启新项。",
+      "failure_conditions": "单条任务被外部依赖长时间阻塞时，过严的在制品上限会让整体进度完全停滞。",
+      "simplification": "把每个执行者同时在途的未完成任务限制在 1~2 项，未验收前不继续派发新任务。",
+      "exit_conditions": "在途任务全部完成并移交验收，待办队列清空或进入休止状态时退出。",
+      "single_agent_fallback": "单代理坚持一次只推进 1 个子任务并完成自检后再开下一项，避免半成品堆积。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "精益制造与看板流量控制理论（在制品上限与利特尔法则）",
+      "search_aliases": "在制品上限 控并发 限制半成品 先收尾再开新 减少切换损耗"
     },
     {
       "id": "mech_progressive_rollout",
@@ -541,7 +821,15 @@
         "ap_cascade_failure",
         "ap_second_system_effect"
       ],
-      "zh": "渐进发布"
+      "zh": "渐进发布",
+      "minimal_practice": "先在小范围样本或只读检查上验证新规则与新流程，确认无回退后再扩大到全量对象。",
+      "failure_conditions": "小范围样本缺乏代表性，灰度通过后全量推广仍触发边界异常。",
+      "simplification": "先用 1 条代表性样本或单个文件试跑并校验输出，确认无异常后再推广到全量数据。",
+      "exit_conditions": "小样本健康指标达标并顺利完成全量放量，或试跑即暴露缺陷并中止推广时退出。",
+      "single_agent_fallback": "单代理先对 1~2 条典型输入跑通并核对结果，再批量处理剩余条目。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "持续交付与灰度发布工程（金丝雀切片与指标门控放量）",
+      "search_aliases": "渐进发布 灰度验证 先试小样本 分批推进 降低变更风险"
     },
     {
       "id": "mech_timeout_budget_propagation",
@@ -556,7 +844,15 @@
         "ap_infinite_recursion",
         "ap_cascade_failure"
       ],
-      "zh": "超时预算传递"
+      "zh": "超时预算传递",
+      "minimal_practice": "为每次委派明确剩余时间或步骤预算，子任务超时前优先回传已有阶段性证据而非无限挂起。",
+      "failure_conditions": "预算切分过于碎片化，子代理刚完成信息收集就被迫中断，无法产出可用结论。",
+      "simplification": "父任务把剩余截止时间向下透传给每次子调用，剩余时间已不足以完成子任务时直接放弃派发。",
+      "exit_conditions": "子调用在父剩余预算内完成，或因预算耗尽触发级联取消并返回已就绪部分结果时退出。",
+      "single_agent_fallback": "单代理在每一步工具调用前评估剩余时限，超时风险高时改用更轻量的近似路径。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "RPC 与分布式链路治理（gRPC/Context 截止时间透传模式）",
+      "search_aliases": "超时传递 剩余预算 时间封顶 防挂起 阶段性回报"
     },
     {
       "id": "mech_source_provenance_gating",
@@ -572,7 +868,15 @@
         "ap_memory_poisoning",
         "ap_blind_trust_in_history"
       ],
-      "zh": "来源追踪与核验"
+      "zh": "来源追踪与核验",
+      "minimal_practice": "区分宿主观测事实、独立复核结果与模型自述，高影响结论必须绑定可核查来源才允许升格为 verified。",
+      "failure_conditions": "将缺乏客观判据的主观探索强行卡在强来源门槛上，导致有价值的初步假设无法记录。",
+      "simplification": "只允许携带明确来源类型与真实核验引用的记录改写正式状态，无来源摘要一律留在草稿区。",
+      "exit_conditions": "所有入库结论均带可追溯来源标识，未核实内容已被隔离在待审列表时退出。",
+      "single_agent_fallback": "单代理在最终回答中区分“工具实测值”与“未实测推断”，绝不把猜测当事实落库。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "数据血缘与零信任记忆治理（来源门控与防记忆投毒原则）",
+      "search_aliases": "来源追踪 证据门控 区分自述与实证 可信度分级 溯源核验"
     },
     {
       "id": "mech_pre_mortem_red_line",
@@ -588,7 +892,15 @@
         "ap_premature_convergence",
         "ap_escalation_commitment"
       ],
-      "zh": "事前验尸 预判失败"
+      "zh": "事前验尸 预判失败",
+      "minimal_practice": "启动复杂任务前花一分钟列出最可能导致失败的 2-3 条红线条件及对应止损动作。",
+      "failure_conditions": "演练变成泛泛列举几十条低概率风险，既拖慢启动又稀释真正致命的隐患。",
+      "simplification": "开工前只列 2~3 条最致命失败场景和对应的量化中止红线，不写空泛风险清单。",
+      "exit_conditions": "任务未触碰任何红线顺利完工，或一旦触及红线即按预设方案安全中止并回报用户。",
+      "single_agent_fallback": "单代理在执行高风险操作前先自问“最可能哪里出错、触发什么信号就立刻停手”。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "认知决策科学（Gary Klein 事前验尸法与量化熔断红线）",
+      "search_aliases": "事前验尸 预判失败 红线清单 提前止损 风险前置"
     },
     {
       "id": "mech_counter_anchor_framing",
@@ -604,7 +916,15 @@
         "ap_groupthink",
         "ap_echo_chamber"
       ],
-      "zh": "反锚定"
+      "zh": "反锚定",
+      "minimal_practice": "面对已有初稿或首个报价时，先独立列出反面假设或从零估算基准，再与原结论比对。",
+      "failure_conditions": "为反对而反对，在原结论本身已高度可靠时额外制造无根据的怀疑和返工。",
+      "simplification": "让第二路核对者在看到第一路具体数字前，直接基于原始输入独立算出自己的结果再比对。",
+      "exit_conditions": "两路独立结果完成盲算比对，一致则确认，分歧则进入差异定位后退出。",
+      "single_agent_fallback": "单代理先遮蔽先前草算结论，换用不同公式或脚本从原始输入重新计算一遍再对照。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "行为经济学去偏研究（反锚定效应与独立估算协议）",
+      "search_aliases": "反锚定 打破先入为主 独立重估 去偏框架 反向假设"
     },
     {
       "id": "mech_fencing_token_lease",
@@ -619,7 +939,15 @@
       "counters": [
         "ap_coordination_collapse"
       ],
-      "zh": "栅栏令牌与租约"
+      "zh": "栅栏令牌与租约",
+      "minimal_practice": "给每轮目标与任务分配单调递增的版本号或租约，迟到旧版本结果到达时自动归入历史而非覆盖新版。",
+      "failure_conditions": "调用方未严格校验版本号或随意手工调低版本，导致旧写入绕过栅栏覆盖新状态。",
+      "simplification": "用单调递增的 revision / goalVersion 作为写入围栏令牌，旧版本迟到结果一律路由到历史区。",
+      "exit_conditions": "目标版本稳定且所有写入均已通过最新版本校验，迟到旧稿已安全归档时退出。",
+      "single_agent_fallback": "单代理在每次用户修改目标后递增本地版本号，丢弃或归档基于旧要求生成的草稿。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "分布式存储一致性理论（Martin Kleppmann 围栏令牌防脑裂写入）",
+      "search_aliases": "栅栏令牌 租约隔离 防止迟到覆盖 单调版本 过时结果归档"
     },
     {
       "id": "mech_strict_interface_encapsulation",
@@ -635,7 +963,15 @@
         "ap_conways_law",
         "ap_silo_mentality"
       ],
-      "zh": "接口封装"
+      "zh": "接口封装",
+      "minimal_practice": "协作双方只围绕清晰的输入输出契约和产物路径交接，不依赖对方内部临时实现细节。",
+      "failure_conditions": "接口抽象过早定死，需求微调时不得不频繁破坏契约或塞入隐蔽旁路字段。",
+      "simplification": "对外只暴露带版本号的输入/输出契约和标准错误码，屏蔽内部临时状态与实现细节。",
+      "exit_conditions": "调用方仅凭公开契约即可完成发现、校验与调用，且内部重构未破坏外部行为时退出。",
+      "single_agent_fallback": "单代理封装复用脚本或工具时坚持固定输入输出格式，不依赖隐式全局状态。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "软件体系结构经典原则（Parnas 信息隐藏与契约封装）",
+      "search_aliases": "接口封装 清晰边界 契约解耦 减少内部耦合 稳定交接面"
     },
     {
       "id": "mech_spaced_retrieval_scheduling",
@@ -651,7 +987,15 @@
         "ap_stale_experience_lock_in",
         "ap_blind_trust_in_history"
       ],
-      "zh": "间隔检索调度"
+      "zh": "间隔检索调度",
+      "minimal_practice": "对跨会话长期有效的关键经验在后续相关任务中按需复检，而非每次启动都全量灌入提示词。",
+      "failure_conditions": "间隔过久且期间环境已巨变，再次检索时原经验已完全失效却尚未标记 stale。",
+      "simplification": "只对高频复用但底层易变的外部经验安排递增间隔复验，稳定纯计算规则不重复抽测。",
+      "exit_conditions": "复验通过并延长下次检查间隔，或复验发现失配并将经验降级为 stale 后退出。",
+      "single_agent_fallback": "单代理在相隔多轮后再次使用关键外部结论前，主动做一次快速探针核实。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "认知科学间隔重复与知识库保鲜工程（递增间隔重测机制）",
+      "search_aliases": "间隔检索 按需唤起 经验复检 避免全量灌注 长周期巩固"
     },
     {
       "id": "mech_multi_metric_balanced_gate",
@@ -668,7 +1012,15 @@
         "ap_campbells_law",
         "ap_goal_displacement"
       ],
-      "zh": "多指标平衡准入"
+      "zh": "多指标平衡准入",
+      "minimal_practice": "验收方案时同时核对正确性、边界完整性与开销成本，避免只盯着单一指标刷分。",
+      "failure_conditions": "指标过多且权重冲突，导致任何改动都难以通过而陷入僵局。",
+      "simplification": "给主目标只配 1~2 个防刷指标的制衡指标（如正确率配时延/成本，召回配误报），避免单指标博弈。",
+      "exit_conditions": "主指标与制衡指标同时达标，或暴露不可兼得权衡并交由用户拍板后退出。",
+      "single_agent_fallback": "单代理在给出优化方案时同步检查速度、准确度与安全边界三项是否顾此失彼。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "测量治理与古德哈特定律应对（多维平衡门控机制）",
+      "search_aliases": "多指标平衡 综合准入 防止单一指标失真 质量成本兼顾 平衡门控"
     },
     {
       "id": "mech_randomized_sampling_audit",
@@ -683,7 +1035,15 @@
       "counters": [
         "ap_availability_cascade"
       ],
-      "zh": "随机抽样审计"
+      "zh": "随机抽样审计",
+      "minimal_practice": "面对大批量相似条目时，除规则校验外再随机抽取若干样本逐字人工复核，捕捉系统性盲区。",
+      "failure_conditions": "样本量过小或缺陷集中在特定尾部类别，纯随机抽样可能恰好漏检高危异常。",
+      "simplification": "除抽查成功样例外，强制按比例抽查失败、被跳过与边界样本，防止只看亮点产生幸存者偏差。",
+      "exit_conditions": "各分层抽样误差均落在可接受阈值内，或发现系统性漏检并触发返工后退出。",
+      "single_agent_fallback": "单代理在批量处理后不只看前 3 条，而是随机抽检中间行、末尾行及异常格式行。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "统计学分层抽样与质量审计实践（防幸存者偏差抽检）",
+      "search_aliases": "随机抽样审计 抽检复核 发现系统盲区 批量质量核查 防漏检"
     },
     {
       "id": "mech_timeboxed_decision_slate",
@@ -699,7 +1059,15 @@
         "ap_bikeshedding",
         "ap_parkinsons_law"
       ],
-      "zh": "限时决策"
+      "zh": "限时决策",
+      "minimal_practice": "面对多方案权衡时限定在单轮内完成关键维度对比并拍板默认方案，把次要优化留给下一迭代。",
+      "failure_conditions": "高不可逆决策被强行压在过短时间盒内，跳过关键风险核查导致后期高昂返工。",
+      "simplification": "按决策可逆性与爆炸半径分配时间盒：可逆小事 1 步拍板，不可逆大事才进评审清单。",
+      "exit_conditions": "时间盒到期前做出决定，或不可逆高风险项在盒满时自动升级交由用户确认后退出。",
+      "single_agent_fallback": "单代理对低风险可逆选择直接采用合理默认值，把沟通与确认预算留给不可逆操作。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "注意力分配与决策分级框架（可逆/不可逆双轨时间盒）",
+      "search_aliases": "限时决策 时间盒拍板 避免分析瘫痪 快速收敛 防止久议不决"
     },
     {
       "id": "mech_reversibility_checkpoint",
@@ -715,7 +1083,15 @@
         "ap_single_point_of_failure",
         "ap_cascade_failure"
       ],
-      "zh": "可逆性检查点"
+      "zh": "可逆性检查点",
+      "minimal_practice": "按可逆性区分动作：可逆本地草稿直接推进，不可逆外部动作前设明确人工确认点。",
+      "failure_conditions": "误把带有隐藏外部副作用的操作当成可逆动作直接执行，事后难以补救。",
+      "simplification": "在切换新旧流程或配置前保留可一键切回的并行快照，验证期满无回归再删旧版。",
+      "exit_conditions": "新流程稳定通过回归验证并清理旧快照，或发现异常已原子切回旧版后退出。",
+      "single_agent_fallback": "单代理在重构或替换配置前保留旧版本副本，验证通过后再做最终清理。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "发布工程蓝绿部署原则（原子可逆切换与零停机回退）",
+      "search_aliases": "可逆性分级 单向门检查 确认关卡 高危拦截 安全推进"
     },
     {
       "id": "mech_incentive_aligned_escrow",
@@ -730,7 +1106,15 @@
       "counters": [
         "ap_principal_agent"
       ],
-      "zh": "激励相容托管"
+      "zh": "激励相容托管",
+      "minimal_practice": "把关键交付拆成可独立核验的里程碑，前一步产物经真实核验通过后再释放下一步高成本委派。",
+      "failure_conditions": "任务各阶段高度耦合难以中途切出独立可验产物，强行分段只增加验收摩擦。",
+      "simplification": "先放行最小试点预算，只有拿到客观核验通过的 resultId 后，才解锁后续阶段或更多并行名额。",
+      "exit_conditions": "阶段里程碑验收通过并释放下一阶段额度，或验收不通过直接冻结后续扩编后退出。",
+      "single_agent_fallback": "单代理采取分阶段自检：第一步输出经工具验证无误后，再展开后续耗时步骤。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "机制设计与里程碑托管模型（结果导向的分阶段资源释放）",
+      "search_aliases": "分段验收 里程碑托管 核验后放行 降低沉没成本 约束交付质量"
     },
     {
       "id": "mech_artifact_grounded_retrospective",
@@ -746,7 +1130,15 @@
         "ap_ritualized_reflection",
         "ap_cargo_cult_process"
       ],
-      "zh": "基于产物的复盘"
+      "zh": "基于产物的复盘",
+      "minimal_practice": "复盘时直接对照真实产物、测试输出和回执轨迹定位偏差，不依据事后印象归因。",
+      "failure_conditions": "关键中间产物已被清理或未留存结构化摘要，复盘只能退回主观猜测。",
+      "simplification": "复盘不写空洞心得，只记录“失败轨迹 ID + 实际/预期差异 + 下一轮可检验改动 + 负责人”。",
+      "exit_conditions": "至少一条可检验的改进假设已关联到真实轨迹并入库，或确认本次无偏差直接关闭。",
+      "single_agent_fallback": "单代理在修复 Bug 后用 2 行结构化记录写明“触发输入、根因、回归测试名”，不写泛泛总结。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "事后复盘与循证改进工程（基于产物与轨迹差异的复盘协议）",
+      "search_aliases": "产物复盘 基于事实复盘 证据回顾 避免事后诸葛亮 根因定位"
     },
     {
       "id": "mech_structured_elicitation_protocol",
@@ -763,7 +1155,85 @@
         "ap_groupthink",
         "ap_echo_chamber"
       ],
-      "zh": "结构化征询异议"
+      "zh": "结构化征询异议",
+      "minimal_practice": "收尾前要求复核者按固定结构显式列出一条最可能出错的异议及核查方式，并记入方案 dissents。",
+      "failure_conditions": "异议流于形式只填泛泛客套话，或提出异议后无人负责核实与闭环。",
+      "simplification": "汇总结论前强制留出“反证与基线率”固定槽位，哪怕最终未采纳也要写明为何排除。",
+      "exit_conditions": "反证槽位已填写真实检视结果（或确认无反证）并随最终结论一并交付后退出。",
+      "single_agent_fallback": "单代理在得出初步答案后，专门花一步列出最强的 1~2 条反例并逐条验证是否成立。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "贝叶斯校准与结构化分析技术（反证槽位与基线率显式引出）",
+      "search_aliases": "结构化征询异议 保留反对意见 异议登记 防止群体盲从 显式质疑"
+    },
+    {
+      "id": "mech_role_independent_reviewer",
+      "title": "Optional Role Guide: Independent Reviewer & Challenger",
+      "category": "epistemic_hygiene",
+      "summary": "Optional, splittable duty to independently recalculate from raw materials or inspect a frozen deliverable and raise concrete, evidence-backed dissents without auto-approving.",
+      "dsh_ops": [
+        "dsh_op_subagent_spawn",
+        "dsh_op_exp_refute"
+      ],
+      "counters": [
+        "ap_groupthink",
+        "ap_premature_convergence",
+        "ap_echo_chamber"
+      ],
+      "zh": "可选职责：独立复核与质询",
+      "minimal_practice": "通过 prepare_review 冻结目标产物版本，优先从原始数据独立复算（不先暴露候选答案），或明确标注知情复核范围并通过宿主消息向主办者提交可追溯的异议与依据。",
+      "failure_conditions": "复核者仅复述初稿结论、未标明检查范围，或把多方附和/头衔直接等同于事实已验证。",
+      "simplification": "无需预先组建评审小组，可直接由单个临时子会话或主模型在单次核对中承担复核职责，完成后即关闭评议。",
+      "exit_conditions": "已输出明确核查范围与事实依据（同意、修正建议或保留异议），并由主办者完成记录或关闭评议。",
+      "single_agent_fallback": "单代理在无子代理权限时，先屏蔽自己的草稿推导，直接用原始输入换一种口径重算一遍，记录差异并标注为单人自查。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "GIH-DSH v3.2 可选角色指引（独立判断与三层证据隔离原则）",
+      "search_aliases": "独立复核 质询者 可选角色 复算 核对产物 审阅者 异议"
+    },
+    {
+      "id": "mech_role_experience_reviewer",
+      "title": "Optional Role Guide: Experience & Counterexample Reviewer",
+      "category": "epistemic_hygiene",
+      "summary": "Optional duty to review recorded capability experiences against minimal trace summaries, check scope/applicability boundaries, and propose challenges or revisions without browsing foreign stores.",
+      "dsh_ops": [
+        "dsh_op_exp_refute",
+        "dsh_op_cap_inspect"
+      ],
+      "counters": [
+        "ap_premature_convergence",
+        "ap_echo_chamber"
+      ],
+      "zh": "可选职责：经验评议与反例审查",
+      "minimal_practice": "仅基于主办者通过 prepare_review 提供的最小经验摘要与允许轨迹，审查原命题是否过宽、反例是否改变了输入样本或仅为服务失败，再由主办者显式决定是否调用 challenge_experience、refute_experience 或修订。",
+      "failure_conditions": "评议者越权翻查其他代理的完整经验库，或将无机器可比证据的语义争议伪装成已证伪事实。",
+      "simplification": "对单条有争议的经验，只核对“适用条件、输入可比性、工具契约版本”三项即可给出质疑或保留意见。",
+      "exit_conditions": "评议意见已登记，主办者已据此发起显式质疑/反驳/修订或保留不确定并关闭评议。",
+      "single_agent_fallback": "单代理直接运行 cap_inspect(depth='learning') 对照当前轨迹与历史经验的适用条件和契约哈希，有实质冲突再调用 challenge_experience。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "GIH-DSH v3.2 经验评议主线（最小材料交付与同契约可比性校验）",
+      "search_aliases": "经验评议 反例审查 经验复核 质疑经验 适用范围 契约漂移"
+    },
+    {
+      "id": "mech_role_goal_org_reviewer",
+      "title": "Optional Role Guide: Goal & Organization Reviewer",
+      "category": "coordination",
+      "summary": "Optional duty to inspect a minimal projection of the active plan (goals, tasks, permissions, budget, dissents) and advise simplifying, merging, reassigning, or revoking duties including itself.",
+      "dsh_ops": [
+        "dsh_op_subagent_spawn",
+        "dsh_op_org_reorg"
+      ],
+      "counters": [
+        "ap_parkinsons_law",
+        "ap_premature_convergence"
+      ],
+      "zh": "可选职责：目标与组织审视",
+      "minimal_practice": "阅读 prepare_review 生成的方案最小投影（目标、任务、权限、剩余预算与未决争议），提出合并、拆分、改派或撤销评议职责等建议；所有实际变更必须由主办者显式提交 revise_org 执行。",
+      "failure_conditions": "把评议者的文本建议直接当成自动补丁执行，或以为移除方案角色就会自动终止正在运行的宿主子会话。",
+      "simplification": "当任务变简单或预算收紧时，优先建议 downscaleToSingle 或撤销多余评议角色，避免为形式而维持多代理结构。",
+      "exit_conditions": "主办者已决定维持现状或按 expectedRevision 提交 revise_org 修订，并明确通知或等待在途子会话收尾。",
+      "single_agent_fallback": "单代理在目标变更或连续受挫时，用 org_status 检查当前方案冗余度，直接简化为单人执行或调用 shed 卸下组织脚手架。",
+      "epistemic_status": "engineering_synthesis",
+      "source_basis": "GIH-DSH v3.2 组织自我调整主线（建议、计划变更与宿主执行三层分离）",
+      "search_aliases": "目标审视 组织审视 调整分工 简化组织 撤销职责 改派 重组"
     }
   ]
 }

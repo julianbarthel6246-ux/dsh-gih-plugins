@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "layer": "form",
-  "count": 105,
+  "count": 115,
   "entries": [
     {
       "id": "form_classical_hierarchy",
@@ -2320,6 +2320,272 @@
       },
       "source": "Snell et al. 2024",
       "zh": "推理算力分配"
+    },
+    {
+      "id": "form_goal_keeper_executors_critic",
+      "title": "Goal Keeper + Executors + Organization Critic",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "engineering_synthesis",
+      "summary": "目标维护者持有用户目标、边界与版本并指出偏离；多位执行者分工处理子任务；组织评议者检查漏项、重复、争写与独立核验缺口并提出重组建议。",
+      "when_not_to_use": "单一步骤或无明显跑偏风险的小任务无需拆分这三个角色。",
+      "mechanisms": [
+        "mech_double_loop_revision",
+        "mech_explicit_ownership",
+        "mech_separation_of_powers",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "GIH-DSH v3.1 Section 8.2（工程推演，综合双环学习与制衡机制）",
+      "zh": "目标维护者与执行者与组织评议者 防止跑偏 跑偏 纠偏 谁来决定分工 动态重组",
+      "minimal_practice": "指定一位持有用户目标版本的目标维护者，对照里程碑指出偏离；评议者发现争写或漏项时向协调者提出合并、替换或解散建议。",
+      "replaceable_roles": "目标维护者与评议者可由主代理兼任（需标注自查），或由独立子代理承担；目标变更权始终归用户。",
+      "information_visibility": "目标维护者与评议者可见目标版本、里程碑与产物摘要；执行者按职责范围接收任务输入。",
+      "exit_conditions": "核心目标验收通过或任务缩减为单人收尾后，释放评议者与非必要执行角色。",
+      "single_agent_fallback": "单代理在关键里程碑停顿一次，对照原用户约束检查是否跑偏或漏项。"
+    },
+    {
+      "id": "form_pair_mutual_check",
+      "title": "Parallel Pair Mutual Assistance & Mutual Challenge",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "engineering_synthesis",
+      "summary": "两位参与者先分别产出独立初稿或按不同口径核算，再交换证据互相改进与挑错；一致则收束，冲突时找区分样例或保留分歧。",
+      "when_not_to_use": "两个人都在等对方先开始、或无多代理能力且只需要单一计算时不宜强拆。",
+      "mechanisms": [
+        "mech_blinded_verification",
+        "mech_minority_report",
+        "mech_quorum_stopping"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "GIH-DSH v3.1 Section 8.2（工程推演，综合盲审与互评机制）",
+      "zh": "两人并行互助互纠 互相挑错 交叉核对 双向复核 双人核验",
+      "minimal_practice": "A、B 各自完成初稿后交换证据；允许 A 既复核 B 又协助 B 定位异常，超过约定轮数则保留分歧交由整合者或用户判定。",
+      "replaceable_roles": "两名独立子代理可互评；无子代理时单代理按两种口径分别计算并标注为自查。",
+      "information_visibility": "初稿阶段尽量隔离彼此答案；复核阶段互相公开依据与差异点。",
+      "exit_conditions": "两份结果一致，或达到 maxReviewRounds 上限并保留带依据的分歧。",
+      "single_agent_fallback": "单代理先后使用两种不同方法（如逐行求和 vs 按键分组求和）交叉校验并显式标注单人自查。"
+    },
+    {
+      "id": "form_coordinator_executors_supervisors",
+      "title": "Coordinator + Executors + Multiple Supervisors",
+      "layer": "form",
+      "discipline": "governance-institutions",
+      "epistemic_status": "engineering_synthesis",
+      "summary": "一人统筹负责分配、整合与交付，多位执行者分别产出，一至多名监督者分别关注目标偏离、正确性或兼容性，意见直达整合者并可监督统筹者决策。",
+      "when_not_to_use": "监督者之间缺少明确验收依据或任务规模过小时，多名监督会放大沟通开销。",
+      "mechanisms": [
+        "mech_separation_of_powers",
+        "mech_minority_report",
+        "mech_multi_metric_balanced_gate"
+      ],
+      "attributes": {
+        "centralization": "medium",
+        "autonomy": "medium",
+        "parallelism": "high",
+        "context_cost": "high",
+        "reversibility": "medium"
+      },
+      "source": "GIH-DSH v3.1 Section 8.2（工程推演，综合多维监督与少数意见机制）",
+      "zh": "一人统筹多人执行多名监督 监督者意见相反 多维监督 谁来决定分工 统筹整合",
+      "minimal_practice": "统筹者分发任务并整合产物；每位监督者只列可核查依据。监督者意见相反时按预设验收项逐条判定，涉及用户取舍时列明后果交由用户决定，不按多数票掩盖硬失败。",
+      "replaceable_roles": "多个监督维度可在简单任务合并为单一核验者；统筹者通常由主代理担任。",
+      "information_visibility": "监督者可见验收标准与对应产物；监督意见直接送达统筹者。",
+      "exit_conditions": "所有硬验收项通过且未决取舍已呈现给用户。",
+      "single_agent_fallback": "主代理依次按目标符合度、正确性、兼容性三个清单自查。"
+    },
+    {
+      "id": "form_independent_reproduction",
+      "title": "Independent Reproduction",
+      "layer": "form",
+      "discipline": "scientific-method",
+      "epistemic_status": "established_practice",
+      "summary": "制作者与复核者只共享输入和验收条件，复核者不看原答案独立重建结果以验证可复现性。",
+      "when_not_to_use": "若复核者已经继承同一会话中的原答案（例如 subagent_fork），不得宣称独立复现，应改标普通复核。",
+      "mechanisms": [
+        "mech_blinded_verification",
+        "mech_triangulation"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "科学可复现性原则与 GIH-DSH v3.1 Section 8.2",
+      "zh": "独立复现 独立重建 盲审复核",
+      "minimal_practice": "只向复核者提供原始输入与验收口径，隐去制作者的推导与结论，对比两份独立结果。",
+      "exit_conditions": "两份独立结果一致或差异原因已定位。",
+      "single_agent_fallback": "单代理改用不同算法/工具重算，并标注为同会话交叉校验而非独立复现。"
+    },
+    {
+      "id": "form_temporary_red_team",
+      "title": "Temporary Adversarial Challenger",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "established_practice",
+      "summary": "围绕一项重要结论限时引入临时反方寻找反例，结论修正或限时到达后即刻退出。",
+      "when_not_to_use": "低风险常规操作或需要长期维持常驻反方时不宜使用。",
+      "mechanisms": [
+        "mech_adversarial_red_team",
+        "mech_timeboxed_decision_slate",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "medium",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "红队演练与 GIH-DSH v3.1 Section 8.2",
+      "zh": "临时反方 限时反例 挑错退出",
+      "minimal_practice": "限定待检验的单一核心结论与推翻条件，限时找反例；未找到反例或结论更新后立即解散。",
+      "exit_conditions": "限时到达或反例已转化为修正项。",
+      "single_agent_fallback": "单代理用反例输入直接测试关键结论。"
+    },
+    {
+      "id": "form_relay_handoff",
+      "title": "Structured Relay Handoff",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_practice",
+      "summary": "前一位写明已完成、未验证项与剩余风险，下一位核对输入完备后接手；缺关键输入时允许退回。",
+      "when_not_to_use": "步骤间高度耦合、需要频繁来回修改同一上下文时，接力会增加交接损耗。",
+      "mechanisms": [
+        "mech_explicit_ownership",
+        "mech_audit_trail",
+        "mech_context_boundary_placement"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "medium",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "临床与工程班次交接规范（GIH-DSH v3.1 Section 8.2）",
+      "zh": "接力交接 阶段交接 明确已完成与未验证",
+      "minimal_practice": "交接清单固定三项：已完成产物、未验证假设、剩余风险；接手者缺输入可直接退回。",
+      "exit_conditions": "最后阶段交付验收通过。",
+      "single_agent_fallback": "单代理在阶段切换时用工作记忆记录三项交接摘要。"
+    },
+    {
+      "id": "form_on_demand_consult",
+      "title": "On-Demand Specialist Consultation",
+      "layer": "form",
+      "discipline": "organization-management",
+      "epistemic_status": "engineering_synthesis",
+      "summary": "主办者仅针对陌生接口或局部疑难发起一次性求助，拿到答案后立即结束协作。",
+      "when_not_to_use": "问题本身需要长期协同或多个子任务并行推进时。",
+      "mechanisms": [
+        "mech_subsidiarity",
+        "mech_progressive_disclosure",
+        "mech_harness_shedding"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "GIH-DSH v3.1 Section 8.2（工程推演）",
+      "zh": "按需咨询 临时求助 陌生接口求助",
+      "minimal_practice": "只把具体接口问题与最小复现交给咨询对象；同类问题反复出现时沉淀带证据的小范围经验。",
+      "exit_conditions": "获得可验证答案后立即结束。",
+      "single_agent_fallback": "用 cap_inspect / cap_dry_run 自主学习接口。"
+    },
+    {
+      "id": "form_shared_task_pool",
+      "title": "Shared Task Pool with Integrator Gate",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "established_practice",
+      "summary": "多位执行者按能力从共享任务池认领有明确边界的任务，提交后由整合者核对验收；多人改同一文件需先明确唯一写入者。",
+      "when_not_to_use": "宿主未启用 DSH Team 服务时不可假设本地黑板跨代理可见。",
+      "mechanisms": [
+        "mech_work_stealing",
+        "mech_stigmergic_blackboard",
+        "mech_explicit_ownership"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "high",
+        "context_cost": "medium",
+        "reversibility": "medium"
+      },
+      "source": "工作窃取与共享任务板模式（GIH-DSH v3.1 Section 8.2）",
+      "zh": "共享任务池 认领任务 谁来决定分工",
+      "minimal_practice": "无 Team 服务时降级为协调者串行分配；有 Team 时按最新 revision 认领与移交，并单独约定文件写入所有者。",
+      "exit_conditions": "任务池清零且整合者验收完成。",
+      "single_agent_fallback": "单代理按清单顺序逐项处理。"
+    },
+    {
+      "id": "form_rotating_review",
+      "title": "Rotating Versioned Review",
+      "layer": "form",
+      "discipline": "software-engineering",
+      "epistemic_status": "engineering_synthesis",
+      "summary": "A 做第一版由 B 评议；B 修改第二版后由 A 按原标准复核，评语严格绑定版本不跨版沿用。",
+      "when_not_to_use": "只需单次审核或没有第二轮修改需求时。",
+      "mechanisms": [
+        "mech_version_pinning",
+        "mech_separation_of_powers",
+        "mech_quorum_stopping"
+      ],
+      "attributes": {
+        "centralization": "low",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "medium",
+        "reversibility": "high"
+      },
+      "source": "GIH-DSH v3.1 Section 8.2（工程推演）",
+      "zh": "轮换评议 互相挑错 版本复核",
+      "minimal_practice": "每次修订递增版本号并互换制作/复核角色；第一轮评语不自动对第二轮有效。",
+      "exit_conditions": "达到约定轮数或复核通过。",
+      "single_agent_fallback": "单代理记录版本变更点并逐条重跑验收检查。"
+    },
+    {
+      "id": "form_single_agent_multi_perspective",
+      "title": "Single-Agent Multi-Perspective Self-Check",
+      "layer": "form",
+      "discipline": "cognitive-science",
+      "epistemic_status": "established_practice",
+      "summary": "同一代理依次以执行、质疑和整合三种视角检查同一产物，明确标注为自查而不计为独立代理或外部监督。",
+      "when_not_to_use": "用户明确要求独立双盲复核且不能接受单代理自查时，须如实说明限制而非改名交付。",
+      "mechanisms": [
+        "mech_direct_execution",
+        "mech_counter_anchor_framing",
+        "mech_minority_report"
+      ],
+      "attributes": {
+        "centralization": "high",
+        "autonomy": "high",
+        "parallelism": "low",
+        "context_cost": "low",
+        "reversibility": "high"
+      },
+      "source": "认知去偏与 GIH-DSH v3.1 Section 8.2",
+      "zh": "一人多视角 单人自查 降级替代 独立复核不可用",
+      "minimal_practice": "先产出初稿，再切换反方视角找反例，最后整合输出并明示「单代理自查（agentsStarted=0）」。",
+      "exit_conditions": "自查清单核对完成。",
+      "single_agent_fallback": "本身即为单代理降级方案。"
     }
   ]
 }

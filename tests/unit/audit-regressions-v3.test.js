@@ -186,8 +186,12 @@ test('v3 audit: experience-store rejects non-executed refute, deduplicates, and 
   const badRef = es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tNoExec.trace_id });
   assert.equal(badRef.ok, false);
 
-  es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tOk.trace_id });
-  const dupRef = es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tOk.trace_id });
+  // v3.1: same supporting trace cannot refute itself; counterexample must be an independent executed trace
+  const selfRef = es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tOk.trace_id, conflictBasis: 'same trace' });
+  assert.equal(selfRef.ok, false);
+  const tCe = es.recordTrace({ capabilityId: 'a: b/\nfoo', version: '1.0', action: 'run-ce', ok: false, executed: true, error: 'runtime failure' });
+  es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tCe.trace_id, conflictBasis: 'independent counterexample' });
+  const dupRef = es.refuteWithCounterexample(exp.experience_id, { counterexampleTraceId: tCe.trace_id, conflictBasis: 'duplicate counterexample' });
   assert.equal(dupRef.experience.evidence.counterexample_trace_ids.length, 1);
 
   const exp2 = es.recordExperience({
@@ -198,7 +202,19 @@ test('v3 audit: experience-store rejects non-executed refute, deduplicates, and 
     description: 'desc2',
     traceIds: [tOk.trace_id],
   });
-  es.updateStatus(exp2.experience_id, 'verified', { traceId: tOk.trace_id });
+  // v3.1 strict gate: bare traceId without verification checker is rejected
+  const bareVerify = es.updateStatus(exp2.experience_id, 'verified', 'self report');
+  assert.equal(bareVerify.ok, false);
+  assert.equal(bareVerify.code, 'VERIFICATION_EVIDENCE_REQUIRED');
+  const verified = es.updateStatus(exp2.experience_id, 'verified', 'independent check passed', {
+    verification: {
+      checkerType: 'independent_checker',
+      targetTraceId: tOk.trace_id,
+      assertion: 'output matched expected schema',
+      checkResult: 'passed',
+    },
+  });
+  assert.equal(verified.ok, true);
   const draft = es.promoteToSkillDraft(exp2.experience_id);
   assert.equal(draft.ok, true);
   assert.equal(draft.name.endsWith('-'), false);
@@ -242,43 +258,34 @@ test('v3 audit: McpRpcClient ignores JSON null stdout line & non-JSON SSE keepal
   assert.deepEqual(res, { jsonrpc: '2.0', id: 7, result: { ok: true } });
 });
 
-test('v3.0.4: proactive hints emit concrete mode-aware first steps, exclude reference noise, and skip trivial pings', () => {
-  const rt = createGihRuntime(null, { enableProactiveHints: true, lazyBootstrap: false });
+test('v3.1: proactive hints are off by default, never inject forced first-steps or visual keyword routers, and skip trivial pings', () => {
+  const defaultRt = createGihRuntime(null, { lazyBootstrap: false });
+  const optInRt = createGihRuntime(null, { enableProactiveHints: true, lazyBootstrap: false });
   try {
-    const complexHint = rt.awareness.suggestForContext('在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。');
-    assert.ok(complexHint && complexHint.advisoryOnly === true && complexHint.candidates.length >= 3);
-    assert.match(complexHint.note, /【GIH 执行指引】/);
-    const joined = complexHint.candidates.join('\n');
-    assert.match(joined, /cap_discover\(\{"installedOnly":true/);
-    assert.match(joined, /org_knowledge_query\(\{"query":"独立验证 过早收敛 评审","limit":3\}\)/);
-    assert.match(joined, /ctx_manage\(\{"action":"mem_set"/);
-    assert.doesNotMatch(joined, /web\.browser\.playwright|data\.sql\.duckdb/);
+    const visualPrompt = '在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。';
+    // Default runtime never injects unsolicited hints
+    assert.equal(defaultRt.awareness.suggestForContext(visualPrompt), null);
 
-    const singleHint = rt.awareness.suggestForContext(
-      '在当前目录用 HTML/CSS/SVG 写一个单文件 index.html，画一只鹈鹕骑自行车。',
-      { bootstrapMode: 'single' }
-    );
-    assert.ok(singleHint);
-    assert.match(singleHint.candidates[0], /"openManager":true/);
-    assert.doesNotMatch(singleHint.candidates[0], /org_knowledge_query/);
+    // Even when explicitly enabled, no forced 【GIH 执行指引】, no 起步两步, no VISUAL_TASK_RE routing
+    const optInHint = optInRt.awareness.suggestForContext(visualPrompt);
+    if (optInHint) {
+      assert.equal(optInHint.advisoryOnly, true);
+      assert.doesNotMatch(optInHint.note, /【GIH 执行指引】|起步两步/);
+      assert.doesNotMatch(optInHint.candidates.join('\n'), /web\.browser\.playwright|data\.sql\.duckdb/);
+    }
 
     for (const trivial of ['hi', '你好', '谢谢', '1+1', 'ok']) {
-      assert.equal(rt.awareness.suggestForContext(trivial), null, `expected null for ${trivial}`);
+      assert.equal(optInRt.awareness.suggestForContext(trivial), null, `expected null for ${trivial}`);
     }
-
-    const fallbackAwareness = new CapabilityAwareness(new CapabilityRegistry(), { enableProactiveHints: true });
-    const fb = fallbackAwareness.suggestForContext('帮我从零设计一个全新的离线自定义工作流并验证');
-    assert.ok(fb && fb.candidates.some((c) => c.includes('cap_discover')));
-    for (const trivial of ['hi', '你好', '1+1']) {
-      assert.equal(fallbackAwareness.suggestForContext(trivial), null, `expected null fallback for ${trivial}`);
-    }
-    fallbackAwareness.dispose();
 
     const patchYml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');
-    assert.match(patchYml, /enableProactiveHints:\s*true/);
+    const assistedYml = readFileSync(new URL('../../profiles/gih-assisted.patch.yml', import.meta.url), 'utf8');
+    assert.match(assistedYml, /workMode:\s*assisted/);
+    assert.match(patchYml, /enableProactiveHints:\s*false/);
     assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/baseline.html', import.meta.url)));
     assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/with-gih.html', import.meta.url)));
   } finally {
-    rt.dispose();
+    defaultRt.dispose();
+    optInRt.dispose();
   }
 });

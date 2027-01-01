@@ -1,6 +1,15 @@
 {
   "meta": {
-    "title": "GIH-DSH · Tool discovery and composition",
-    "description": "The model discovers tools, reads examples, runs preflight checks, and composes local computations on demand. In our single-file pelican-on-a-bicycle web page test, the GIH-enabled version delivered richer layout, illustration detail, motion, and interaction. Ships with 12 optional local tools, 200 tool references, 105 organization forms, and 40 anti-patterns, plus a single-entry discovery mode. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
+    "title": "GIH-DSH · Tool discovery and autonomous organization",
+    "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover unfamiliar tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
+  },
+  "settings": {
+    "workMode": {
+      "title": "GIH Work Mode",
+      "description": "Choose how much GIH surfaces at session start (applies to new sessions). Use the plugin toggle to disable.",
+      "autonomous": "Autonomous · Discover tools on demand",
+      "assisted": "Assisted · Inspect usage and toggle tools anytime (Recommended)",
+      "guided": "Guided · Provide all organization tools with optional navigation"
+    }
   }
 }
