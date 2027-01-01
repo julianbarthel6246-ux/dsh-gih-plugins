@@ -1,3 +1,10 @@
+# 3.2.1 · 工作模式设置页修复
+
+- 修复「自主 / 辅助 / 引导」工作模式卡片未显示的问题：第三方 bundle 客户端现注册到 DSH 按包名键控的 `plugins.bundle.config` 槽位（key `@gih-dsh/bundle`），不再误用仅供官方内置设置页的 `plugins.item`。同时兼容 DSH `0.3.0-rc.5` 与 `0.4.0-rc.2`。
+- 修复客户端发布形态：DSH 不会在浏览器中转译原始 ESM，而是直接加载 `exports["./client"]` 指向的已构建工厂脚本。新增 `npm run build:client`（esbuild）把 `src/client.js` 构建为 `lib/client.js`，以 `window.__ModuleLoader__.load({ id: "@gih-dsh/bundle", factory })` 注册并按 DSH 基线模块 `require("react")`；`exports["./client"]` 指向产物，移除不被读取的 `dsh.client.entry`，`prepack` 自动重建。新增 `tests/unit/client-bundle.test.js` 覆盖注册、导出与 React 组件可用性。
+- 补强单元测试，断言注册的槽位名、包名 key、locale 与生命周期清理；补齐 `.volatile()` 模式下切档后下一步 / 新会话生效的说明。不改变配置语义、默认值、工具数量或权限边界。
+- [版本说明](docs/RELEASE-3.2.1.md)
+
 # 3.2.0 · 自主评议与独立判断
 
 - 汇入 3.1 的三档模式、工具学习、可质疑与遗忘的经验，以及 DSH 原生多智能体协作。保留旧配置映射。

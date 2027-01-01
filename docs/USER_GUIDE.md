@@ -1,6 +1,6 @@
-# GIH-DSH v3.2.0 使用指南
+# GIH-DSH v3.2.1 使用指南
 
-本指南面向首次试用或从 `3.0.6` 升级到 `3.2.0` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
+本指南面向首次试用或从 `3.0.6` 升级到 `3.2.1` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
 
 ## 1. 选择工作模式与生效时间
 
@@ -70,7 +70,7 @@ GIH-DSH 不把历史经验当作永久真理：
 ```powershell
 $env:DSH_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $env:DSH_HOME | Out-Null
-dsh plugin --profile headless add ./gih-dsh-bundle-3.2.0.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.2.1.tgz
 dsh --profile headless --dump-config
 ```
 
@@ -78,7 +78,7 @@ Linux 或 macOS 的新终端可使用以下命令。
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
-dsh plugin --profile headless add ./gih-dsh-bundle-3.2.0.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.2.1.tgz
 dsh --profile headless --dump-config
 ```
 

@@ -1,6 +1,6 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
   "icon": "./icon.svg",
   "license": "MIT",
@@ -16,7 +16,7 @@
       "import": "./src/index.js",
       "default": "./src/index.js"
     },
-    "./client": "./src/client.js",
+    "./client": "./lib/client.js",
     "./inspector": "./client/inspector-renderer.js",
     "./adapter": "./src/dsh-adapter.js",
     "./registry": "./src/capability-registry.js",
@@ -54,6 +54,7 @@
     "bin/",
     "src/",
     "client/",
+    "lib/",
     "integrations/",
     "catalogs/",
     "knowledge/",
@@ -111,7 +112,6 @@
       "patch": "./cordis.patch.yml"
     },
     "client": {
-      "entry": "./src/client.js",
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-settings",
@@ -121,6 +121,8 @@
     }
   },
   "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "prepack": "npm run build:client",
     "test": "node --test tests/unit/*.test.js tests/integration/*.test.js tests/security/*.test.js tests/e2e/*.test.js",
     "validate": "node scripts/validate-assets.js",
     "demo": "node examples/01-direct-vs-discover.mjs && node examples/02-composite-and-ephemeral.mjs && node examples/03-blackboard-and-experience.mjs && node examples/04-sdk-and-algebra.mjs",
@@ -168,6 +170,7 @@
     "@deepseek-ai/dsh-tool-todo": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tools": "0.4.0-rc.2",
     "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "5.9.3"
