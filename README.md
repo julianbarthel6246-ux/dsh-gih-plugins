@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合与协作。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.2.0](docs/RELEASE-3.2.0.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [v3.3 构想](docs/ROADMAP-3.3.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.2.1](docs/RELEASE-3.2.1.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [v3.3 构想](docs/ROADMAP-3.3.md) · [MIT](LICENSE)
 
 如果只给模型一个找工具的入口，它会怎么完成任务？
 
@@ -62,7 +62,7 @@
 从 [npm](https://www.npmjs.com/package/@gih-dsh/bundle) 安装指定版本（可用版本以 [Releases](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases) 为准）。
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.2.0
+dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
 dsh --profile headless --dump-config
 ```
 
@@ -82,10 +82,11 @@ dsh plugin --profile headless add @gih-dsh/bundle@3.0.6
 <details>
 <summary>从源码运行完整验证</summary>
 
-已验证环境：Linux x64、Node.js `24.24.0`、DSH `0.3.0-rc.5`（Cordis `4.2.1`）与 DSH `0.4.0-rc.2`（Cordis `4.3.0`）。未在本环境验证：Windows GUI 交互、真实付费 LLM 在线评测、真实跨进程重启与线上分发链路。
+已验证环境：Linux x64、Node.js `24.24.0`、DSH `0.3.0-rc.5`（Cordis `4.2.1`）与 DSH `0.4.0-rc.2`（Cordis `4.3.0`）；3.2.1 另在 Windows DSH Desktop `0.4.0-rc.2` 实测设置页卡片可切换并保存。未验证：真实付费 LLM 在线评测、真实跨进程重启与线上分发链路。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
+npm run build:client
 npm run verify
 npm run bench
 npm run test:headless -- ../dsh-hosts/cli-0.3.0-rc.5/node_modules/@deepseek-ai/dsh/lib/bin.js
@@ -95,6 +96,8 @@ node scripts/check-market.mjs ../dsh-hosts/cli-0.4.0-rc.2 --require-commit-verif
 ```
 
 </details>
+
+`src/client.js` 是供 Node 测试导入的 ESM 源文件；DSH 浏览器端加载的是构建产物 `lib/client.js`。运行 `npm run build:client` 会重建该工厂脚本，`npm pack` / `npm publish` 也会通过 `prepack` 自动重建。
 
 ## 插件市场收录授权
 

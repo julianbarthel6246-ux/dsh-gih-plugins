@@ -196,7 +196,8 @@ test('M3: GihWorkModeController uses real DSH ConfigForm mutate(ops, expectedRev
   );
   assert.ok(roHtml.includes('disabled=""'));
 
-  // Cordis client apply registers real React components on DSH plugins.item slot (summary + page) and cleans up on dispose
+  // Cordis client apply registers the real React component on DSH's keyed
+  // plugins.bundle.config slot (summary + page) and cleans up on dispose.
   const ctx = new Context();
   const registered = [];
   ctx.provide('configForms', {
@@ -219,6 +220,9 @@ test('M3: GihWorkModeController uses real DSH ConfigForm mutate(ops, expectedRev
   assert.equal(registered.length, 1);
   const { def, Component } = registered[0];
   assert.equal(typeof Component, 'function');
+  assert.equal(def.name, 'plugins.bundle.config');
+  assert.equal(def.key, '@gih-dsh/bundle');
+  assert.ok(!('id' in def) && !('order' in def) && !('label' in def));
   const injected = def.inject();
   const renderedSlotSummary = renderToStaticMarkup(React.createElement(Component, { ...injected, view: 'summary' }));
   assert.ok(renderedSlotSummary.includes('data-gih-view="summary"'));
@@ -226,7 +230,7 @@ test('M3: GihWorkModeController uses real DSH ConfigForm mutate(ops, expectedRev
   assert.ok(renderedSlotPage.includes('role="radiogroup"'));
 
   await ctx.fiber.dispose();
-  assert.equal(registered.length, 0, 'unload must dispose plugins.item slot registration');
+  assert.equal(registered.length, 0, 'unload must dispose plugins.bundle.config slot registration');
 });
 
 // =============================================================================

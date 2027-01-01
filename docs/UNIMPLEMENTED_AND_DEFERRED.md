@@ -1,4 +1,4 @@
-> 以下内容保留候选版当时的记录。正式版功能与限制见[版本说明](RELEASE-3.2.0.md)。
+> 以下内容保留候选版当时的记录。正式版功能与限制见[版本说明](RELEASE-3.2.1.md)。
 
 # 未完成、无法验证与暂缓项目清单（v3.1.0-rc.1）
 
@@ -8,7 +8,7 @@
 
 - **真实 Windows / macOS 桌面端（Electron UI）手动点击回归**：
   - 当前全部自动化测试、双版本 CLI 安装/卸载与 `check-headless` 均在 **Linux x64 + Node.js `v24.24.0`** 下完成。
-  - `src/client.js` 与 `ctx.configForms.whileServed` / `ctx.slots.register('plugins.item', ...)` 已通过单元测试与模拟客户端宿主验证，但尚未在真实 Windows 桌面端（特别是 `0.3.0-rc.5` 与 `0.4.0-rc.2` 桌面客户端）中实测点击三选一控件、重启复查与视觉排版。
+  - `src/client.js` 使用 `ctx.configForms.whileServed` 与 `ctx.slots.register('plugins.bundle.config', { key: '@gih-dsh/bundle' }, ...)` 挂载三档工作模式卡片。DSH `0.3.0-rc.5` 与 `0.4.0-rc.2` 的 `plugins.bundle.config` 都是按包名键控的槽位；`plugins.item` 只供官方内置设置页使用，第三方 bundle 的详情页不会渲染它（3.2.0 因此不显示卡片，3.2.1 修正）。同一修复还补上了 DSH 要求的客户端工厂构建：`exports["./client"]` 指向 `window.__ModuleLoader__.load` 包装后的 `lib/client.js`，而不是原始 `src/client.js`。已在 Windows DSH Desktop `0.4.0-rc.2` 实测卡片可见、可切换并写入 `workMode`。
 - **真实在线大模型（Paid LLM API）多轮开放行为评测**：
   - 沙箱环境不持有用户 API Key，因此 `tests/dsh/`、`test:headless` 与多智能体协作验收均采用**离线脚本化 Provider** 驱动真实 DSH Agent Loop 与 Native Tool Registry，验证接口、协议、隔离与状态机正确性，而非测量真实线上模型的自发决策质量或费用。
 - **DSH 外部真实 Team / 多进程子代理并发压测**：

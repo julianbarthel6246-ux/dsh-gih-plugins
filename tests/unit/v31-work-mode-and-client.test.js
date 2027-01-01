@@ -163,8 +163,11 @@ test('M3: GihWorkModeController handles single-field commit, readback, duplicate
   assert.equal(roRes.code, 'READ_ONLY');
   roCtrl.dispose();
 
-  // Mount DSH client plugin via apply(ctx) -> registers plugins.item inside configForms.whileServed
+  // Mount DSH client plugin via apply(ctx) -> registers the keyed plugins.bundle.config
+  // entry for this bundle inside configForms.whileServed. plugins.item is reserved
+  // for DSH's official settings pages and is never rendered for a third-party bundle.
   const registeredSlots = [];
+  const requestedSlotNames = [];
   const localeRegistered = [];
   const mockClientCtx = {
     locale: {
@@ -182,7 +185,8 @@ test('M3: GihWorkModeController handles single-field commit, readback, duplicate
     },
     slots: {
       inject(name, fn) {
-        assert.ok(['plugins.item', 'devtools.bottom.tab'].includes(name), `unexpected slot ${name}`);
+        requestedSlotNames.push(name);
+        assert.ok(['plugins.bundle.config', 'devtools.bottom.tab'].includes(name), `unexpected slot ${name}`);
         return fn();
       },
       register(def, Component) {
@@ -196,6 +200,13 @@ test('M3: GihWorkModeController handles single-field commit, readback, duplicate
   };
 
   applyClientPlugin(mockClientCtx);
-  assert.ok(registeredSlots.some((s) => s.def.name === 'plugins.item'));
+  assert.deepEqual(requestedSlotNames, ['plugins.bundle.config']);
+  assert.equal(registeredSlots.length, 1);
+  assert.equal(registeredSlots[0].def.name, 'plugins.bundle.config');
+  assert.equal(registeredSlots[0].def.key, '@gih-dsh/bundle');
+  assert.equal(registeredSlots[0].def.id, undefined);
+  assert.equal(registeredSlots[0].def.locale, 'settings.gih');
+  assert.equal(typeof registeredSlots[0].def.inject, 'function');
+  assert.ok(!registeredSlots.some((s) => s.def.name === 'plugins.item'));
   assert.ok(localeRegistered.some((l) => l.bundle?.zh && l.bundle?.en));
 });

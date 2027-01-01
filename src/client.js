@@ -2,23 +2,21 @@
  * DSH Dual-Face Client Entry (`exports["./client"]`, GIH-DSH v3.1).
  *
  * 1. Registers the single 3-way "GIH 工作模式" (`autonomous` / `assisted` / `guided`)
- *    settings card into DSH's `plugins.item` slot via `ctx.configForms.whileServed`
- *    and `ctx.slots.register`, aligned with real DSH `ConfigForm` (`mutate` / `set` /
- *    `unset` / `getSnapshot` / `subscribe`) on both DSH 0.3.0-rc.5 and 0.4.0-rc.2.
+ *    settings card into DSH's keyed `plugins.bundle.config` slot (key `@gih-dsh/bundle`)
+ *    via `ctx.configForms.whileServed` and `ctx.slots.register`, aligned with real DSH
+ *    `ConfigForm` (`mutate` / `set` / `unset` / `getSnapshot` / `subscribe`) on both
+ *    DSH 0.3.0-rc.5 and 0.4.0-rc.2.
  * 2. Renders real React elements (`summary` and `page` views) with accessible radio
  *    controls, live store subscription, and explicit error/conflict/read-only states.
  * 3. Preserves the lightweight GIH-DSH DevTools inspector view-model helper.
  */
 
+import * as ReactImport from 'react';
 import { resolveMode, validateWorkMode, WORK_MODE_VALUES } from './work-mode.js';
 
-let ReactRuntime = null;
-try {
-  const mod = await import('react');
-  ReactRuntime = mod.default ?? mod;
-} catch {
-  ReactRuntime = null;
-}
+// Static import keeps the source usable as ESM in Node tests and lets the
+// DSH client build emit a synchronous require("react") inside the factory.
+const ReactRuntime = ReactImport?.default ?? ReactImport ?? null;
 
 export const name = 'gih-dsh-client';
 export const NS = 'settings.gih';
@@ -505,7 +503,7 @@ export class GihWorkModeController {
 }
 
 /**
- * Real React component rendered by DSH's `plugins.item` slot (`summary` and `page` views).
+ * Real React component rendered by DSH's `plugins.bundle.config` slot (`summary` and `page` views).
  * Subscribes to the injected `GihWorkModeController` store with unconditional Hooks
  * and renders an accessible 3-way radiogroup (`autonomous` / `assisted` / `guided`).
  */
@@ -734,8 +732,10 @@ export function buildInspectorViewModel(runtimeSnapshot = {}) {
 }
 
 /**
- * Mount the GIH Work Mode settings card into DSH's `plugins.item` slot while
- * the host serves `gih-dsh`, and register the optional DevTools tab if available.
+ * Mount the GIH Work Mode settings card into DSH's keyed `plugins.bundle.config`
+ * slot while the host serves `gih-dsh`, and register the optional DevTools tab
+ * if available. `plugins.item` is reserved for DSH's own official settings pages
+ * and is never rendered on a third-party bundle's detail page.
  */
 export function apply(ctx) {
   const disposers = [];
@@ -761,13 +761,11 @@ export function apply(ctx) {
 
     const mountPage = () =>
       configFormsSvc.whileServed([GIH_SETTINGS_ENTRY_ID], () =>
-        slotsSvc.inject('plugins.item', () =>
+        slotsSvc.inject('plugins.bundle.config', () =>
           slotsSvc.register(
             {
-              name: 'plugins.item',
-              id: GIH_SETTINGS_ENTRY_ID,
-              order: 20,
-              label: () => t('title'),
+              name: 'plugins.bundle.config',
+              key: '@gih-dsh/bundle',
               locale: NS,
               inject: () => face,
             },

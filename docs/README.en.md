@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use, what organization mechanisms to borrow, and how to adapt on demand.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.2.0` · [简体中文](../README.md) · [Migration](V3.2_MIGRATION_GUIDE.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.2.1` · [简体中文](../README.md) · [Migration](V3.2_MIGRATION_GUIDE.md) · [MIT](../LICENSE)
 
 The model can answer directly, discover an unfamiliar tool, or ask another participant to check a specific result. Optional reviews distinguish an opinion from receipt of the assigned version and from a reproducible match on the same input. A challenge alone cannot establish that an answer is wrong.
 
@@ -32,7 +32,7 @@ Configure one 3-way switch (`workMode`) in the DSH plugin settings panel (takes 
 For Native mode in DSH 0.3.0-rc.5 or 0.4.0-rc.2 with pnpm, select the profile you use. The following example targets headless.
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.2.0
+dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
 dsh --profile headless --dump-config
 ```
 
@@ -46,4 +46,4 @@ In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on th
 
 There are **12 optional local tools**, **200 tool references**, **115 organization forms**, **53 modular mechanisms**, and **40 anti-patterns**. A catalog match never grants access; `cap_dry_run` checks structure (`executed: false`) without executing computation; saving an organization plan spawns no agents.
 
-Run `npm run verify` in a full Git clone with development dependencies installed. See [release notes](RELEASE-3.2.0.md) for the test scope and [the roadmap](ROADMAP-3.3.md) for potential future work.
+Run `npm run build:client` once before `npm run verify` in a full Git clone with development dependencies installed: `src/client.js` stays readable ESM for Node tests, while DSH loads the generated CommonJS factory at `lib/client.js` (rebuilt automatically by `prepack` on `npm pack` / `npm publish`). See [release notes](RELEASE-3.2.1.md) for the test scope and [the roadmap](ROADMAP-3.3.md) for potential future work.
