@@ -125,3 +125,7 @@ node scripts/probe.mjs
 `npm run bench` 测量独立 SDK 的初始化和检索。不同模式的声明大小不能直接换算为模型费用。`npm run export` 在 exports 下生成 JSONL、CSV 和 GraphML，安装 python3 后还会生成 SQLite。
 
 </details>
+
+## 插件市场收录授权
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information on the site.
