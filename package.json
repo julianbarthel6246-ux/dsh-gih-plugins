@@ -1,7 +1,7 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.3.0",
-  "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
+  "version": "3.3.1",
+  "description": "Offers three work modes (Autonomous / Assisted / Guided; Guided default and recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
   "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",

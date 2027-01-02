@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use, what organization mechanisms to borrow, and how to adapt on demand.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.3.0` · [简体中文](../README.md) · [Release 3.3.0](RELEASE-3.3.0.md) · [Changelog](../CHANGELOG.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.3.1` · [简体中文](../README.md) · [Release 3.3.1](RELEASE-3.3.1.md) · [Changelog](../CHANGELOG.md) · [MIT](../LICENSE)
 
 The model can answer directly, discover an unfamiliar tool, or ask another participant to check a specific result. Optional reviews distinguish an opinion from receipt of the assigned version and from a reproducible match on the same input. A challenge alone cannot establish that an answer is wrong.
 
@@ -13,10 +13,11 @@ Configure one 3-way work mode (`workMode`) and five resource preferences (`resou
 | Mode | `workMode` | Initial GIH Entry Tools | Intended Use |
 |---|---|---|---|
 | **Autonomous** | `autonomous` | **1** (`cap_discover`) | Minimal start; model answers directly or discovers/enables tools on demand |
-| **Assisted (Recommended)** | `assisted` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | Best balance: inspect contracts/counterexamples and toggle tools anytime without clutter |
-| **Guided** | `guided` | **9** (all GIH meta-tools; fresh-install default) | Full GIH toolset upfront with optional, non-mandatory navigation |
+| **Assisted** | `assisted` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | Low schema overhead while keeping contract inspection and tool toggling |
+| **Guided (Default & Recommended)** | `guided` | **9** (all GIH meta-tools) | Full GIH toolset upfront with optional, non-mandatory navigation |
 
-- **Zero forced startup workflows**: No hardcoded visual/domain keyword routers; simple questions or explicit no-tool requests finish in 0 GIH tool calls. Legacy `enableProactiveHints: false` and `injectL0Overview: false` stay silent.
+- **Defaults**: `workMode: "guided"` (recommended), `resourcePreference: "balanced"`, `orientation: "on"`, `externalSuggestions: "onDemand"`, `advisorSuggestions: "onDemand"`, `diagnostics: "summary"`, `maxManagedConcurrent: 10`.
+- **Zero forced startup workflows**: No hardcoded visual/domain keyword routers; simple questions or explicit no-tool requests finish in 0 GIH tool calls. Legacy `enableProactiveHints: false` (without explicit `orientation: "on"`) and `injectL0Overview: false` stay silent.
 - **User-skill precedence**: Bundled skills register through DSH `skills.registerProvider` at `BUNDLED_SKILL_RANK = 600` so user/project same-name skills are never overwritten or deleted.
 - **Backward-compatible config precedence**: `off` > `workMode` > `bootstrapMode` > `minimalBootstrap` > default `guided` (legacy `dual` stays supported with a notice; explicit `false` flags act as ceilings).
 
@@ -33,11 +34,11 @@ Configure one 3-way work mode (`workMode`) and five resource preferences (`resou
 For Native mode in DSH `0.3.0-rc.5` or `0.4.0-rc.2` with pnpm, select the profile you use. The following example targets `headless`:
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.1
 dsh --profile headless --dump-config
 ```
 
-To roll back to `3.2.1`, remove `@gih-dsh/bundle` and reinstall `@gih-dsh/bundle@3.2.1` in the same profile after restoring your previous config.
+To roll back to `3.3.0`, remove `@gih-dsh/bundle` and reinstall `@gih-dsh/bundle@3.3.0` in the same profile after restoring your previous config.
 
 ## Real-world A/B Showcase: Pelican on a Bicycle (v3.0.3 Historical Run)
 
@@ -47,4 +48,4 @@ In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on th
 
 There are **12 optional local tools**, **200 tool references**, **12 cross-domain method cards**, **115 organization forms**, **53 modular mechanisms**, and **40 anti-patterns**. A catalog match never grants access; `cap_dry_run` checks structure (`executed: false`) without executing computation; saving an organization plan or reserving a batch spawns no agents.
 
-Run `npm run build:client` once before `npm run verify` in a full Git clone with development dependencies installed: `src/client.js` stays readable ESM for Node tests, while DSH loads the generated CommonJS factory at `lib/client.js` (rebuilt automatically by `prepack` on `npm pack` / `npm publish`). See [Release 3.3.0](RELEASE-3.3.0.md) for the verified scope, dual-host matrix (`0.3.0-rc.5` & `0.4.0-rc.2`), and explicit limitations (no online paid-LLM benchmark claims).
+Run `npm run build:client` once before `npm run verify` in a full Git clone with development dependencies installed: `src/client.js` stays readable ESM for Node tests, while DSH loads the generated CommonJS factory at `lib/client.js` (rebuilt automatically by `prepack` on `npm pack` / `npm publish`). See [Release 3.3.1](RELEASE-3.3.1.md) and [Release 3.3.0](RELEASE-3.3.0.md) for the verified scope, dual-host matrix (`0.3.0-rc.5` & `0.4.0-rc.2`), and explicit limitations (no online paid-LLM benchmark claims).

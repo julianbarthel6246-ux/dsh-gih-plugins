@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合与协作。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.3.0](docs/RELEASE-3.3.0.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [变更日志](CHANGELOG.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.3.1](docs/RELEASE-3.3.1.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [变更日志](CHANGELOG.md) · [MIT](LICENSE)
 
 如果只给模型一个找工具的入口，它会怎么完成任务？
 
@@ -17,8 +17,8 @@
 | 工作模式 (`workMode`) | 兼容别名 (`bootstrapMode`) | 首轮 GIH 工具数 | 适用场景 |
 |---|---|---:|---|
 | **`autonomous`（自主）** | `single` | **1** (`cap_discover`) | 观察模型从单一搜索入口自主发现、按需开启管理与学习 |
-| **`assisted`（辅助，推荐）** | `minimal` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | 日常主力：低声明开销，同时保留查询、学习与启停管理 |
-| **`guided`（引导）** | `full`（新安装默认） | **9**（全部 9 个 GIH 工具） | 直接开放预检、组织知识、工具创建、上下文与经验读写 |
+| **`assisted`（辅助）** | `minimal` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | 低声明开销，同时保留查询、学习与启停管理 |
+| **`guided`（引导，默认推荐）** | `full`（默认） | **9**（全部 9 个 GIH 工具） | 直接开放预检、组织知识、工具创建、上下文与经验读写 |
 
 > 旧配置 `bootstrapMode: "dual"`（2 入口）与 `bootstrapMode: "off"`（0 入口）继续保持可用。已冻结的当前步骤不会因切换模式而突变，新模式自下一步或新会话生效；在自主档与辅助/引导档之间切换技能注册需重载插件后完全一致（状态接口报告 `pendingReload`）。
 
@@ -27,7 +27,7 @@
 在设置页可为工作模式搭配五种资源偏好（不放宽用户明确要求、宿主权限或必经核验）：
 
 - **`economy`（节约）** / **`balanced`（均衡，默认）** / **`time`（时间）** / **`quality`（质量）** / **`time_quality`（时间＋质量，四按钮任意顺序双选）**。
-- 首轮简短能力说明按当前档位与偏好定位可用入口；旧配置 `enableProactiveHints: false` 或 `injectL0Overview: false` 继续保持静默。
+- 新安装默认：`workMode: guided`（推荐）、`resourcePreference: balanced`、`orientation: on`（开启）、`externalSuggestions: onDemand`、`advisorSuggestions: onDemand`、`diagnostics: summary`、`maxManagedConcurrent: 10`；旧配置显式 `enableProactiveHints: false`（未显式设置 `orientation: on`）或 `injectL0Overview: false` 继续保持静默。
 
 ### 九工具速查
 
@@ -75,22 +75,22 @@
 从 [npm](https://www.npmjs.com/package/@gih-dsh/bundle) 安装指定版本（可用版本以 [Releases](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases) 为准）。
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.1
 dsh --profile headless --dump-config
 ```
 
-确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[v3.3.0 版本说明](docs/RELEASE-3.3.0.md)与[迁移说明](docs/V3.2_MIGRATION_GUIDE.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
+确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[v3.3.1 版本说明](docs/RELEASE-3.3.1.md)与[v3.3.0 版本说明](docs/RELEASE-3.3.0.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
 
 ```sh
 dsh plugin --profile headless remove @gih-dsh/bundle
-dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
 ```
 
 ## 可用范围与文档索引
 
 - **工具与方法**：内置 12 个纯计算本地工具（零 I/O、零任意代码求值），另有 200 条开放能力参考资料与 12 张跨领域只读方法卡片（仅已接入并获授权的工具可调用）。
 - **组织知识**：115 种组织形态、53 个原子机制（9 项核心并发/验证机制含时间/成本/冲突/回收语义）、40 个反模式、30 项 DSH 操作映射、81 篇深度文章、10 项可选技能（`BUNDLED_SKILL_RANK = 600`，不覆盖用户同名技能）。
-- **延伸文档**：[v3.3.0 版本说明](docs/RELEASE-3.3.0.md) · [变更日志](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.md) · [迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
+- **延伸文档**：[v3.3.1 版本说明](docs/RELEASE-3.3.1.md) · [v3.3.0 版本说明](docs/RELEASE-3.3.0.md) · [变更日志](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.md) · [迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
 
 <details>
 <summary>从源码运行完整验证</summary>

@@ -2,13 +2,15 @@
   - id: gih-dsh
     name: '@gih-dsh/bundle'
     config:
-      # 新安装默认使用引导 × 均衡（orientation: auto），可在 DSH 设置页自由切换工作模式与资源偏好。
+      # 新安装默认与推荐：引导 × 均衡，首轮说明默认开启（orientation: on，并兼容旧配置静默关闭），受管并发上限 10。
       # 若需静默关闭首轮说明，可设为 orientation: off 或 injectL0Overview: false。
-      orientation: auto
       resourcePreference: balanced
+      externalSuggestions: onDemand
+      advisorSuggestions: onDemand
+      diagnostics: summary
       injectL0Overview: true
       maxActiveTools: 24
       maxSubagentDepth: 3
-      maxManagedConcurrent: 3
+      maxManagedConcurrent: 10
       ephemeralTimeoutMs: 5000
       guardMode: balanced

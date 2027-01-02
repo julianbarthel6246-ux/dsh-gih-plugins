@@ -226,7 +226,7 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
   const resolvedMode = createEffectiveSnapshot(config, { strict: false });
   const sourceLedger = new ExternalSourceLedger();
   const workBatch = new WorkBatchManager({
-    maxManagedConcurrent: resolvedMode.maxManagedConcurrent ?? 3,
+    maxManagedConcurrent: resolvedMode.maxManagedConcurrent ?? MAX_MANAGED_CONCURRENT_LIMITS.default,
     defaultPreference: resolvedMode.resourcePreference ?? 'balanced',
     advisorSuggestions: resolvedMode.advisorSuggestions ?? 'onDemand',
     account: sharedResourceAccount ?? null,

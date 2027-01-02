@@ -97,7 +97,7 @@ export const DIAGNOSTICS_VALUES = Object.freeze(['off', 'summary']);
 export const MAX_MANAGED_CONCURRENT_LIMITS = Object.freeze({
   min: 0,
   max: 16,
-  default: 3,
+  default: 10,
 });
 
 export const ORIENTATION_MAX_BYTES = Object.freeze({
@@ -201,7 +201,9 @@ export function resolveExplorationSettings(cfg = {}, { strict = false } = {}) {
   };
 
   const resourcePreference = acceptOrFallback(validateResourcePreference(cfg.resourcePreference), 'balanced');
-  const orientation = acceptOrFallback(validateOrientation(cfg.orientation), 'auto');
+  const orientationCheck = validateOrientation(cfg.orientation);
+  const orientationExplicit = orientationCheck.valid && orientationCheck.value !== undefined;
+  const orientation = acceptOrFallback(orientationCheck, 'on');
   const externalSuggestions = acceptOrFallback(validateExternalSuggestions(cfg.externalSuggestions), 'onDemand');
   const advisorSuggestions = acceptOrFallback(validateAdvisorSuggestions(cfg.advisorSuggestions), 'onDemand');
   const diagnostics = acceptOrFallback(validateDiagnostics(cfg.diagnostics), 'summary');
@@ -216,6 +218,7 @@ export function resolveExplorationSettings(cfg = {}, { strict = false } = {}) {
     preferenceLabel: RESOURCE_PREFERENCE_LABELS[resourcePreference],
     orientationLabel: RESOURCE_PREFERENCE_ORIENTATION_LABELS[resourcePreference],
     orientation,
+    orientationExplicit,
     externalSuggestions,
     advisorSuggestions,
     diagnostics,

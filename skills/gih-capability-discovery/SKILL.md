@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.3.0
+  version: 3.3.1
 ---
 
 # 统一发现入口：区分工具、方法、外部来源与实际权限
