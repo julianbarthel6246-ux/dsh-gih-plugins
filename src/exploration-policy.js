@@ -93,6 +93,11 @@ export const ORIENTATION_VALUES = Object.freeze(['auto', 'on', 'off']);
 export const EXTERNAL_SUGGESTIONS_VALUES = Object.freeze(['off', 'onDemand']);
 export const ADVISOR_SUGGESTIONS_VALUES = Object.freeze(['off', 'onDemand']);
 export const DIAGNOSTICS_VALUES = Object.freeze(['off', 'summary']);
+export const RUNTIME_INTEGRATION_VALUES = Object.freeze(['off', 'observe', 'protect']);
+export const RUNTIME_HINTS_VALUES = Object.freeze(['auto', 'off']);
+export const PROJECT_MEMORY_VALUES = Object.freeze(['off', 'project']);
+export const LOCAL_TRACE_VALUES = Object.freeze(['off', 'session']);
+export const TOOL_NAMING_VALUES = Object.freeze(['auto', 'prefixed']);
 
 export const MAX_MANAGED_CONCURRENT_LIMITS = Object.freeze({
   min: 0,
@@ -156,6 +161,21 @@ export const validateAdvisorSuggestions = (value) =>
 export const validateDiagnostics = (value) =>
   validateEnum('diagnostics', 'INVALID_DIAGNOSTICS', DIAGNOSTICS_VALUES, value);
 
+export const validateRuntimeIntegration = (value) =>
+  validateEnum('runtimeIntegration', 'INVALID_RUNTIME_INTEGRATION', RUNTIME_INTEGRATION_VALUES, value);
+
+export const validateRuntimeHints = (value) =>
+  validateEnum('runtimeHints', 'INVALID_RUNTIME_HINTS', RUNTIME_HINTS_VALUES, value);
+
+export const validateProjectMemory = (value) =>
+  validateEnum('projectMemory', 'INVALID_PROJECT_MEMORY', PROJECT_MEMORY_VALUES, value);
+
+export const validateLocalTrace = (value) =>
+  validateEnum('localTrace', 'INVALID_LOCAL_TRACE', LOCAL_TRACE_VALUES, value);
+
+export const validateToolNaming = (value) =>
+  validateEnum('toolNaming', 'INVALID_TOOL_NAMING', TOOL_NAMING_VALUES, value);
+
 export function validateMaxManagedConcurrent(value) {
   if (value === undefined || value === null || value === '') {
     return { valid: true, value: undefined };
@@ -207,6 +227,11 @@ export function resolveExplorationSettings(cfg = {}, { strict = false } = {}) {
   const externalSuggestions = acceptOrFallback(validateExternalSuggestions(cfg.externalSuggestions), 'onDemand');
   const advisorSuggestions = acceptOrFallback(validateAdvisorSuggestions(cfg.advisorSuggestions), 'onDemand');
   const diagnostics = acceptOrFallback(validateDiagnostics(cfg.diagnostics), 'summary');
+  const runtimeIntegration = acceptOrFallback(validateRuntimeIntegration(cfg.runtimeIntegration), 'observe');
+  const runtimeHints = acceptOrFallback(validateRuntimeHints(cfg.runtimeHints), 'auto');
+  const projectMemory = acceptOrFallback(validateProjectMemory(cfg.projectMemory), 'off');
+  const localTrace = acceptOrFallback(validateLocalTrace(cfg.localTrace), 'session');
+  const toolNaming = acceptOrFallback(validateToolNaming(cfg.toolNaming), 'auto');
   const maxManagedConcurrent = acceptOrFallback(
     validateMaxManagedConcurrent(cfg.maxManagedConcurrent),
     MAX_MANAGED_CONCURRENT_LIMITS.default
@@ -222,6 +247,11 @@ export function resolveExplorationSettings(cfg = {}, { strict = false } = {}) {
     externalSuggestions,
     advisorSuggestions,
     diagnostics,
+    runtimeIntegration,
+    runtimeHints,
+    projectMemory,
+    localTrace,
+    toolNaming,
     maxManagedConcurrent,
     warnings,
     invalidFields,

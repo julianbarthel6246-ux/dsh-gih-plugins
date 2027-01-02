@@ -550,24 +550,32 @@ test('G10 & G11: real DSH AgentLoop parent + org_manage batch + subagent fixture
             name: 'org_manage',
             arguments: JSON.stringify({ action: 'prepare_assignment', params: { planId: 'plan_g10_par', revision: observedPlanRev, taskId: 't_b' } }),
           },
+          {
+            id: 'p-prep-native',
+            name: 'org_manage',
+            arguments: JSON.stringify({ action: 'prepare_native_batch', params: { planId: 'plan_g10_par', batchId: observedBatchId, revision: observedPlanRev, taskIds: ['t_a', 't_b'] } }),
+          },
         ]);
         return;
       }
       if (parentStep === 5) {
-        const lastTwo = toolResults.slice(-2).map((m) => JSON.parse(m.content?.[0]?.text ?? '{}'));
-        assignmentA = lastTwo[0]?.assignmentId;
-        assignmentB = lastTwo[1]?.assignmentId;
-        // Dispatch TWO real DSH native subagent calls in the SAME assistant turn
+        const lastThree = toolResults.slice(-3).map((m) => JSON.parse(m.content?.[0]?.text ?? '{}'));
+        assignmentA = lastThree[0]?.assignmentId;
+        assignmentB = lastThree[1]?.assignmentId;
+        const nativeItems = lastThree[2]?.items ?? [];
+        const nameA = nativeItems.find((x) => x.taskId === 't_a')?.name;
+        const nameB = nativeItems.find((x) => x.taskId === 't_b')?.name;
+        // Dispatch TWO real DSH native subagent calls in the SAME assistant turn with explicit Path B names
         yield* emitToolCalls([
           {
             id: 'p-spawn-a',
             name: 'subagent',
-            arguments: JSON.stringify({ prompt: `CHILD_BARRIER: WORKER_A assignment=${assignmentA}`, description: 'parallel slice A' }),
+            arguments: JSON.stringify({ name: nameA, prompt: `CHILD_BARRIER: WORKER_A assignment=${assignmentA}`, description: 'parallel slice A' }),
           },
           {
             id: 'p-spawn-b',
             name: 'subagent',
-            arguments: JSON.stringify({ prompt: `CHILD_BARRIER: WORKER_B assignment=${assignmentB}`, description: 'parallel slice B' }),
+            arguments: JSON.stringify({ name: nameB, prompt: `CHILD_BARRIER: WORKER_B assignment=${assignmentB}`, description: 'parallel slice B' }),
           },
         ]);
         return;

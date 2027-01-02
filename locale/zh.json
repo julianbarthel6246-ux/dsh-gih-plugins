@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "GIH-DSH · 工具发现与自主组织",
-    "description": "提供「自主 / 辅助 / 引导」三档工作模式（默认并推荐引导档）与「节约 / 均衡 / 时间 / 质量 / 时间＋质量」五种资源偏好。模型可直接完成任务，也可按需发现陌生工具、跨领域方法与宿主原生联网入口、查看契约与反例、借鉴单一组织机制、质疑或遗忘经验，并结合 DSH 原生能力开展并行协作。内置 12 个可选本地工具、200 条工具资料、12 项方法视角、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
+    "description": "在「自主 / 辅助 / 引导」（默认并推荐引导档）× 五种资源偏好之上，新增原生执行控制（默认 observe，可选 protect）、零 GIH 提及原生子代理精确绑定、冲突安全插件共存、有界运行中动态信号、默认关闭的跨会话项目记忆与 /gih-status 诊断命令。内置 12 个可选本地工具、200 条工具资料、12 项方法视角、115 种组织形态、53 个机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
   },
   "settings": {
     "workMode": {
@@ -10,6 +10,26 @@
       "autonomous": "自主 · 需要时自己找工具",
       "assisted": "辅助 · 随时查用法、开关工具",
       "guided": "引导 · 直接提供全部组织工具和可选建议（推荐）"
+    },
+    "runtimeIntegration": {
+      "title": "原生执行控制",
+      "description": "observe（默认）仅记录覆盖范围与干预候选；protect 启用并发上限、写锁与过期验证保护；off 完全关闭原生拦截。"
+    },
+    "runtimeHints": {
+      "title": "运行中动态信号",
+      "description": "默认 auto（≤320B、最多 2 条/任务、6 步冷却），在重复失败或压缩后按需注入 gih:runtime。"
+    },
+    "projectMemory": {
+      "title": "项目跨会话经验",
+      "description": "默认 off；设为 project 时通过 DSH storage.domain 持久化脱敏摘要，支持随时删除或清空。"
+    },
+    "localTrace": {
+      "title": "本地诊断摘要",
+      "description": "默认 session，通过人类命令 /gih-status 查看介入记录与因果边界。"
+    },
+    "toolNaming": {
+      "title": "冲突安全工具命名",
+      "description": "默认 auto：若宿主或其他插件已占用同名工具，保留对方并自动重命名 GIH 入口（如 gih_cap_discover）。"
     }
   }
 }

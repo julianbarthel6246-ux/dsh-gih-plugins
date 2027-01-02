@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合与协作。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.3.1](docs/RELEASE-3.3.1.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [变更日志](CHANGELOG.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.4.0](docs/RELEASE-3.4.0.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [变更日志](CHANGELOG.md) · [MIT](LICENSE)
 
 > **适用定位推测**：我们推测 GIH-DSH 更适合**多步骤、需要跨工具发现、独立复核或并行拆解的复杂任务**（例如方案规划、复杂数据分析、代码/文档审查与多视角验证）；简单问答和单步操作模型仍可直接完成，无需绕远路。这一判断目前基于设计定位与离线架构验证，尚未经过大规模付费在线模型评测，不承诺必然更快、更聪明或更省钱，欢迎在真实复杂任务中实测反馈。
 
@@ -47,7 +47,14 @@
 
 ---
 
-## v3.3 新增能力边界
+## v3.4 新增：原生执行控制、真实多智能体绑定与插件共存
+
+1. **原生四阶段准入控制（默认 `observe`，可选 `protect` / `off`）**：接入 `tools/pre-execute` → `ctx.tools.guard` → `tools/execute`（`C16` 指纹复检）→ `tools/result`（`C04` 单次释放），覆盖 `write`、`edit`、`apply_patch`（含 `Move to` 全有或全无锁）与 `reserve_batch` 写集合租约；`shell` / `remote` 通道诚实标为 `not_covered`。
+2. **零 GIH 提及原生子代理关联**：通过 `AsyncLocalStorage` 一次性票据精确绑定同描述并发子代理（Path A）及 `prepare_native_batch` 合规短名票据（Path B），无关外部事件记为 `unknown` 且占用 0 个预留任务；`gih:child-boundary` 仅递交当前子任务边界。
+3. **冲突安全共存与 `gih.peer.v1` 协作**：同作用域同伴插件已先占用 `cap_discover` 等入口时，保留对方工具并将 GIH 入口自动退避为 `gih_<name>`（`toolNaming: "auto" | "prefixed"`），仅改写 GIH 自身引导模板。
+4. **运行中动态信号、默认关闭项目记忆与 `/gih-status`**：`gih:runtime` 有界提示（≤320B、每任务 ≤2 条、6 步冷却），`projectMemory` 默认 `off`（显式 `project` 走 DSH `storage.domain`），人工斜杠命令 `/gih-status`（含 `json` / `memory` / `forget-memory <id>` / `clear-memory`）显式区分已观察事实与未知因果项。
+
+## v3.3 延续能力边界
 
 1. **统一发现与诚实检索**：`cap_discover` 整合工具、12 张跨领域方法卡片（`executable: false`）、有界机会建议与只读宿主外部网页就绪检查（`executed: false`，零网络请求），精确 ID 优先，领域外无匹配查询直接返回空集。
 2. **宿主受控外部来源隔离**：通过宿主真实 `web_search` / `web_fetch` 观察到的公开结果写入有界会话账本，剥离私密参数、拦截非 `http:`/`https:` 路径泄漏并隔离中英文提示注入；来源 ID 不可冒充执行轨迹 `traceId`，遗忘来源自动将关联经验标为 `stale`。
@@ -77,22 +84,22 @@
 从 [npm](https://www.npmjs.com/package/@gih-dsh/bundle) 安装指定版本（可用版本以 [Releases](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases) 为准）。
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.3.1
+dsh plugin --profile headless add @gih-dsh/bundle@3.4.0
 dsh --profile headless --dump-config
 ```
 
-确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[v3.3.1 版本说明](docs/RELEASE-3.3.1.md)与[v3.3.0 版本说明](docs/RELEASE-3.3.0.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
+确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[v3.4.0 版本说明](docs/RELEASE-3.4.0.md)与[v3.3.1 版本说明](docs/RELEASE-3.3.1.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
 
 ```sh
 dsh plugin --profile headless remove @gih-dsh/bundle
-dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.1
 ```
 
 ## 可用范围与文档索引
 
 - **工具与方法**：内置 12 个纯计算本地工具（零 I/O、零任意代码求值），另有 200 条开放能力参考资料与 12 张跨领域只读方法卡片（仅已接入并获授权的工具可调用）。
 - **组织知识**：115 种组织形态、53 个原子机制（9 项核心并发/验证机制含时间/成本/冲突/回收语义）、40 个反模式、30 项 DSH 操作映射、81 篇深度文章、10 项可选技能（`BUNDLED_SKILL_RANK = 600`，不覆盖用户同名技能）。
-- **延伸文档**：[v3.3.1 版本说明](docs/RELEASE-3.3.1.md) · [v3.3.0 版本说明](docs/RELEASE-3.3.0.md) · [变更日志](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.md) · [迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
+- **延伸文档**：[v3.4.0 版本说明](docs/RELEASE-3.4.0.md) · [v3.3.1 版本说明](docs/RELEASE-3.3.1.md) · [变更日志](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.md) · [迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
 
 <details>
 <summary>从源码运行完整验证</summary>

@@ -14,6 +14,11 @@ import {
   EXTERNAL_SUGGESTIONS_VALUES,
   ADVISOR_SUGGESTIONS_VALUES,
   DIAGNOSTICS_VALUES,
+  RUNTIME_INTEGRATION_VALUES,
+  RUNTIME_HINTS_VALUES,
+  PROJECT_MEMORY_VALUES,
+  LOCAL_TRACE_VALUES,
+  TOOL_NAMING_VALUES,
   MAX_MANAGED_CONCURRENT_LIMITS,
   resolveExplorationSettings,
   buildOrientationText,
@@ -333,6 +338,11 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
     externalSuggestions: exploration.externalSuggestions,
     advisorSuggestions: exploration.advisorSuggestions,
     diagnostics: exploration.diagnostics,
+    runtimeIntegration: exploration.runtimeIntegration,
+    runtimeHints: exploration.runtimeHints,
+    projectMemory: exploration.projectMemory,
+    localTrace: exploration.localTrace,
+    toolNaming: exploration.toolNaming,
     maxManagedConcurrent: exploration.maxManagedConcurrent,
     warnings,
   };
@@ -366,6 +376,11 @@ export function createEffectiveSnapshot(
     externalSuggestions: resolvedMode.externalSuggestions,
     advisorSuggestions: resolvedMode.advisorSuggestions,
     diagnostics: resolvedMode.diagnostics,
+    runtimeIntegration: resolvedMode.runtimeIntegration ?? 'observe',
+    runtimeHints: resolvedMode.runtimeHints ?? 'auto',
+    projectMemory: resolvedMode.projectMemory ?? 'off',
+    localTrace: resolvedMode.localTrace ?? 'session',
+    toolNaming: resolvedMode.toolNaming ?? 'auto',
     maxManagedConcurrent: resolvedMode.maxManagedConcurrent,
     legacyDualNotice: Boolean(resolvedMode.legacyDualNotice),
     legacyEnableProactiveHintsNotice: Boolean(resolvedMode.legacyEnableProactiveHintsNotice),
@@ -426,6 +441,36 @@ export function buildDshConfigSchema(z) {
     ).description('会话诊断摘要开关（off / summary）。默认仅内存，不上传。')
   );
 
+  const runtimeIntegrationField = makeVolatile(
+    z.union(
+      RUNTIME_INTEGRATION_VALUES.map((v) => z.const(v))
+    ).description('原生运行时接入级别（off / observe / protect；默认 observe，protect 为显式开启）。')
+  );
+
+  const runtimeHintsField = makeVolatile(
+    z.union(
+      RUNTIME_HINTS_VALUES.map((v) => z.const(v))
+    ).description('任务中动态提示开关（auto / off；默认 auto）。')
+  );
+
+  const projectMemoryField = makeVolatile(
+    z.union(
+      PROJECT_MEMORY_VALUES.map((v) => z.const(v))
+    ).description('跨会话项目记忆开关（off / project；默认 off）。')
+  );
+
+  const localTraceField = makeVolatile(
+    z.union(
+      LOCAL_TRACE_VALUES.map((v) => z.const(v))
+    ).description('本地运行时轨迹记录（off / session；默认 session，仅内存脱敏）。')
+  );
+
+  const toolNamingField = makeVolatile(
+    z.union(
+      TOOL_NAMING_VALUES.map((v) => z.const(v))
+    ).description('工具入口命名策略（auto / prefixed；默认 auto，冲突时自动退避为 gih_ 前缀）。')
+  );
+
   const maxManagedConcurrentField = makeVolatile(
     z.number()
       .default(MAX_MANAGED_CONCURRENT_LIMITS.default)
@@ -439,6 +484,11 @@ export function buildDshConfigSchema(z) {
     externalSuggestions: externalSuggestionsField,
     advisorSuggestions: advisorSuggestionsField,
     diagnostics: diagnosticsField,
+    runtimeIntegration: runtimeIntegrationField,
+    runtimeHints: runtimeHintsField,
+    projectMemory: projectMemoryField,
+    localTrace: localTraceField,
+    toolNaming: toolNamingField,
     maxManagedConcurrent: maxManagedConcurrentField,
     bootstrapMode: z.union([
       z.const('off'),

@@ -155,8 +155,9 @@ export class SessionReportBuffer {
       this.counters.discoverCalls += 1;
       if (safeOutcome === 'hit') this.counters.discoverHits += 1;
       else if (safeOutcome === 'miss') this.counters.discoverMisses += 1;
-    } else if (safeKind === 'suggestion' && safeOutcome === 'suggested') this.counters.suggestionsEmitted += 1;
-    else if (safeKind === 'suggestion' && safeOutcome === 'adopted') this.counters.adoptionsObserved += 1;
+    } else if (safeKind === 'suggestion' && safeOutcome === 'suggested') {
+      this.counters.suggestionsEmitted += typeof count === 'number' && Number.isFinite(count) && count > 0 ? Math.floor(count) : 1;
+    } else if (safeKind === 'suggestion' && safeOutcome === 'adopted') this.counters.adoptionsObserved += 1;
     else if (safeKind === 'web_source' && (safeOutcome === 'hit' || safeOutcome === 'succeeded')) {
       this.counters.webSourcesObserved += 1;
     } else if (safeKind === 'managed_run' && safeOutcome === 'running') this.counters.managedRunsStarted += 1;

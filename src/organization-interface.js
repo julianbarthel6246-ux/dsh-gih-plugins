@@ -16,6 +16,7 @@ import { ReviewSessionManager } from './review-session.js';
 import { ExternalSourceLedger } from './resource-sources.js';
 import { WorkBatchManager } from './work-batch.js';
 import { SessionReportBuffer } from './session-report.js';
+import { allocateDshChildName } from './runtime/correlation.js';
 
 const BUNDLE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -503,6 +504,16 @@ export const ORG_ACTION_DESCRIPTORS = Object.freeze({
     nextStepVisibility: 'immediate',
     errorCodes: ['BATCH_NOT_FOUND', 'PLAN_MISMATCH', 'OPKEY_CONFLICT'],
     example: { action: 'release_batch', params: { batchId: 'batch_xxx', reason: '单人收尾' } },
+  },
+  prepare_native_batch: {
+    category: 'batch',
+    summary: '为已预留或待派发任务生成合规 DSH 短名（1-32 位小写字母/数字/连字符，避开 lead）与一次性绑定票据（executed=false, agentsStarted=0）。strict/readOnlyRequired 在宿主无法排除写入/shell 通道时 fail-closed 返回 GIH_ISOLATION_UNAVAILABLE。',
+    required: ['planId'],
+    optional: ['batchId', 'taskIds', 'revision', 'goalVersion', 'writeSets', 'readOnlyRequired', 'boundaryNotes', 'baseDir'],
+    mutatesState: true,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['PLAN_NOT_FOUND', 'PLAN_CLOSED', 'REVISION_MISMATCH', 'GOAL_VERSION_MISMATCH', 'GIH_ISOLATION_UNAVAILABLE', 'GIH_WRITE_CONFLICT', 'INVALID_CHILD_NAME'],
+    example: { action: 'prepare_native_batch', params: { planId: 'pair-check', taskIds: ['t1', 't2'] } },
   },
   session_report: {
     category: 'observability',
@@ -1093,6 +1104,10 @@ export class OrganizationInterface {
           const rec = this.planManager.getPlan(params.planId);
           const nextGv = rec?.plan?.goal?.version ?? 1;
           this.workBatch.account.ensureEpoch(params.planId, nextGv, res.revision);
+          if (this.correlation && (res.goalBumped || res.revisionChanged)) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            this.correlation.invalidatePlanClaims(params.planId, { rootSessionId: rootId });
+          }
           const acceptance = rec?.plan?.goal?.acceptance;
           if (Array.isArray(acceptance) && acceptance.length > 0 && res.goalBumped) {
             this.workBatch.initQualificationWindow({
@@ -1118,6 +1133,13 @@ export class OrganizationInterface {
         if (res.ok) {
           this.collaboration.clearPlanDispatchTexts(params.planId);
           res.releasedBatches = this.workBatch.releasePlanBatches(params.planId, 'plan_closed');
+          if (this.admission) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            const closedRec = this.planManager.getPlan(params.planId);
+            for (const t of closedRec?.plan?.tasks ?? []) {
+              this.admission.releaseTaskLeasesByTask(rootId, t.id);
+            }
+          }
         }
         this._recordOrgEvent('close_org', { planId: params.planId, ok: res.ok });
         return res;
@@ -1161,7 +1183,7 @@ export class OrganizationInterface {
         return res;
       },
 
-      record_verification: (params) => {
+      record_verification: (params, exec) => {
         const asgn = this.collaboration.assignments.get(params.assignmentId);
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
         const activeGv = rec?.plan?.goal?.version ?? null;
@@ -1185,6 +1207,20 @@ export class OrganizationInterface {
             ? asgn.deliverables.find((r) => r.resultId === params.resultId)
             : null;
           const artifactId = resultObj?.contentHash ?? params.resultId;
+          if (res.passed && this.admission) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            const targets = [
+              resultObj?.artifactRef,
+              ...(Array.isArray(params.artifactTargets) ? params.artifactTargets : []),
+            ].filter((x) => typeof x === 'string' && x.trim());
+            if (targets.length > 0) {
+              const cwd = exec?.resolvedCwd ?? process.cwd();
+              this.admission.recordArtifactTargetSnapshot(rootId, resultObj?.artifactRef ?? artifactId, targets, cwd);
+              if (params.resultId && params.resultId !== (resultObj?.artifactRef ?? artifactId)) {
+                this.admission.recordArtifactTargetSnapshot(rootId, params.resultId, targets, cwd);
+              }
+            }
+          }
           const gv = String(activeGv ?? 1);
           const checksList = Array.isArray(params.checks) ? params.checks : [];
           for (const chk of checksList) {
@@ -1233,7 +1269,20 @@ export class OrganizationInterface {
       accept_deliverable: (params) => {
         const asgn = this.collaboration.assignments.get(params.assignmentId);
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
-        return this.collaboration.acceptDeliverable({
+        const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+        const artifactFreshnessCheck = this.admission
+          ? (rid) => {
+              const target = asgn?.deliverables?.find((d) => d.resultId === rid);
+              const artId = target?.artifactRef ?? target?.contentHash ?? rid;
+              const aCheck = this.admission.checkArtifactFreshness(rootId, artId);
+              if (!aCheck.fresh) return aCheck;
+              if (target?.resultId && target.resultId !== artId) {
+                return this.admission.checkArtifactFreshness(rootId, target.resultId);
+              }
+              return aCheck;
+            }
+          : null;
+        const res = this.collaboration.acceptDeliverable({
           assignmentId: params.assignmentId,
           resultId: params.resultId ?? null,
           taskId: params.taskId ?? null,
@@ -1249,7 +1298,12 @@ export class OrganizationInterface {
           requiredFields: params.requiredFields ?? null,
           verificationType: params.verificationType ?? null,
           verificationRef: params.verificationRef ?? null,
+          artifactFreshnessCheck,
         });
+        if (res.ok && this.correlation) {
+          this.correlation.recordAccepted(rootId);
+        }
+        return res;
       },
 
       // Host-backed review & peer judgment actions (v3.2)
@@ -1344,6 +1398,10 @@ export class OrganizationInterface {
         const dissolvedPlans = this.planManager.shed();
         const dissolvedReviews = this.reviewSession.shed().clearedOpenReviews;
         const releasedBatches = this.workBatch.releasePlanBatches(null, 'shed');
+        if (this.admission) {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          this.admission.releaseAllTaskLeasesForRoot(rootId);
+        }
         const schedule = this.adapter.setActiveTools([]);
         this._recordOrgEvent('shed', { withdrawn, dissolvedNodes, dissolvedPlans });
         return {
@@ -1412,6 +1470,49 @@ export class OrganizationInterface {
           callerIsAdvisor: Boolean(params.callerIsAdvisor),
           baseDir: typeof params.baseDir === 'string' ? params.baseDir : '/',
         });
+        if (res.ok && this.admission && params.writeSets && typeof params.writeSets === 'object') {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          const cwd = (typeof params.baseDir === 'string' && params.baseDir !== '/' ? params.baseDir : null) ?? exec?.resolvedCwd ?? process.cwd();
+          const acquiredLeaseIds = [];
+          for (const [taskId, targets] of Object.entries(params.writeSets)) {
+            if (!Array.isArray(targets) || targets.length === 0) continue;
+            const leaseRes = this.admission.acquireTaskLease({
+              rootId,
+              owner: `batch:${taskId}`,
+              taskId,
+              rawTargets: targets,
+              cwd,
+            });
+            if (!leaseRes.ok) {
+              for (const id of acquiredLeaseIds) {
+                this.admission.releaseTaskLease(rootId, id);
+              }
+              this.workBatch.releaseBatch({ batchId: res.batchId });
+              this.sessionReport?.record({
+                step: this.adapter?.stepCounter ?? 0,
+                kind: 'batch_reserve',
+                source: 'org_manage',
+                outcome: 'rejected',
+                evidenceLevel: 'runtime_loaded',
+                planId: params.planId ?? null,
+                revision: plan?.revision ?? null,
+                reasonCode: leaseRes.code ?? null,
+              });
+              return {
+                ok: false,
+                code: leaseRes.code,
+                conflictTarget: leaseRes.conflictTarget ?? null,
+                heldBy: leaseRes.heldBy ?? null,
+                executed: false,
+                error: leaseRes.error ?? `Write lease conflict on '${leaseRes.conflictTarget}'.`,
+              };
+            }
+            acquiredLeaseIds.push(leaseRes.leaseId);
+          }
+          if (acquiredLeaseIds.length > 0) {
+            res.leaseIds = acquiredLeaseIds;
+          }
+        }
         this.sessionReport?.record({
           step: this.adapter?.stepCounter ?? 0,
           kind: 'batch_reserve',
@@ -1428,6 +1529,12 @@ export class OrganizationInterface {
 
       release_batch: (params) => {
         const res = this.workBatch.releaseBatch(params);
+        if (res.ok && this.admission && Array.isArray(res.released)) {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          for (const taskId of res.released) {
+            this.admission.releaseTaskLeasesByTask(rootId, taskId);
+          }
+        }
         this.sessionReport?.record({
           step: this.adapter?.stepCounter ?? 0,
           kind: 'batch_release',
@@ -1437,6 +1544,105 @@ export class OrganizationInterface {
           reasonCode: res.code ?? null,
         });
         return res;
+      },
+
+      prepare_native_batch: (params, exec) => {
+        const rec = params.planId ? this.planManager.plans.get(params.planId) : null;
+        if (!rec) {
+          return { ok: false, code: 'PLAN_NOT_FOUND', executed: false, agentsStarted: 0, spawned: 0, error: `Plan '${String(params.planId)}' not found.` };
+        }
+        if (rec.state === 'closed') {
+          return { ok: false, code: 'PLAN_CLOSED', executed: false, agentsStarted: 0, spawned: 0, error: `Plan '${params.planId}' is closed.` };
+        }
+        const plan = rec.plan;
+        const planGv = plan.goal?.version ?? 1;
+        if (params.revision != null && plan.revision !== params.revision) {
+          return { ok: false, code: 'REVISION_MISMATCH', executed: false, agentsStarted: 0, spawned: 0, error: `Expected revision ${plan.revision}, got ${params.revision}.` };
+        }
+        if (params.goalVersion != null && planGv !== params.goalVersion) {
+          return { ok: false, code: 'GOAL_VERSION_MISMATCH', executed: false, agentsStarted: 0, spawned: 0, error: `Expected goalVersion ${planGv}, got ${params.goalVersion}.` };
+        }
+
+        const hostCaps = this._getHostCapabilities(exec);
+        const readOnlyRequired = Boolean(params.readOnlyRequired);
+        if (readOnlyRequired && hostCaps?.readOnlyIsolation !== true) {
+          return {
+            ok: false,
+            code: 'GIH_ISOLATION_UNAVAILABLE',
+            executed: false,
+            agentsStarted: 0,
+            spawned: 0,
+            error: 'Host cannot enforce strict read-only isolation (mutating/shell channels cannot be excluded).',
+          };
+        }
+
+        const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+        const batch = params.batchId ? this.workBatch.batches.get(params.batchId) : null;
+        const targetTaskIds = Array.isArray(params.taskIds) && params.taskIds.length > 0
+          ? [...new Set(params.taskIds)]
+          : (batch ? [...batch.taskIds] : (plan.tasks ?? []).filter((t) => t.status !== 'cancelled' && t.status !== 'superseded' && t.status !== 'completed' && t.status !== 'verified').map((t) => t.id));
+
+        const writeSets = params.writeSets && typeof params.writeSets === 'object' ? params.writeSets : {};
+        const epoch = batch?.epoch ?? this.workBatch.account.ensureEpoch(plan.planId, planGv, plan.revision);
+        const takenNames = new Set();
+        const prepared = [];
+
+        for (const taskId of targetTaskIds) {
+          const task = (plan.tasks ?? []).find((t) => t.id === taskId);
+          if (!task) {
+            return { ok: false, code: 'TASK_NOT_IN_PLAN', executed: false, agentsStarted: 0, spawned: 0, error: `Task '${taskId}' not found.` };
+          }
+          const unitKey = batch ? `${batch.batchId}:${taskId}` : null;
+          const childName = allocateDshChildName(taskId, takenNames);
+          const rawTargets = Array.isArray(writeSets[taskId]) ? writeSets[taskId] : [];
+          const boundaryNote =
+            (params.boundaryNotes && typeof params.boundaryNotes[taskId] === 'string' ? params.boundaryNotes[taskId] : '') ||
+            `GIH task=${taskId}, role=${task.role ?? task.owner ?? 'worker'}, readOnly=${readOnlyRequired ? 'true' : 'false'}`;
+
+          if (this.correlation) {
+            const reg = this.correlation.registerTaskClaim({
+              rootSessionId: rootId,
+              planId: plan.planId,
+              batchId: batch?.batchId ?? null,
+              taskId,
+              unitKey,
+              goalVersion: planGv,
+              planRevision: plan.revision,
+              epoch,
+              childName,
+              writeTargets: rawTargets,
+              readOnlyRequired,
+              boundaryText: boundaryNote,
+              role: task.role ?? task.owner ?? 'worker',
+            });
+            if (!reg.ok) {
+              return { ...reg, executed: false, agentsStarted: 0, spawned: 0 };
+            }
+          }
+
+          prepared.push({
+            taskId,
+            name: childName,
+            role: task.role ?? task.owner ?? 'worker',
+            unitKey,
+            readOnlyRequired,
+            writeTargets: rawTargets,
+            brief: boundaryNote,
+          });
+        }
+
+        return {
+          ok: true,
+          executed: false,
+          agentsStarted: 0,
+          spawned: 0,
+          planId: plan.planId,
+          batchId: batch?.batchId ?? null,
+          revision: plan.revision,
+          goalVersion: planGv,
+          epoch,
+          items: prepared,
+        };
       },
 
       session_report: (params) => {
@@ -1558,15 +1764,59 @@ export class OrganizationInterface {
             agentId: this.collaboration?.parentSessionId ?? 'default',
             webReadiness,
           });
-          const hit = (res.returned ?? 0) > 0 || (res.methodsReturned ?? 0) > 0 || Boolean(res.anyReady);
+          const activeView = args?.view ?? 'tools';
+          const countUniqueBy = (arr, keyFn) => {
+            if (!Array.isArray(arr)) return 0;
+            const seen = new Set();
+            for (const item of arr) {
+              const k = keyFn(item);
+              if (k !== null && k !== undefined && k !== '') seen.add(String(k));
+            }
+            return seen.size;
+          };
+          const oppCount = countUniqueBy(res.opportunities, (o) => o?.id ?? o?.source);
+          const capCount = countUniqueBy(res.capabilities, (c) => c?.id);
+          const methodCount = countUniqueBy(res.methods, (m) => m?.id);
+          const readyWebCount = countUniqueBy(
+            (res.hostWebCapabilities ?? []).filter((w) => w?.readiness === 'ready'),
+            (w) => w?.toolName ?? w?.id
+          );
+          let viewCount = 0;
+          let hit = false;
+          if (activeView === 'methods') {
+            viewCount = methodCount > 0 ? methodCount : (res.methodsReturned ?? 0);
+            hit = viewCount > 0;
+          } else if (activeView === 'opportunities') {
+            const seen = new Set();
+            for (const o of res.opportunities ?? []) if (o?.id ?? o?.source) seen.add(`opp:${o.id ?? o.source}`);
+            for (const c of res.capabilities ?? []) if (c?.id) seen.add(`cap:${c.id}`);
+            viewCount = seen.size;
+            hit = viewCount > 0;
+          } else if (activeView === 'external') {
+            viewCount = readyWebCount;
+            hit = Boolean(res.anyReady);
+          } else {
+            viewCount = capCount;
+            hit = viewCount > 0;
+          }
           this.sessionReport?.record({
             step: this.adapter?.stepCounter ?? 0,
             kind: 'discover',
             source: 'cap_discover',
             outcome: hit ? 'hit' : 'miss',
             evidenceLevel: 'runtime_loaded',
-            count: res.returned ?? res.methodsReturned ?? 0,
+            count: viewCount,
           });
+          if (oppCount > 0) {
+            this.sessionReport?.record({
+              step: this.adapter?.stepCounter ?? 0,
+              kind: 'suggestion',
+              source: 'cap_discover',
+              outcome: 'suggested',
+              evidenceLevel: 'runtime_loaded',
+              count: oppCount,
+            });
+          }
           return res;
         },
       },

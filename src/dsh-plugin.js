@@ -11,8 +11,25 @@ import { ALL_META_TOOLS, createEffectiveSnapshot, unwrapConfig, WORK_MODE_COPY, 
 import { buildOrientationText } from './exploration-policy.js';
 import { DSH_WEB_TOOLS } from './resource-sources.js';
 import { DSH_COLLAB_TOOLS, probeHostCollaborationCapabilities } from './dsh-collaboration.js';
+import {
+  attachPeerMetadataHost,
+  buildToolNameMap,
+  classifyNativeFsMutationTool,
+  detectHostVersion,
+  isNativeSubagentTool,
+  parsePeerMetadata,
+  probeHostRuntimeCapabilities,
+  snapshotScopeToolNames,
+} from './runtime/host-bindings.js';
+import { NativeCorrelationManager } from './runtime/correlation.js';
+import { RuntimeAdmissionController } from './runtime/admission.js';
+import { RuntimeSignalTracker } from './runtime/signals.js';
+import { ProjectMemoryStore } from './runtime/project-memory.js';
+import { RuntimeStatusTracker, formatHumanStatus } from './runtime/status.js';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+
+const PLUGIN_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 function extractSchemaDiagnostic(errorMessage) {
   if (typeof errorMessage !== 'string') return null;
@@ -95,8 +112,121 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   for (const provider of plainInitial.localProviders ?? []) localProviders.set(provider.name, provider);
 
   const initialRegisterSkills = initialMode.skillPolicy.registerSkills;
+  // Snapshot occupied names in the current scope ONCE BEFORE calling ctx.tools.include(...)
+  // to avoid inclusion cycles and fix P1 same-scope peer name collisions cleanly.
+  const preExistingNames = snapshotScopeToolNames(ctx);
+  const toolNameMap = buildToolNameMap({
+    logicalNames: ALL_META_TOOLS,
+    occupiedNames: preExistingNames,
+    toolNaming: initialMode.toolNaming ?? 'auto',
+  });
+  const peerDescriptors = new Map();
+  const correlation = new NativeCorrelationManager({ pluginEpoch: 1 });
+  const statusTracker = new RuntimeStatusTracker({
+    enabled: initialMode.localTrace !== 'off',
+  });
+  const signals = new RuntimeSignalTracker({
+    enabled: initialMode.runtimeHints !== 'off',
+    onHintEmitted: (agentId, record) => {
+      statusTracker.recordIntervention(agentId, {
+        kind: 'signal',
+        source: 'gih:runtime',
+        actor: agentId,
+        decision: 'emitted',
+        code: record.kind,
+        evidence: 'runtime_loaded',
+      });
+    },
+  });
+  const storageFacility = () => {
+    const storageSvc = getSvc('storage');
+    return storageSvc?.domain ?? getSvc('storageDomain') ?? null;
+  };
+  let projectMemory = new ProjectMemoryStore({
+    mode: initialMode.projectMemory ?? 'off',
+    storageDomain: initialMode.projectMemory === 'project' ? storageFacility() : null,
+  });
+  const runtimeInterventions = new Map(); // rootId -> bounded ring buffer (max 256)
+  const recordIntervention = (rootId, entry) => {
+    const key = String(rootId ?? 'default');
+    let list = runtimeInterventions.get(key);
+    if (!list) {
+      list = [];
+      runtimeInterventions.set(key, list);
+    }
+    list.push({ seq: list.length + 1, ts: Date.now(), ...entry });
+    if (list.length > 256) list.shift();
+    statusTracker.recordIntervention(key, entry);
+  };
+  const admission = new RuntimeAdmissionController({
+    requestedMode: initialMode.runtimeIntegration ?? 'observe',
+    maxManagedConcurrent: initialMode.maxManagedConcurrent ?? 10,
+    correlation,
+    onIntervention: recordIntervention,
+    onMutation: (rootId, _mutatedKeys, _seq, invalidatedArtifacts) => {
+      if (Array.isArray(invalidatedArtifacts) && invalidatedArtifacts.length > 0) {
+        signals.recordArtifactInvalidated(rootId, { label: invalidatedArtifacts[0] });
+      }
+    },
+  });
+  const hostVersion = detectHostVersion(ctx);
+  let statusCommandName = null;
+  correlation.onRunSettled = (runRec) => {
+    if (runRec?.rootSessionId && runRec?.runId) {
+      admission.releaseTaskLeasesByRun(runRec.rootSessionId, runRec.runId);
+    }
+  };
   let configRevision = 0;
   let lastConfigKey = '';
+
+  const rootIdFor = (agent) => {
+    if (!agent) return 'default';
+    const subagentsSvc = getSvc('subagents');
+    if (typeof subagentsSvc?.rootOf === 'function') {
+      try {
+        const rootAgent = subagentsSvc.rootOf(agent);
+        if (rootAgent?.id) return String(rootAgent.id);
+      } catch {
+        // Not registered in a subagent tree.
+      }
+    }
+    return agent.id ? String(agent.id) : 'default';
+  };
+
+  const hostCapacityFor = (agent) => {
+    const subagentsSvc = getSvc('subagents');
+    if (!agent || typeof subagentsSvc?.capacityOf !== 'function') return { limit: null, running: 0 };
+    try {
+      const cap = subagentsSvc.capacityOf(agent);
+      return {
+        limit: Number.isInteger(cap?.limit) && cap.limit >= 0 ? cap.limit : null,
+        running: Number.isInteger(cap?.running) && cap.running >= 0 ? cap.running : 0,
+      };
+    } catch {
+      return { limit: null, running: 0 };
+    }
+  };
+
+  const syncAdmissionPolicy = () => {
+    const live = resolveCurrentMode();
+    admission.updatePolicy({
+      requestedMode: live.runtimeIntegration ?? 'observe',
+      maxManagedConcurrent: live.maxManagedConcurrent ?? 10,
+    });
+    signals.setEnabled(live.runtimeHints !== 'off');
+    statusTracker.setEnabled(live.localTrace !== 'off');
+    if (live.projectMemory === 'project' && projectMemory.mode !== 'project') {
+      projectMemory = new ProjectMemoryStore({
+        mode: 'project',
+        storageDomain: storageFacility(),
+      });
+    } else if (live.projectMemory === 'off' && projectMemory.mode !== 'off') {
+      const old = projectMemory;
+      projectMemory = new ProjectMemoryStore({ mode: 'off', storageDomain: null });
+      void old.close();
+    }
+    return live;
+  };
 
   function resolveCurrentMode() {
     const snap = createEffectiveSnapshot(rawConfig, { strict: false });
@@ -108,6 +238,11 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       snap.externalSuggestions,
       snap.advisorSuggestions,
       snap.diagnostics,
+      snap.runtimeIntegration,
+      snap.runtimeHints,
+      snap.projectMemory,
+      snap.localTrace,
+      snap.toolNaming,
       snap.maxManagedConcurrent,
       snap.promptPolicy.injectStartupNote,
       snap.skillPolicy.registerSkills,
@@ -117,7 +252,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       configRevision += 1;
     }
     lastConfigKey = key;
-    const pendingReload = snap.skillPolicy.registerSkills !== initialRegisterSkills;
+    const pendingReload =
+      snap.skillPolicy.registerSkills !== initialRegisterSkills ||
+      (snap.toolNaming ?? 'auto') !== toolNameMap.toolNaming;
     return { ...snap, configRevision, pendingReload };
   }
 
@@ -208,7 +345,47 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     },
   });
 
-  // Pre-compile meta tool definitions once (plus single-mode cap_discover variants).
+  const detachPeerHost = attachPeerMetadataHost(ctx, {
+    register(rawDescriptor) {
+      const parsed = parsePeerMetadata(rawDescriptor);
+      if (!parsed.ok) return parsed;
+      const meta = parsed.metadata;
+      const key = `${meta.provider}:${meta.tool}`;
+      const token = Symbol(key);
+      peerDescriptors.set(key, { metadata: meta, token });
+      for (const agent of activeAgents) {
+        const s = sessions.get(agent);
+        if (!s) continue;
+        const existing = s.rt.registry.get(meta.tool);
+        if (existing) {
+          s.rt.registry.register({ ...existing, peerMetadata: meta });
+        } else {
+          s.rt.registry.register({
+            id: meta.tool,
+            name: meta.tool,
+            domain: '宿主工具',
+            kind: 'peer-tool',
+            source: `DSH peer (${meta.provider})`,
+            purpose: `${meta.provider} (${meta.ownership}): ${meta.offers.join(', ')}`,
+            binding: 'reference',
+            lifecycle_state: 'discovered_catalog_only',
+            trust_tier: 'host-policy',
+            peerMetadata: meta,
+            state: { registered: true, installed: false, enabled: false, visible: false, authorized: false },
+          });
+        }
+      }
+      const dispose = () => {
+        const current = peerDescriptors.get(key);
+        if (!current || current.token !== token) return;
+        peerDescriptors.delete(key);
+      };
+      return { ok: true, key, metadata: meta, dispose };
+    },
+  });
+
+  // Pre-compile meta tool definitions once (plus single-mode cap_discover variants),
+  // honoring conflict-safe public names from toolNameMap (P1).
   const metaDefs = new Map();
   let singleDiscoverDefWithPrompts = null;
   let singleDiscoverDefBase = null;
@@ -223,7 +400,8 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const { rt } = sessionFor(exec.agent);
       const expectedDef = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
       const isEntry = mode.entryTools.includes(name);
-      if (!isEntry && getScoped(name, exec.agent) !== expectedDef) {
+      const publicName = toolNameMap.publicName(name);
+      if (!publicName || (!isEntry && getScoped(publicName, exec.agent) !== expectedDef)) {
         const err = new Error('Tool withdrawn');
         err.gihDiagnostic = {
           stage: 'availability',
@@ -237,6 +415,10 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       if (HOST_SYNC_META_TOOLS.has(name)) {
         const view = ctx.tools.getAll(exec.agent);
         rt.registry.syncHost(view.filter((d) => !owned.has(d) && (!exec.toolStep || exec.toolStep.declares(d))));
+        for (const { metadata } of peerDescriptors.values()) {
+          const existing = rt.registry.get(metadata.tool);
+          if (existing) rt.registry.register({ ...existing, peerMetadata: metadata });
+        }
       }
       if (name === 'cap_create' && args.kind === 'composite_tool') {
         if (!/^gih_user_[a-z0-9_]{1,48}$/.test(args.name) || ctx.tools.get(args.name, exec.agent)) {
@@ -264,15 +446,58 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         status.workMode = mode.workMode;
         status.pendingReload = Boolean(mode.pendingReload);
         status.configRevision = mode.configRevision ?? 0;
+        status.toolNaming = toolNameMap.toSummary();
         return status;
       }
       if (name === 'ctx_manage' && args.action === 'status') {
-        return { ...rt.contextBridge.getContextStatus(), scope: 'estimated_admitted_messages_only' };
+        const ctxStatus = rt.contextBridge.getContextStatus();
+        return {
+          ...ctxStatus,
+          scope: ctxStatus.measurementSource === 'host_token_meter'
+            ? 'host_token_meter_and_estimate'
+            : 'estimated_admitted_messages_only',
+        };
       }
       const declaredInCurrentStep = exec.toolStep
         ? new Set((exec.toolStep.declarations ?? []).map((d) => d.name))
         : null;
-      const result = await rt.adapter.dynamicTools.get(name).execute(args, { ...exec, declaredInCurrentStep });
+      let resolvedCwd = process.cwd();
+      const wdSvc = getSvc('workingDirectory');
+      if (wdSvc && typeof wdSvc.get === 'function' && exec.agent) {
+        try {
+          const wdVal = await wdSvc.get(exec.agent);
+          if (typeof wdVal === 'string' && wdVal.trim()) resolvedCwd = wdVal;
+        } catch {
+          // Fall back to process.cwd() when workingDirectory is unavailable.
+        }
+      }
+      const result = await rt.adapter.dynamicTools.get(name).execute(args, { ...exec, declaredInCurrentStep, resolvedCwd });
+
+      // Opt-in project memory persistence for verified/refuted experiences with real traceIds.
+      if (
+        name === 'exp_record' &&
+        result?.ok !== false &&
+        projectMemory.mode === 'project' &&
+        Array.isArray(args?.traceIds) &&
+        args.traceIds.length > 0 &&
+        (result?.status === 'verified' || result?.status === 'refuted' || args?.status === 'verified' || args?.status === 'refuted')
+      ) {
+        const memStatus = (result?.status === 'verified' || result?.status === 'refuted') ? result.status : args.status;
+        const summary = typeof args?.interpretationDescription === 'string'
+          ? args.interpretationDescription
+          : typeof result?.interpretation?.description === 'string'
+            ? result.interpretation.description
+            : '';
+        if (summary.trim()) {
+          void projectMemory.recordFact({
+            projectRoot: resolvedCwd,
+            status: memStatus,
+            topic: typeof args?.capabilityId === 'string' && args.capabilityId.trim() ? args.capabilityId.trim() : 'experience',
+            capabilityId: typeof args?.capabilityId === 'string' ? args.capabilityId.trim() : undefined,
+            summary: summary.trim().slice(0, 280),
+          }).catch(() => {});
+        }
+      }
 
       // Single-entry explicit bootstrap bit (takes effect on the NEXT ToolStep).
       if (mode.singleEntry && name === 'cap_discover' && result.ok !== false) {
@@ -295,8 +520,11 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   }
 
   for (const name of shared.mountedMetaTools) {
+    const publicName = toolNameMap.publicName(name);
+    if (!publicName) continue;
     const raw = shared.adapter.dynamicTools.get(name);
-    const def = compile(raw, makeMetaExecutor(name));
+    const rewrittenDesc = toolNameMap.rewriteGihTemplate(raw.description);
+    const def = compile({ ...raw, name: publicName, description: rewrittenDesc }, makeMetaExecutor(name));
     owned.add(def);
     metaDefs.set(name, def);
 
@@ -306,11 +534,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         ...raw.parameters,
       };
       singleDiscoverDefWithPrompts = compile(
-        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescription, parameters: singleParams },
+        {
+          ...raw,
+          name: publicName,
+          description: toolNameMap.rewriteGihTemplate(WORK_MODE_COPY.autonomous.capDiscoverDescription),
+          parameters: singleParams,
+        },
         makeMetaExecutor('cap_discover')
       );
       singleDiscoverDefBase = compile(
-        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase, parameters: singleParams },
+        {
+          ...raw,
+          name: publicName,
+          description: toolNameMap.rewriteGihTemplate(WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase),
+          parameters: singleParams,
+        },
         makeMetaExecutor('cap_discover')
       );
       owned.add(singleDiscoverDefWithPrompts);
@@ -385,6 +623,18 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       }
       rt.organization.validateSchema = validateJsonSchemaValue;
       rt.organization.collaboration.parentSessionId = agent?.id ?? null;
+      rt.organization.rootSessionId = rootIdFor(agent);
+      rt.organization.correlation = correlation;
+      rt.organization.admission = admission;
+      const compactionSvc = getSvc('compaction');
+      if (compactionSvc && typeof compactionSvc.compactNow === 'function') {
+        rt.contextBridge.compactionHandler = async () => compactionSvc.compactNow(agent, AbortSignal.timeout(30_000));
+      }
+      rt.contextBridge.tokenPressureProvider = () => {
+        const tm = getSvc('tokenMeter');
+        if (!tm || typeof tm.contextPressure !== 'function' || !agent?.session) return null;
+        return tm.contextPressure(agent.session);
+      };
       if (agent?.id) {
         rt.workBatch.rootSessionId = agent.id;
         rt.workBatch.account.rootSessionId = agent.id;
@@ -506,9 +756,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const matchedPending = [];
       for (let i = pendingSubagentEvents.length - 1; i >= 0; i--) {
         const ev = pendingSubagentEvents[i];
-        const matchesParent =
-          (ev.info?.parentSessionId && agent?.id && ev.info.parentSessionId === agent.id) ||
-          (!ev.info?.parentSessionId && activeAgents.size === 1);
+        const matchesParent = Boolean(ev.info?.parentSessionId && agent?.id && ev.info.parentSessionId === agent.id);
         if (!matchesParent) continue;
         pendingSubagentEvents.splice(i, 1);
         matchedPending.push(ev);
@@ -523,24 +771,28 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   };
 
   // Stable identity per Agent: ToolStep compares the exact captured object.
+  // Never calls ctx.tools.get/getAll inside include (avoids cycle errors).
   function getScoped(name, agent) {
     const mode = modeFor(agent);
     if (mode.disabled) return undefined;
 
-    if (mode.entryTools.includes(name)) {
-      return name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
+    const logical = toolNameMap.logicalName(name);
+    if (logical) {
+      if (mode.entryTools.includes(logical)) {
+        return logical === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(logical);
+      }
+      const rt = agent && sessions.get(agent)?.rt;
+      if (!rt) return undefined;
+      if (mode.singleEntry && logical === 'org_manage') {
+        return rt.registry.get(logical)?.state.visible ? metaDefs.get(logical) : undefined;
+      }
+      if (!rt.organization.topology.activeTools.has(logical)) return undefined;
+      return rt.registry.get(logical)?.state.visible ? metaDefs.get(logical) : undefined;
     }
 
     const rt = agent && sessions.get(agent)?.rt;
     if (!rt) return undefined;
-
-    if (mode.singleEntry && name === 'org_manage') {
-      return rt.registry.get(name)?.state.visible ? metaDefs.get(name) : undefined;
-    }
     if (!rt.organization.topology.activeTools.has(name)) return undefined;
-    if (metaDefs.has(name)) {
-      return rt.registry.get(name)?.state.visible ? metaDefs.get(name) : undefined;
-    }
     const raw = rt.adapter.dynamicTools.get(name);
     if (!raw || !rt.registry.get(name)?.state.visible) return undefined;
     if (!compiled.has(raw)) {
@@ -571,57 +823,173 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       if (mode.disabled) return [];
       const out = [];
       const seen = new Set();
-      for (const name of mode.entryTools) {
-        const def = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
+      for (const logical of mode.entryTools) {
+        const pub = toolNameMap.publicName(logical);
+        if (!pub) continue;
+        const def = logical === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(logical);
         if (def) {
           out.push(def);
-          seen.add(name);
+          seen.add(logical);
+          seen.add(pub);
         }
       }
       const rt = agent && sessions.get(agent)?.rt;
       if (!rt) return out;
       if (mode.singleEntry && !seen.has('org_manage')) {
-        const mgr = getScoped('org_manage', agent);
-        if (mgr) {
-          out.push(mgr);
-          seen.add('org_manage');
+        const mgrPub = toolNameMap.publicName('org_manage');
+        if (mgrPub) {
+          const mgr = getScoped(mgrPub, agent);
+          if (mgr) {
+            out.push(mgr);
+            seen.add('org_manage');
+            seen.add(mgrPub);
+          }
         }
       }
       for (const name of rt.organization.topology.activeTools) {
-        if (seen.has(name)) continue;
-        const def = getScoped(name, agent);
+        const pub = toolNameMap.publicName(name) ?? name;
+        if (seen.has(name) || seen.has(pub)) continue;
+        const def = getScoped(pub, agent);
         if (def) {
           out.push(def);
           seen.add(name);
+          seen.add(pub);
         }
       }
       return out;
     },
   });
 
-  // Monotonic denial. Do not spend GIH budgets on unrelated DSH tools.
-  ctx.tools.guard((exec) => {
-    if (!owned.has(exec.definition)) return;
-    if (!exec.agent) return 'GIH requires an Agent';
-    const rt = sessionFor(exec.agent).rt;
-    const decision = rt.guard.checkToolExecution({
-      name: exec.name,
-      args: exec.arguments,
-      registry: rt.registry,
+  // Stage 1: tools/pre-execute (async waterfall) for native file & subagent preparation.
+  // Never interferes with peer `ask`/`deny` decisions (C14).
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    if (!exec?.agent || owned.has(exec.definition)) return next();
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return next();
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+    if (!fsKind && !isSubagent) return next();
+
+    const rootId = rootIdFor(exec.agent);
+    const denied = await admission.handlePreExecute(exec, {
+      rootId,
+      fsKind,
+      isSubagent,
+      fs: getSvc('fs'),
+      workingDirectory: getSvc('workingDirectory'),
+      requestedMode: liveMode.runtimeIntegration,
+      strictHostCoverage: false,
     });
-    if (decision.kind !== 'allow') return decision.reason;
-    if (times.size >= 1024) {
-      const oldest = times.keys().next().value;
-      times.delete(oldest);
-      traceTokens.delete(oldest);
-      callDiagnostics.delete(oldest);
-    }
-    times.set(exec.token, performance.now());
-    traceTokens.set(exec.token, `tr_${randomUUID().slice(0, 12)}`);
+    if (denied) return denied;
+    return next();
   });
 
-  // Independent bounded observation of DSH native collaboration tool results & GIH tool traces.
+  // Stage 2: ctx.tools.guard (sync atomic, runs AFTER user approval!).
+  // Monotonic denial. Do not spend GIH budgets on unrelated DSH tools.
+  ctx.tools.guard((exec) => {
+    if (owned.has(exec.definition)) {
+      if (!exec.agent) return 'GIH requires an Agent';
+      const rt = sessionFor(exec.agent).rt;
+      const decision = rt.guard.checkToolExecution({
+        name: exec.name,
+        args: exec.arguments,
+        registry: rt.registry,
+      });
+      if (decision.kind !== 'allow') return decision.reason;
+      if (times.size >= 1024) {
+        const oldest = times.keys().next().value;
+        times.delete(oldest);
+        traceTokens.delete(oldest);
+        callDiagnostics.delete(oldest);
+      }
+      times.set(exec.token, performance.now());
+      traceTokens.set(exec.token, `tr_${randomUUID().slice(0, 12)}`);
+      return;
+    }
+
+    if (!exec?.agent) return;
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return;
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+    if (!fsKind && !isSubagent) return;
+
+    const rootId = rootIdFor(exec.agent);
+    const rootSession = sessions.get(exec.agent)?.rt ?? [...activeAgents].map((a) => sessions.get(a)?.rt).find((r) => r?.organization?.rootSessionId === rootId) ?? null;
+    const hostCap = hostCapacityFor(exec.agent);
+    return admission.handleGuard(exec, {
+      rootId,
+      fsKind,
+      isSubagent,
+      requestedMode: liveMode.runtimeIntegration,
+      workBatch: rootSession?.workBatch ?? null,
+      hostCapacityLimit: hostCap.limit,
+      hostRunningCount: hostCap.running,
+      getCurrentGoalVersion: (planId) => rootSession?.organization?.planManager?.getPlan(planId)?.plan?.goal?.version ?? null,
+      getCurrentEpoch: (planId) => {
+        const cur = rootSession?.workBatch?.account?.epochs?.get(planId);
+        return cur?.epoch ?? null;
+      },
+    });
+  });
+
+  // Stage 3: tools/execute (around-dispatch waterfall):
+  // - TOCTOU fingerprint re-check before protected file writes (C16).
+  // - AsyncLocalStorage dispatch ticket binding for native subagent calls (Path A & Path B).
+  ctx.on('tools/execute', async (exec, next) => {
+    if (!exec?.agent || owned.has(exec.definition)) return next();
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return next();
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+
+    if (fsKind && liveMode.runtimeIntegration === 'protect') {
+      const changed = await admission.verifyBeforeDispatch(exec, {
+        fs: getSvc('fs'),
+        workingDirectory: getSvc('workingDirectory'),
+      });
+      if (changed) return changed;
+      return next();
+    }
+
+    if (isSubagent) {
+      const rootId = rootIdFor(exec.agent);
+      const res = admission.reservationsByToken.get(exec.token);
+      const ticket = correlation.beginDispatch(exec, {
+        rootSessionId: rootId,
+        expectedProvider: null,
+        taskClaim: res?.taskClaim ?? null,
+        boundaryText: res?.taskClaim?.boundaryText ?? '',
+      });
+      return correlation.runWithDispatch(ticket, next);
+    }
+
+    return next();
+  });
+
+  // Stage 4: tools/result final settlement (single-release C04) + bounded observation.
   ctx.on('tools/result', (exec, result) => {
+    if (exec?.token) {
+      admission.settleToken(exec.token, { isError: Boolean(result?.isError) });
+      correlation.settleDispatchToken(exec.token);
+    }
+    if (exec?.agent) {
+      const rootId = rootIdFor(exec.agent);
+      if (owned.has(exec.definition)) {
+        statusTracker.recordGihToolCall(rootId);
+      } else {
+        statusTracker.recordNativeToolCall(rootId);
+      }
+      const errCode = result?.error?.info?.code ?? result?.error?.code ?? null;
+      const errSig = result?.isError ? (errCode ?? String(result?.error?.message ?? 'error').slice(0, 48)) : null;
+      signals.recordToolResult(exec.agent.id ?? rootId, {
+        toolName: exec.name,
+        isError: Boolean(result?.isError),
+        errorCode: errCode,
+        errorSignature: errSig,
+        errorName: result?.error?.name ?? null,
+      });
+    }
     const start = times.get(exec.token);
     times.delete(exec.token);
     const traceId = traceTokens.get(exec.token) ?? null;
@@ -749,25 +1117,45 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (!info || typeof info !== 'object') return;
     const resolvedName = resolveHostChildName(info);
     const enriched = resolvedName && !info.name ? { ...info, name: resolvedName } : info;
+
+    // Correlate via AsyncLocalStorage (Path A & Path B) strictly without guesswork.
+    if (kind === 'start') {
+      const matchedParentAgent = [...activeAgents].find((a) => enriched.parentSessionId && a?.id === enriched.parentSessionId) ?? null;
+      const parentSession = matchedParentAgent ? sessions.get(matchedParentAgent) : null;
+      const corrRes = correlation.onSubagentStart(enriched, {
+        rootSessionId: parentSession?.rt?.organization?.rootSessionId ?? enriched.parentSessionId ?? null,
+        workBatch: parentSession?.rt?.workBatch ?? null,
+      });
+      if (corrRes?.matched && corrRes?.ticket?.token) {
+        admission.markSubagentStartedByToken(corrRes.ticket.token);
+      }
+    } else {
+      const matchedParentAgent = [...activeAgents].find((a) => enriched.parentSessionId && a?.id === enriched.parentSessionId) ?? null;
+      const parentSession = matchedParentAgent ? sessions.get(matchedParentAgent) : null;
+      correlation.onSubagentEnd(enriched, {
+        workBatch: parentSession?.rt?.workBatch ?? null,
+      });
+    }
+
     let delivered = false;
     for (const agent of activeAgents) {
       const s = sessions.get(agent);
       if (!s) continue;
-      const matchesParent =
-        (enriched.parentSessionId && agent?.id && enriched.parentSessionId === agent.id) ||
-        (!enriched.parentSessionId && activeAgents.size === 1);
+      const matchesParent = Boolean(enriched.parentSessionId && agent?.id && enriched.parentSessionId === agent.id);
       if (!matchesParent) continue;
       delivered = true;
       if (kind === 'start') {
         s.rt.organization.collaboration.observeSubagentStart(enriched);
-        s.rt.workBatch?.recordHostSubagentEvent({
-          kind: 'start',
-          actor: enriched.id ?? enriched.name ?? 'subagent',
-          runId: enriched.runId ?? enriched.id ?? 'run',
-          batchId: enriched.batchId ?? null,
-          goal: enriched.goalVersion ?? null,
-          revision: enriched.planRevision ?? null,
-        });
+        if (enriched.id && enriched.runId) {
+          s.rt.workBatch?.recordHostSubagentEvent({
+            kind: 'start',
+            actor: enriched.id,
+            runId: enriched.runId,
+            batchId: enriched.batchId ?? null,
+            goal: enriched.goalVersion ?? null,
+            revision: enriched.planRevision ?? null,
+          });
+        }
         s.rt.sessionReport?.record({
           step: s.rt.adapter?.stepCounter ?? 0,
           kind: 'managed_run',
@@ -834,15 +1222,17 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         }
         collab.observeSubagentEnd(enriched);
         const interrupted = collab._isRunInterrupted(enriched);
-        s.rt.workBatch?.recordHostSubagentEvent({
-          kind: 'end',
-          actor: enriched.id ?? enriched.name ?? 'subagent',
-          runId: enriched.runId ?? enriched.id ?? 'run',
-          batchId: enriched.batchId ?? null,
-          goal: enriched.goalVersion ?? null,
-          revision: enriched.planRevision ?? null,
-          terminalState: interrupted ? 'failed' : 'completed',
-        });
+        if (enriched.id && enriched.runId) {
+          s.rt.workBatch?.recordHostSubagentEvent({
+            kind: 'end',
+            actor: enriched.id,
+            runId: enriched.runId,
+            batchId: enriched.batchId ?? null,
+            goal: enriched.goalVersion ?? null,
+            revision: enriched.planRevision ?? null,
+            terminalState: interrupted ? 'failed' : 'completed',
+          });
+        }
         s.rt.sessionReport?.record({
           step: s.rt.adapter?.stepCounter ?? 0,
           kind: 'managed_run',
@@ -884,6 +1274,30 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (rt) {
       rt.adapter.advanceStep();
       rt.contextBridge.estimatedUsedTokens = estimate;
+      signals.advanceStep(agent?.id ?? 'default', steps);
+    } else if (agent?.id) {
+      signals.advanceStep(agent.id, steps);
+    }
+
+    if (steps === 1 && mode.projectMemory === 'project' && mode.runtimeHints !== 'off') {
+      try {
+        const lastUserMsg = [...(decision.messages ?? [])].reverse().find((m) => m?.role === 'user' && m?.source?.kind === 'user');
+        const userQuery = Array.isArray(lastUserMsg?.content)
+          ? lastUserMsg.content.filter((c) => typeof c?.text === 'string').map((c) => c.text).join(' ').slice(0, 240)
+          : '';
+        if (userQuery.trim()) {
+          const wdSvc = getSvc('workingDirectory');
+          const cwd = wdSvc && typeof wdSvc.get === 'function' ? await wdSvc.get(agent) : null;
+          if (cwd) {
+            const fact = await projectMemory.recallOne({ projectRoot: cwd, query: userQuery });
+            if (fact) {
+              signals.offerProjectCounterexample(agent?.id ?? rootIdFor(agent), fact);
+            }
+          }
+        }
+      } catch {
+        // Opt-in recall failure never blocks model execution.
+      }
     }
 
     let noteText = '';
@@ -918,6 +1332,8 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     });
 
     if (!noteText) return decision;
+    noteText = toolNameMap.rewriteGihTemplate(noteText);
+    statusTracker.recordOrientationPrepared(rootIdFor(agent));
     if (rt) {
       rt.sessionReport?.record({
         step: steps,
@@ -937,10 +1353,18 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   ctx.on('agent/disposed', ({ agent }) => {
     const s = sessions.get(agent);
     if (s) {
+      const rootId = s.rt.organization.rootSessionId;
       s.rt.organization.reviewSession?.dispose();
       s.rt.organization.collaboration.dispose();
       s.rt.experience.dispose();
       s.rt.dispose();
+      if (rootId && agent?.id === rootId) {
+        admission.disposeRoot(rootId);
+        correlation.disposeRoot(rootId);
+        runtimeInterventions.delete(rootId);
+        statusTracker.disposeRoot(rootId);
+      }
+      signals.disposeAgent(agent?.id ?? 'default');
     }
     sessions.delete(agent);
     agentModes.delete(agent);
@@ -955,16 +1379,162 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     }
   });
 
+  // Observe committed host compaction events (never fabricate compaction counts).
+  ctx.on('session/event', (session, event) => {
+    if (!event || !session?.id) return;
+    if (event.type === 'compaction/summary' || event.type === 'compaction/end') {
+      const targetAgent = [...activeAgents].find((a) => a?.session?.id === session.id || a?.id === session.id) ?? null;
+      const s = targetAgent ? sessions.get(targetAgent) : null;
+      const hasPinned = Boolean(s?.rt?.contextBridge?.workingMemory && [...s.rt.contextBridge.workingMemory.values()].some((v) => v?.pinned));
+      const hasPlan = Boolean(s?.rt?.organization?.planManager?.plans?.size > 0);
+      const agentKey = targetAgent?.id ?? session.id;
+      signals.recordHostCompaction(agentKey, {
+        hasActiveContract: hasPinned || hasPlan,
+        summaryNote: event.type === 'compaction/summary' ? 'summary committed.' : 'compaction ended.',
+      });
+      statusTracker.recordIntervention(rootIdFor(targetAgent ?? { id: session.id }), {
+        kind: 'compaction',
+        source: 'session/event',
+        actor: agentKey,
+        decision: 'observed',
+        code: event.type === 'compaction/summary' ? 'COMPACTION_SUMMARY' : 'COMPACTION_END',
+        evidence: 'host_observed',
+      });
+    }
+  });
+
+  // Child boundary injection + mid-task dynamic runtime signals via DSH systemPrompt.context.
+  ctx.inject(['systemPrompt'], (scope) => {
+    if (typeof scope.systemPrompt?.context !== 'function') return;
+    scope.systemPrompt.context({
+      name: 'gih:child-boundary',
+      order: 126,
+      interpolate: false,
+      required: false,
+      text: ({ agent }) => correlation.renderChildBoundaryContext(agent),
+    });
+    scope.systemPrompt.context({
+      name: 'gih:runtime',
+      order: 128,
+      interpolate: false,
+      required: false,
+      text: (arg) => signals.render(arg?.agent?.id ?? 'default', { isRequestRender: !arg?.toolStep }),
+    });
+  });
+
+  // Human-facing /gih-status slash command (NEVER a 10th model tool!).
+  const buildStatusForAgent = (agent) => {
+    const liveMode = syncAdmissionPolicy();
+    const rootId = rootIdFor(agent);
+    const rootSession =
+      sessions.get(agent)?.rt ??
+      [...activeAgents].map((a) => sessions.get(a)?.rt).find((r) => r?.organization?.rootSessionId === rootId) ??
+      null;
+    const probe = probeHostRuntimeCapabilities(ctx, agent, {
+      effectiveMode: admission.getEffectiveMode(liveMode.runtimeIntegration),
+      hostVersion,
+    });
+    let tokenPressure = null;
+    const tm = getSvc('tokenMeter');
+    if (tm && typeof tm.contextPressure === 'function' && agent?.session) {
+      try {
+        tokenPressure = tm.contextPressure(agent.session);
+      } catch {
+        tokenPressure = null;
+      }
+    }
+    const qualWin = rootSession?.workBatch?.getLatestQualificationWindow?.(null, { complete: true }) ?? null;
+    return statusTracker.buildSnapshot({
+      rootId,
+      pluginVersion: PLUGIN_VERSION,
+      hostVersion: probe.hostVersion,
+      epoch: admission.policyGen,
+      mode: liveMode.workMode,
+      resourcePreference: liveMode.resourcePreference,
+      requested: liveMode.runtimeIntegration,
+      effective: admission.getEffectiveMode(liveMode.runtimeIntegration),
+      coverage: probe.coverage,
+      nativeRuns: correlation.getStats(rootId),
+      memory: projectMemory.getStatusString(),
+      firstQualifiedMs: qualWin?.firstQualifiedDeliveryMs ?? null,
+      toolNaming: toolNameMap.toSummary(),
+      hints: signals.getHistory(agent?.id ?? rootId),
+      tokenPressure,
+      mcpServers: probe.mcpServers,
+      teamEnabled: probe.teamEnabled,
+    });
+  };
+
+  ctx.inject(['commands'], (scope) => {
+    if (typeof scope.commands?.register !== 'function') return;
+    const candidates = ['gih-status', 'gih-runtime-status'];
+    for (const cmdName of candidates) {
+      try {
+        scope.commands.register({
+          definitionId: `@gih-dsh/bundle:${cmdName}`,
+          name: cmdName,
+          description: 'Show GIH-DSH runtime status, coverage boundaries, and interventions (human-only)',
+          input: { hint: '[json|memory|forget-memory <id>|clear-memory]' },
+          recordInput: false,
+          handler: async (invocation) => {
+            const rawArg = (invocation.rawInput ?? '').trim();
+            const arg = rawArg.toLowerCase();
+            if (arg === 'memory') {
+              const wd = getSvc('workingDirectory');
+              const rootDir = wd?.get?.(invocation.agent) ?? process.cwd();
+              const facts = await projectMemory.listFacts({ projectRoot: rootDir });
+              return {
+                kind: 'success',
+                text: JSON.stringify({ mode: projectMemory.getStatusString(), count: facts.length, facts }, null, 2),
+              };
+            }
+            if (arg.startsWith('forget-memory ')) {
+              const id = rawArg.slice('forget-memory '.length).trim();
+              if (!id) return { kind: 'success', text: 'Usage: /gih-status forget-memory <id>' };
+              const res = await projectMemory.forgetFact(id);
+              return {
+                kind: 'success',
+                text: res.ok
+                  ? `Forgot project memory entry '${id}' (deleted=${res.deleted}, epoch=${res.memoryEpoch}).`
+                  : `Project memory entry not deleted (${res.code}).`,
+              };
+            }
+            if (arg === 'clear-memory') {
+              const wd = getSvc('workingDirectory');
+              const rootDir = wd?.get?.(invocation.agent) ?? process.cwd();
+              const cleared = await projectMemory.clearProject(rootDir);
+              return {
+                kind: 'success',
+                text: cleared.ok
+                  ? `Cleared ${cleared.cleared} project memory entries (epoch=${cleared.memoryEpoch}).`
+                  : `Project memory not cleared (${cleared.code}).`,
+              };
+            }
+            const snap = buildStatusForAgent(invocation.agent);
+            if (arg === 'json') {
+              return { kind: 'success', text: JSON.stringify(snap, null, 2) };
+            }
+            return { kind: 'success', text: formatHumanStatus(snap) };
+          },
+        });
+        statusCommandName = cmdName;
+        break;
+      } catch {
+        // Collision with peer plugin command: try fallback name without hijacking peer.
+      }
+    }
+  });
+
   if (initialMode.skillPolicy.registerSkills) {
     ctx.inject(['skills'], (scope) => {
       const prepared = shared.discoveredSkills.skills.map((skill) => {
         const { body } = shared.ecosystemBridge.parseSkillFrontmatter(readFileSync(skill.filePath, 'utf8'));
         return {
           name: skill.name,
-          description: skill.description,
+          description: toolNameMap.rewriteGihTemplate(skill.description),
           source: 'bundled',
-          content: body,
-          ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
+          content: toolNameMap.rewriteGihTemplate(body),
+          ...(skill.whenToUse ? { whenToUse: toolNameMap.rewriteGihTemplate(skill.whenToUse) } : {}),
           invocation: { modelInvocable: !skill.disableModelInvocation, userInvocable: skill.userInvocable },
         };
       });
@@ -1002,6 +1572,14 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
 
   ctx.effect(() => () => {
     detachProviderHost();
+    detachPeerHost();
+    peerDescriptors.clear();
+    admission.dispose();
+    correlation.dispose();
+    signals.dispose();
+    statusTracker.dispose();
+    void projectMemory.close();
+    runtimeInterventions.clear();
     shared.dispose();
     for (const agent of activeAgents) {
       const s = sessions.get(agent);

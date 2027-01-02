@@ -8,6 +8,11 @@
       externalSuggestions: onDemand
       advisorSuggestions: onDemand
       diagnostics: summary
+      runtimeIntegration: observe
+      runtimeHints: auto
+      projectMemory: off
+      localTrace: session
+      toolNaming: auto
       injectL0Overview: true
       maxActiveTools: 24
       maxSubagentDepth: 3

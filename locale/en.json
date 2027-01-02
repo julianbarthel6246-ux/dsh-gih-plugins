@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "GIH-DSH · Tool discovery and autonomous organization",
-    "description": "Offers three work modes (Autonomous / Assisted / Guided; Guided default and recommended) paired with five resource preferences (Economy / Balanced / Time / Quality / Time + Quality). Models may solve tasks directly or discover unfamiliar tools, methods, and native host web sources, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 12 cross-domain methods, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
+    "description": "Extends three work modes (Guided default and recommended) and five resource preferences with native execution control (default observe, opt-in protect), zero-GIH-mention subagent correlation, conflict-safe peer plugin coexistence, bounded runtime signals, opt-in project memory, and /gih-status diagnostics. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode."
   },
   "settings": {
     "workMode": {
@@ -10,6 +10,26 @@
       "autonomous": "Autonomous · Discover tools on demand",
       "assisted": "Assisted · Inspect usage and toggle tools anytime",
       "guided": "Guided · Provide all organization tools with optional navigation (Recommended)"
+    },
+    "runtimeIntegration": {
+      "title": "Native Runtime Control",
+      "description": "observe (default) records coverage and advisory findings only; protect enforces concurrency caps, write leases, and stale-artifact checks; off disables native hooks."
+    },
+    "runtimeHints": {
+      "title": "Runtime Signals",
+      "description": "auto by default (<=320B, max 2/task, 6-step cooldown); emits gih:runtime hints on repeated failures or post-compaction."
+    },
+    "projectMemory": {
+      "title": "Project Cross-Session Memory",
+      "description": "off by default; project persists sanitized summaries via DSH storage.domain with delete/clear support."
+    },
+    "localTrace": {
+      "title": "Local Diagnostics",
+      "description": "session by default; inspect interventions and explicit coverage boundaries via /gih-status."
+    },
+    "toolNaming": {
+      "title": "Conflict-Safe Tool Naming",
+      "description": "auto by default: preserves peer plugins on name collisions and auto-renames GIH entries (e.g. gih_cap_discover)."
     }
   }
 }

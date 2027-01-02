@@ -3122,11 +3122,22 @@ export class DshCollaborationBridge {
     requiredFields = null,
     verificationType = null,
     verificationRef = null,
+    artifactFreshnessCheck = null,
   } = {}) {
     const asgn = this.assignments.get(assignmentId);
     if (!asgn) return fail('ASSIGNMENT_NOT_FOUND', `Assignment '${assignmentId}' not found.`);
     if (planStatus === 'closed') {
       return fail('PLAN_CLOSED', `Plan '${asgn.planId}' is closed; cannot accept deliverables.`, { assignmentId });
+    }
+    if (typeof artifactFreshnessCheck === 'function') {
+      const freshness = artifactFreshnessCheck(resultId);
+      if (freshness && freshness.fresh === false) {
+        return fail(
+          freshness.code ?? 'GIH_STALE_ARTIFACT',
+          `Artifact '${resultId}' was modified after verification; re-verification is required.`,
+          { assignmentId, resultId, mutatedTargets: freshness.mutatedTargets ?? [] }
+        );
+      }
     }
     if (passed !== true) {
       return fail('ACCEPTANCE_REQUIRES_EXPLICIT_PASS', 'Acceptance requires explicit passed: true.', { assignmentId });

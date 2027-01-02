@@ -1,6 +1,6 @@
-# GIH-DSH v3.3.1 使用指南
+# GIH-DSH v3.4.0 使用指南
 
-本指南面向首次试用或从 `3.3.0` / `3.2.1` 升级到 `3.3.1` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
+本指南面向首次试用或从 `3.3.1` / `3.3.0` 升级到 `3.4.0` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
 
 ## 1. 选择工作模式与生效时间
 
@@ -24,7 +24,7 @@ v3.2 在 DSH 插件设置中提供单组三选一开关 `workMode`：
 | `cap_discover` | 搜索可用工具或参考能力 | `query`, `installedOnly`, `openManager`（自主模式下开启 `org_manage`） |
 | `cap_inspect` | 查看参数契约、示例、反例与关联经验 | `id`, `depth: "learning"` |
 | `org_manage` | 启停工具、查看动作说明、计算图、组织方案与协作状态 | `action`（如 `describe_action`, `activate_tools`, `check_graph`, `run_graph`, `sketch_org`, `prepare_assignment`, `bind_assignment`, `shed`） |
-| `cap_preflight` | 校验参数但不执行目标工具 | `capability`, `input` |
+| `cap_dry_run` | 校验参数但不执行目标工具 | `capability`, `input` |
 | `cap_create` | 将已启用的本地工具组合为新工具 | `name`, `pipeline` / `graph` |
 | `org_knowledge_query` | 查组织形态、机制、反模式与 DSH 映射 | `query`, `layer`, `id`, `view: "practice"` |
 | `ctx_manage` | 读写作用域共享上下文与检测版本冲突 | `action: "set" \| "get" \| "conflicts"` |
@@ -70,7 +70,7 @@ GIH-DSH 不把历史经验当作永久真理：
 ```powershell
 $env:DSH_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $env:DSH_HOME | Out-Null
-dsh plugin --profile headless add ./gih-dsh-bundle-3.3.1.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.4.0.tgz
 dsh --profile headless --dump-config
 ```
 
@@ -78,7 +78,7 @@ Linux 或 macOS 的新终端可使用以下命令。
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
-dsh plugin --profile headless add ./gih-dsh-bundle-3.3.1.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.4.0.tgz
 dsh --profile headless --dump-config
 ```
 
@@ -99,7 +99,14 @@ dsh --profile headless --dump-config
 确认只剩一个 `id: gih-dsh` 节点、旧配置正常加载、其他插件未受影响。
 
 
-## v3.3 新增：五档资源偏好、统一发现视图与可核验并行批次
+## v3.4 新增：原生执行控制、`/gih-status` 与跨插件共存
+
+- **高级运行控制（默认安全）**：`runtimeIntegration` 默认 `observe`（只记录观察与覆盖范围），可选 `protect`（开启并发上限、`write`/`edit`/`apply_patch` 写冲突保护、写集租约与过期验收检测）或 `off`；`shell` 与 `remote` 通道始终如实标注 `not_covered`。
+- **人类诊断命令 `/gih-status`**：支持 `/gih-status`、`/gih-status json`、`/gih-status memory`、`/gih-status forget-memory <id>` 与 `/gih-status clear-memory`（若被其他插件占用则自动回退 `/gih-runtime-status`）。不会占用模型工具槽位。
+- **跨会话项目记忆（默认 `off`）**：仅在显式设为 `project` 且宿主提供 `dsh-storage-domain` 时持久化经白名单校验的脱敏短事实（HMAC-SHA256 不可逆别名、100 条/项目、30 天过期）。
+- **冲突安全工具命名（`toolNaming`）**：默认 `auto`（对方已占用同名入口时保留对方并自动重命名为 `gih_<name>`），也可显式选 `prefixed` 预防反向加载冲突。
+
+## v3.3 延续：五档资源偏好、统一发现视图与可核验并行批次
 
 - **五档资源偏好（`resourcePreference`）**：支持 `economy`（节约）、`balanced`（均衡，默认）、`time`（时间）、`quality`（质量）与 `time_quality`（时间＋质量，设置页四按钮中先点时间再点质量或先点质量再点时间均可双选）。资源偏好只作取舍参考，从不放宽用户明确要求、宿主权限或必经核验。
 - **统一 `cap_discover` 四视图**：`view: "tools"`（工具检索，返回 `matchQuality` 与 `matchReasons`）、`view: "methods"`（12 张跨领域只读方法与反例检查卡片，`executable: false`）、`view: "opportunities"`（有界可选建议，零证据不伪造）与 `view: "external"`（零网络探测宿主 `web_search` / `web_fetch` 就绪态）。

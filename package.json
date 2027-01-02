@@ -1,7 +1,7 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.3.1",
-  "description": "Offers three work modes (Autonomous / Assisted / Guided; Guided default and recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
+  "version": "3.4.0",
+  "description": "Native execution control, zero-GIH-mention subagent correlation, conflict-safe peer plugin coexistence, bounded runtime signals, opt-in project memory, and /gih-status diagnostics for DeepSeek Harness (3 work modes × 5 resource preferences). Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
   "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",
@@ -55,7 +55,14 @@
     "./resource-sources": "./src/resource-sources.js",
     "./resource-account": "./src/resource-account.js",
     "./work-batch": "./src/work-batch.js",
-    "./session-report": "./src/session-report.js"
+    "./session-report": "./src/session-report.js",
+    "./runtime/host-bindings": "./src/runtime/host-bindings.js",
+    "./runtime/correlation": "./src/runtime/correlation.js",
+    "./runtime/file-targets": "./src/runtime/file-targets.js",
+    "./runtime/admission": "./src/runtime/admission.js",
+    "./runtime/signals": "./src/runtime/signals.js",
+    "./runtime/project-memory": "./src/runtime/project-memory.js",
+    "./runtime/status": "./src/runtime/status.js"
   },
   "files": [
     "bin/",
@@ -88,8 +95,13 @@
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.2.1",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-commands": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-compaction": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-fs-patch": "0.3.0-rc.5 || 0.4.0-rc.2",
     "@deepseek-ai/dsh-llm": "0.3.0-rc.5 || 0.4.0-rc.2",
     "@deepseek-ai/dsh-skill": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.3.0-rc.5 || 0.4.0-rc.2",
+    "@deepseek-ai/dsh-token-meter": "0.3.0-rc.5 || 0.4.0-rc.2",
     "@deepseek-ai/dsh-tools": "0.3.0-rc.5 || 0.4.0-rc.2",
     "react": ">=18"
   },
@@ -100,10 +112,25 @@
     "@deepseek-ai/dsh-agent": {
       "optional": true
     },
+    "@deepseek-ai/dsh-commands": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-compaction": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-fs-patch": {
+      "optional": true
+    },
     "@deepseek-ai/dsh-llm": {
       "optional": true
     },
     "@deepseek-ai/dsh-skill": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-storage-domain": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-token-meter": {
       "optional": true
     },
     "@deepseek-ai/dsh-tools": {
@@ -158,6 +185,10 @@
     "@deepseek-ai/dsh-agent": "0.4.0-rc.2",
     "@deepseek-ai/dsh-agent-loop": "0.4.0-rc.2",
     "@deepseek-ai/dsh-agent-loop-testkit": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-commands": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-compaction": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-fs-local": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-fs-patch": "0.4.0-rc.2",
     "@deepseek-ai/dsh-llm": "0.4.0-rc.2",
     "@deepseek-ai/dsh-session": "0.4.0-rc.2",
     "@deepseek-ai/dsh-session-data": "0.4.0-rc.2",
@@ -168,9 +199,14 @@
     "@deepseek-ai/dsh-session-store": "0.4.0-rc.2",
     "@deepseek-ai/dsh-session-title": "0.4.0-rc.2",
     "@deepseek-ai/dsh-skill": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-domain": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-storage-json": "0.4.0-rc.2",
     "@deepseek-ai/dsh-subagent": "0.4.0-rc.2",
     "@deepseek-ai/dsh-subagent-spawn-in-process": "0.4.0-rc.2",
     "@deepseek-ai/dsh-system-prompt": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-token-meter": "0.4.0-rc.2",
+    "@deepseek-ai/dsh-tool-fs": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tool-registry-native": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tool-subagent": "0.4.0-rc.2",
     "@deepseek-ai/dsh-tool-subagent-control": "0.4.0-rc.2",

@@ -29,15 +29,32 @@ function validateSegment(value, label) {
   return str;
 }
 
+/**
+ * Check whether an object implements the DSH `DomainFacility` interface (`open(spec)`),
+ * distinguishing it from legacy flat `{ get, set, delete, list }` storage mocks.
+ */
+export function isDshDomainFacility(candidate) {
+  return Boolean(candidate && typeof candidate === 'object' && typeof candidate.open === 'function');
+}
+
 export class StorageAdapter {
   constructor({ ctx = null, baseDir = null } = {}) {
     this.ctx = ctx;
-    this.storageDomain = ctx?.storageDomain ?? null;
+    const nestedDomain = ctx?.storage?.domain ?? null;
+    const topDomain = ctx?.storageDomain ?? null;
+    this.domainFacility = isDshDomainFacility(nestedDomain)
+      ? nestedDomain
+      : isDshDomainFacility(topDomain)
+        ? topDomain
+        : null;
+    this.storageDomain = this.domainFacility ? null : topDomain;
     this.baseDir = baseDir;
     this._memoryKv = new Map();
     this._memoryLogs = new Map();
 
-    if (this.storageDomain) {
+    if (this.domainFacility) {
+      this.backend = 'dsh-domain-facility';
+    } else if (this.storageDomain) {
       for (const method of ['get', 'set', 'delete', 'list']) {
         if (typeof this.storageDomain[method] !== 'function') {
           throw new TypeError(`Invalid ctx.storageDomain: missing required method '${method}'.`);
