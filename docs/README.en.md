@@ -2,7 +2,7 @@
 
 **Let the model choose which tools to use, what organization mechanisms to borrow, and how to adapt on demand.**
 
-A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.3.1` · [简体中文](../README.md) · [Release 3.3.1](RELEASE-3.3.1.md) · [Changelog](../CHANGELOG.md) · [MIT](../LICENSE)
+A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.4.0` · [简体中文](../README.md) · [Release 3.4.0](RELEASE-3.4.0.md) · [Changelog](../CHANGELOG.md) · [MIT](../LICENSE)
 
 > **Intended Fit (Hypothesis)**: We hypothesize that GIH-DSH is best suited for **complex multi-step tasks** that benefit from on-demand tool discovery, independent verification, or parallel decomposition (such as planning, multi-table analysis, code/spec reviews, and multi-perspective checks). Simple questions and single-step tasks can still be answered directly with zero GIH tool calls. This positioning reflects architectural design and has not been benchmarked at scale on paid live LLMs; we make no speedup, accuracy, or cost claims.
 
@@ -30,17 +30,18 @@ Configure one 3-way work mode (`workMode`) and five resource preferences (`resou
 3. **Host-Observed External Web Source Ledger**: `view: "external"` checks native `web_search` / `web_fetch` readiness with zero network calls; host-observed results are sanitized (stripping sensitive query params, rejecting non-`http:`/`https:` schemes, quarantining EN/ZH prompt injection) and strictly separated from execution `traceId`s.
 4. **Managed Parallel Batches, Write-Conflict Guard & Read-Only Reports**: `preview_batch` / `reserve_batch` / `release_batch` enforce cross-platform canonical write-set disjointness, fail-closed `readOnlyRequired` isolation checks, shared root-subtree `ResourceAccount` budgets (`subagents.rootOf` / `capacityOf`), and monotonic `firstPreviewMs` / `firstQualifiedDeliveryMs` qualification windows in read-only `session_report`.
 5. **Modular Human Organization Knowledge, Challengeable Experience & Optional Reviews**: **115 organization forms**, **53 modular mechanisms** (9 core concurrency/verification mechanisms annotated with time/cost/conflict/reclaim semantics), **40 anti-patterns**, challenge/refute/forget experience lifecycle, and v2 multi-agent plans with host-backed optional peer reviews.
+6. **Native Execution Control, Subagent Correlation, Peer Coexistence & `/gih-status` (v3.4)**: Default `runtimeIntegration: "observe"` (opt-in `"protect"` for `write`/`edit`/`apply_patch` mutexes, `reserve_batch` leases, TOCTOU `C16` re-check, and post-verify `C10` staleness; `shell`/`remote` explicitly `not_covered`), `AsyncLocalStorage` zero-GIH-mention subagent correlation (Path A) and `prepare_native_batch` (Path B), `P1` conflict-safe auto-renaming (`toolNaming: "auto" | "prefixed"`) plus read-only `gih.peer.v1` interop, bounded `gih:runtime` hints (`<=320B`, max 2/task, 6-step cooldown), opt-in `projectMemory: "project"` via DSH `storage.domain` (default `"off"`), and the human-only `/gih-status` command.
 
 ## Install & Rollback
 
 For Native mode in DSH `0.3.0-rc.5` or `0.4.0-rc.2` with pnpm, select the profile you use. The following example targets `headless`:
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.3.1
+dsh plugin --profile headless add @gih-dsh/bundle@3.4.0
 dsh --profile headless --dump-config
 ```
 
-To roll back to `3.3.0`, remove `@gih-dsh/bundle` and reinstall `@gih-dsh/bundle@3.3.0` in the same profile after restoring your previous config.
+To roll back to `3.3.1`, remove `@gih-dsh/bundle` and reinstall `@gih-dsh/bundle@3.3.1` in the same profile after restoring your previous config.
 
 ## Real-world A/B Showcase: Pelican on a Bicycle (v3.0.3 Historical Run)
 
@@ -50,4 +51,4 @@ In a single-run Windows Desktop comparison using `DeepSeek-V4.1-Flash Max` on th
 
 There are **12 optional local tools**, **200 tool references**, **12 cross-domain method cards**, **115 organization forms**, **53 modular mechanisms**, and **40 anti-patterns**. A catalog match never grants access; `cap_dry_run` checks structure (`executed: false`) without executing computation; saving an organization plan or reserving a batch spawns no agents.
 
-Run `npm run build:client` once before `npm run verify` in a full Git clone with development dependencies installed: `src/client.js` stays readable ESM for Node tests, while DSH loads the generated CommonJS factory at `lib/client.js` (rebuilt automatically by `prepack` on `npm pack` / `npm publish`). See [Release 3.3.1](RELEASE-3.3.1.md) and [Release 3.3.0](RELEASE-3.3.0.md) for the verified scope, dual-host matrix (`0.3.0-rc.5` & `0.4.0-rc.2`), and explicit limitations (no online paid-LLM benchmark claims).
+Run `npm run build:client` once before `npm run verify` in a full Git clone with development dependencies installed: `src/client.js` stays readable ESM for Node tests, while DSH loads the generated CommonJS factory at `lib/client.js` (rebuilt automatically by `prepack` on `npm pack` / `npm publish`). See [Release 3.4.0](RELEASE-3.4.0.md) and [Release 3.3.1](RELEASE-3.3.1.md) for the verified scope, dual-host matrix (`0.3.0-rc.5` & `0.4.0-rc.2`), and explicit limitations (no online paid-LLM benchmark claims).
