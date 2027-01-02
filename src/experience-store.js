@@ -600,6 +600,27 @@ export class ExperienceStore {
    * Mark experiences whose contract_hash or version no longer matches current capability as stale.
    * Preserves base status (does NOT auto-refute conclusions valid under prior contracts).
    */
+  markStaleForSource(sourceId) {
+    if (typeof sourceId !== 'string' || !sourceId.trim()) return 0;
+    const target = sourceId.trim();
+    let touched = 0;
+    for (const exp of this.experiences.values()) {
+      const refs = exp.evidence?.sourceIds;
+      if (Array.isArray(refs) && refs.includes(target)) {
+        exp.applicabilityFlags = normalizeFlags({ ...exp.applicabilityFlags, stale: true });
+        exp.revision = (exp.revision ?? 1) + 1;
+        exp.updatedAt = new Date().toISOString();
+        exp.history.push({ ts: exp.updatedAt, action: 'source_forgotten_marked_stale', sourceId: target });
+        touched += 1;
+      }
+    }
+    if (touched > 0) {
+      this._indexDirty = true;
+      this._saveToDisk();
+    }
+    return touched;
+  }
+
   markStaleForContract(capabilityId, currentContractHash, currentVersion = null) {
     const affected = [];
     for (const exp of this.experiences.values()) {
@@ -726,6 +747,7 @@ export class ExperienceStore {
     interpretationDescription = undefined,
     description = undefined,
     traceIds = [],
+    sourceIds = [],
     applicabilityConditions = [],
     claimSpec = null,
     structuredClaim = null,
@@ -750,6 +772,13 @@ export class ExperienceStore {
 
     const matchedTraces = [];
     for (const tid of traceIds) {
+      if (typeof tid === 'string' && (tid.startsWith('src_') || tid.startsWith('claim_'))) {
+        return {
+          ok: false,
+          code: 'EXTERNAL_SOURCE_NOT_EXECUTION_TRACE',
+          error: `External web source '${tid}' cannot be used as an execution traceId. Pass informational web references in 'sourceIds' alongside real execution 'traceIds'.`,
+        };
+      }
       const t = this._traceMap.get(tid);
       if (!t) {
         return {
@@ -912,6 +941,9 @@ export class ExperienceStore {
       observationSource: 'self_report',
       evidence: {
         traceIds: [...new Set(traceIds)],
+        sourceIds: Array.isArray(sourceIds)
+          ? [...new Set(sourceIds.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim()))]
+          : [],
         counterexample_trace_ids: prior ? [...(prior.evidence?.counterexample_trace_ids ?? [])] : [],
         allDryRun,
         allFailed,

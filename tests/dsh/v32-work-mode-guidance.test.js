@@ -106,7 +106,9 @@ test('V32-B02-1: All modes (off/autonomous/assisted/guided/dual) & explicit disa
       assert.equal(gihTools.length, 1);
       assert.equal(gihTools[0].name, 'cap_discover');
       assert.ok(gihTools[0].description.endsWith(AUTONOMOUS_JUDGMENT_SUFFIX));
-      assert.equal(countReminders(req.messages), 0);
+      assert.equal(countReminders(req.messages), 1);
+      const autoNote = req.messages.find((m) => m.source?.kind === 'gih-dsh')?.content?.[0]?.text ?? '';
+      assert.ok(Buffer.byteLength(autoNote, 'utf8') <= 420);
       assert.equal(getAllMessageText(req.messages).includes(JUDGMENT_INDEPENDENCE_PRINCIPLE), false);
     } finally {
       await h.cleanup();

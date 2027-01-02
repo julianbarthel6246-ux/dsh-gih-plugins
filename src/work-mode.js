@@ -1,10 +1,23 @@
 /**
- * Work Mode normalization & DSH Config schema builder (GIH-DSH v3.1).
+ * Work Mode normalization & DSH Config schema builder (GIH-DSH v3.3).
  *
- * Pure, side-effect-free resolution of the single user-facing 3-way switch
- * (`autonomous` / `assisted` / `guided`) with full backward compatibility for
+ * Pure, side-effect-free resolution of the 3-way workMode switch
+ * (`autonomous` / `assisted` / `guided`) plus the 5-way resourcePreference
+ * (`economy` / `balanced` / `time` / `quality` / `time_quality`) and v3.3
+ * orientation / exploration settings, with full backward compatibility for
  * legacy `bootstrapMode`, `minimalBootstrap`, and explicit ceiling flags.
  */
+
+import {
+  RESOURCE_PREFERENCE_VALUES,
+  ORIENTATION_VALUES,
+  EXTERNAL_SUGGESTIONS_VALUES,
+  ADVISOR_SUGGESTIONS_VALUES,
+  DIAGNOSTICS_VALUES,
+  MAX_MANAGED_CONCURRENT_LIMITS,
+  resolveExplorationSettings,
+  buildOrientationText,
+} from './exploration-policy.js';
 
 export const DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES = 131072;
 
@@ -43,7 +56,7 @@ export const BOOTSTRAP_ENTRY_TOOLS = Object.freeze({
 });
 
 /**
- * Single-source judgment independence principle shared across all participants (GIH-DSH v3.2).
+ * Single-source judgment independence principle shared across all participants (GIH-DSH v3.2+).
  * 240 UTF-8 bytes. Program handles verifiable facts/provenance/permissions; model handles judgment.
  */
 export const JUDGMENT_INDEPENDENCE_PRINCIPLE =
@@ -51,13 +64,12 @@ export const JUDGMENT_INDEPENDENCE_PRINCIPLE =
 
 /**
  * Compact suffix appended to autonomous cap_discover description only (69 UTF-8 bytes).
- * Keeps autonomous mode at zero startup reminder messages.
  */
 export const AUTONOMOUS_JUDGMENT_SUFFIX =
   '按事实判断，允许纠错或保留分歧，尊重用户选择。';
 
 const AUTONOMOUS_CAP_DISCOVER_BASE =
-  '按需找工具、资料或组织能力。可直接回答。需要启用其他入口时传 openManager=true，下一步查看 org_manage。';
+  '按需找工具、方法视角、外部来源或组织能力。可直接回答。需要启用其他入口时传 openManager=true，下一步查看 org_manage。';
 
 /**
  * Helper to avoid duplicate stacking of the judgment principle in subagent briefs.
@@ -77,25 +89,34 @@ export const WORK_MODE_COPY = Object.freeze({
   autonomous: Object.freeze({
     capDiscoverDescriptionBase: AUTONOMOUS_CAP_DISCOVER_BASE,
     capDiscoverDescription: `${AUTONOMOUS_CAP_DISCOVER_BASE}${AUTONOMOUS_JUDGMENT_SUFFIX}`,
-    preStepNote: '',
+    preStepNote: buildOrientationText({ workMode: 'autonomous', resourcePreference: 'balanced' }),
   }),
   assisted: Object.freeze({
     capDiscoverDescription:
-      '按需检索已就绪或可选能力与目录资料。可直接回答；支持 query、domain、kind、installedOnly、cursor。',
-    preStepNote:
-      `可用 cap_discover 找工具，cap_inspect 查用法，org_manage 按需启用或收回。已知怎么做时可以直接完成。${JUDGMENT_INDEPENDENCE_PRINCIPLE}`,
+      '按需检索已就绪或可选能力、方法视角与外部来源。可直接回答；支持 query、view、domain、kind、installedOnly、cursor。',
+    preStepNote: buildOrientationText({
+      workMode: 'assisted',
+      resourcePreference: 'balanced',
+      judgmentPrinciple: JUDGMENT_INDEPENDENCE_PRINCIPLE,
+    }),
   }),
   guided: Object.freeze({
     capDiscoverDescription:
-      '按需检索已就绪或可选能力与目录资料。可直接回答；支持 query、domain、kind、installedOnly、cursor。',
-    preStepNote:
-      `不熟悉接口时可查示例或预检。需要不同意见时可参考组织方法。有实际证据时可记录经验。由你决定是否采用、组合或跳过。${JUDGMENT_INDEPENDENCE_PRINCIPLE}`,
+      '按需检索已就绪或可选能力、方法视角与外部来源。可直接回答；支持 query、view、domain、kind、installedOnly、cursor。',
+    preStepNote: buildOrientationText({
+      workMode: 'guided',
+      resourcePreference: 'balanced',
+      judgmentPrinciple: JUDGMENT_INDEPENDENCE_PRINCIPLE,
+    }),
   }),
   dual: Object.freeze({
     capDiscoverDescription:
-      '按需检索已就绪或可选能力与目录资料。可直接回答；需要启用或收回能力时可使用 org_manage。',
-    preStepNote:
-      `可用 cap_discover 找工具，org_manage 按需启用或收回。已知怎么做时可以直接完成。${JUDGMENT_INDEPENDENCE_PRINCIPLE}`,
+      '按需检索已就绪或可选能力、方法视角与外部来源。可直接回答；需要启用或收回能力时可使用 org_manage。',
+    preStepNote: buildOrientationText({
+      workMode: 'dual',
+      resourcePreference: 'balanced',
+      judgmentPrinciple: JUDGMENT_INDEPENDENCE_PRINCIPLE,
+    }),
   }),
   off: Object.freeze({
     capDiscoverDescription: '',
@@ -146,18 +167,22 @@ export function validateWorkMode(value) {
 }
 
 /**
- * Pure, side-effect-free work-mode resolver.
+ * Pure, side-effect-free work-mode and v3.3 exploration settings resolver.
  *
- * Precedence (per GIH-DSH v3.1 Section 4.3):
+ * Precedence:
  *   1. `bootstrapMode === 'off'` (explicit off always wins)
  *   2. Explicit `workMode` (`autonomous` | `assisted` | `guided`)
  *   3. Legacy `bootstrapMode` (`single` | `dual` | `minimal` | `full`)
  *   4. Legacy `minimalBootstrap === true` -> `minimal` (`assisted`)
- *   5. Default -> `full` (`guided`) to preserve existing upgrade behavior
+ *   5. Default -> `full` (`guided`)
  *
- * Explicit `false` flags (`enableProactiveHints`, `injectL0Overview`, `registerSkills`)
- * act as hard ceilings and are never silently re-enabled by `workMode`.
- * Legacy `true` flags never force proactive intervention in `autonomous` mode.
+ * Orientation precedence (v3.3 Section B1):
+ *   - `bootstrapMode === 'off'` -> never inject
+ *   - `injectL0Overview === false` -> hard ceiling, never inject
+ *   - `orientation === 'off'` -> never inject
+ *   - `orientation === 'on'` -> inject once (even if legacy `enableProactiveHints === false`)
+ *   - `orientation === 'auto'` (default) -> silent when legacy `enableProactiveHints === false`,
+ *     otherwise inject one concise orientation note across autonomous / assisted / guided / dual.
  */
 export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = false } = {}) {
   const cfg = unwrapConfig(rawConfig);
@@ -174,10 +199,13 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
     throw err;
   }
 
+  const exploration = resolveExplorationSettings(cfg, { strict });
+
   const explicitDisabledFlags = {
     enableProactiveHints: cfg.enableProactiveHints === false,
     injectL0Overview: cfg.injectL0Overview === false,
     registerSkills: cfg.registerSkills === false,
+    orientationOff: exploration.orientation === 'off',
   };
 
   let effectiveBootstrapMode = 'full';
@@ -216,40 +244,52 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
     source = 'default';
   }
 
-  const entryTools = BOOTSTRAP_ENTRY_TOOLS[effectiveBootstrapMode] ?? ALL_META_TOOLS;
+  const entryTools = BOOTSTRAP_ENTRY_TOOLS[effectiveBootstrapMode];
   const deferredTools = ALL_META_TOOLS.filter((name) => !entryTools.includes(name));
 
-  // Prompt policy: autonomous NEVER injects startup notes even if legacy flags are true.
-  // Explicit false flags act as hard ceilings in every mode.
+  const legacyEnableProactiveHintsNotice =
+    effectiveBootstrapMode !== 'off' &&
+    exploration.orientation === 'auto' &&
+    explicitDisabledFlags.enableProactiveHints;
+
   const allowsStartupNote =
     effectiveBootstrapMode !== 'off' &&
-    effectiveBootstrapMode !== 'single' &&
     !explicitDisabledFlags.injectL0Overview &&
-    !explicitDisabledFlags.enableProactiveHints;
+    exploration.orientation !== 'off' &&
+    (exploration.orientation === 'on' || !explicitDisabledFlags.enableProactiveHints);
+
+  const startupNote = allowsStartupNote
+    ? buildOrientationText({
+        workMode,
+        resourcePreference: exploration.resourcePreference,
+        judgmentPrinciple: JUDGMENT_INDEPENDENCE_PRINCIPLE,
+      })
+    : '';
 
   const promptPolicy = {
     level:
-      effectiveBootstrapMode === 'off'
+      effectiveBootstrapMode === 'off' || !allowsStartupNote
         ? 'none'
         : effectiveBootstrapMode === 'single'
-          ? 'none'
+          ? 'autonomous'
           : effectiveBootstrapMode === 'full'
             ? 'guided'
             : 'minimal',
     injectStartupNote: allowsStartupNote,
-    startupNote: allowsStartupNote ? (WORK_MODE_COPY[workMode]?.preStepNote ?? '') : '',
+    startupNote,
     allowDiagnosticHints:
       effectiveBootstrapMode !== 'off' &&
       effectiveBootstrapMode !== 'single' &&
       !explicitDisabledFlags.enableProactiveHints,
     capDiscoverDescription:
-      workMode === 'autonomous' && (explicitDisabledFlags.injectL0Overview || explicitDisabledFlags.enableProactiveHints)
+      workMode === 'autonomous' &&
+      (explicitDisabledFlags.injectL0Overview ||
+        explicitDisabledFlags.orientationOff ||
+        (exploration.orientation === 'auto' && explicitDisabledFlags.enableProactiveHints))
         ? WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase
         : (WORK_MODE_COPY[workMode]?.capDiscoverDescription ?? WORK_MODE_COPY.guided.capDiscoverDescription),
     judgmentPrinciple:
-      effectiveBootstrapMode === 'off' ||
-      explicitDisabledFlags.injectL0Overview ||
-      explicitDisabledFlags.enableProactiveHints
+      effectiveBootstrapMode === 'off' || !allowsStartupNote
         ? ''
         : effectiveBootstrapMode === 'single'
           ? AUTONOMOUS_JUDGMENT_SUFFIX
@@ -265,6 +305,9 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
     neutralOnly: true,
   };
 
+  const warnings = [...exploration.warnings];
+  if (!wmCheck.valid) warnings.unshift(wmCheck.error);
+
   return {
     workMode,
     effectiveBootstrapMode,
@@ -277,28 +320,123 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
     source,
     explicitDisabledFlags,
     legacyDualNotice,
+    legacyEnableProactiveHintsNotice,
     invalidWorkMode: wmCheck.valid ? null : wmCheck,
+    resourcePreference: exploration.resourcePreference,
+    objectives: exploration.objectives,
+    preferenceLabel: exploration.preferenceLabel,
+    orientationLabel: exploration.orientationLabel,
+    orientation: exploration.orientation,
+    externalSuggestions: exploration.externalSuggestions,
+    advisorSuggestions: exploration.advisorSuggestions,
+    diagnostics: exploration.diagnostics,
+    maxManagedConcurrent: exploration.maxManagedConcurrent,
+    warnings,
   };
 }
 
 /**
- * Build DSH `@deepseek-ai/schemastery` Config schema with `.volatile()` on `workMode`
- * while preserving all existing legacy configuration keys.
+ * Create an immutable EffectiveSnapshot bound to an Agent instance.
+ */
+export function createEffectiveSnapshot(
+  input,
+  { configRevision = 0, capabilityRevision = 0, pendingReload = false, strict = false } = {}
+) {
+  const resolvedMode =
+    input && typeof input === 'object' && input.promptPolicy && Array.isArray(input.entryTools)
+      ? input
+      : resolveMode(input, { strict });
+  return Object.freeze({
+    mode: resolvedMode.workMode,
+    workMode: resolvedMode.workMode,
+    disabled: Boolean(resolvedMode.disabled),
+    singleEntry: Boolean(resolvedMode.singleEntry),
+    effectiveBootstrapMode: resolvedMode.effectiveBootstrapMode,
+    preference: resolvedMode.resourcePreference,
+    resourcePreference: resolvedMode.resourcePreference,
+    objectives: Object.freeze([...(resolvedMode.objectives ?? [])]),
+    orientation: resolvedMode.orientation,
+    injectStartupNote: Boolean(resolvedMode.promptPolicy?.injectStartupNote),
+    promptPolicy: Object.freeze({ ...(resolvedMode.promptPolicy ?? {}) }),
+    entryTools: Object.freeze([...(resolvedMode.entryTools ?? [])]),
+    skillPolicy: Object.freeze({ ...(resolvedMode.skillPolicy ?? {}) }),
+    externalSuggestions: resolvedMode.externalSuggestions,
+    advisorSuggestions: resolvedMode.advisorSuggestions,
+    diagnostics: resolvedMode.diagnostics,
+    maxManagedConcurrent: resolvedMode.maxManagedConcurrent,
+    legacyDualNotice: Boolean(resolvedMode.legacyDualNotice),
+    legacyEnableProactiveHintsNotice: Boolean(resolvedMode.legacyEnableProactiveHintsNotice),
+    pendingReload: Boolean(pendingReload),
+    source: resolvedMode.source,
+    notice: resolvedMode.notice ?? null,
+    configRevision,
+    capabilityRevision,
+  });
+}
+
+function makeVolatile(field) {
+  return typeof field?.volatile === 'function' ? field.volatile() : field;
+}
+
+/**
+ * Build DSH `@deepseek-ai/schemastery` Config schema with `.volatile()` on live-configurable
+ * v3.3 fields while preserving all existing legacy configuration keys.
  */
 export function buildDshConfigSchema(z) {
   if (!z || typeof z.object !== 'function') return null;
 
-  const workModeField = z.union([
-    z.const('autonomous').description('自主 · 需要时自己找工具'),
-    z.const('assisted').description('辅助 · 随时查用法、开关工具'),
-    z.const('guided').description('引导 · 直接提供全部组织工具和可选建议'),
-  ]).description('GIH 工作模式（自主 / 辅助 / 引导）。新会话生效。');
+  const workModeField = makeVolatile(
+    z.union([
+      z.const('autonomous').description('自主 · 需要时自己找工具'),
+      z.const('assisted').description('辅助 · 随时查用法、开关工具'),
+      z.const('guided').description('引导 · 直接提供全部组织工具和可选建议'),
+    ]).description('GIH 工作模式（自主 / 辅助 / 引导）。新会话生效。')
+  );
 
-  const volatileWorkMode =
-    typeof workModeField.volatile === 'function' ? workModeField.volatile() : workModeField;
+  const resourcePreferenceField = makeVolatile(
+    z.union(
+      RESOURCE_PREFERENCE_VALUES.map((v) => z.const(v))
+    ).description('GIH 资源偏好（economy / balanced / time / quality / time_quality）。新会话生效。')
+  );
+
+  const orientationField = makeVolatile(
+    z.union(
+      ORIENTATION_VALUES.map((v) => z.const(v))
+    ).description('首轮能力说明策略（auto / on / off）。')
+  );
+
+  const externalSuggestionsField = makeVolatile(
+    z.union(
+      EXTERNAL_SUGGESTIONS_VALUES.map((v) => z.const(v))
+    ).description('外部资料建议开关（off / onDemand）。不代表授予网络权限。')
+  );
+
+  const advisorSuggestionsField = makeVolatile(
+    z.union(
+      ADVISOR_SUGGESTIONS_VALUES.map((v) => z.const(v))
+    ).description('独立顾问建议开关（off / onDemand）。不会自动派工。')
+  );
+
+  const diagnosticsField = makeVolatile(
+    z.union(
+      DIAGNOSTICS_VALUES.map((v) => z.const(v))
+    ).description('会话诊断摘要开关（off / summary）。默认仅内存，不上传。')
+  );
+
+  const maxManagedConcurrentField = makeVolatile(
+    z.number()
+      .default(MAX_MANAGED_CONCURRENT_LIMITS.default)
+      .description('GIH 受管并发上限（0–16 整数，默认 3；含顾问，不含根 Agent）。')
+  );
 
   return z.object({
-    workMode: volatileWorkMode,
+    workMode: workModeField,
+    resourcePreference: resourcePreferenceField,
+    orientation: orientationField,
+    externalSuggestions: externalSuggestionsField,
+    advisorSuggestions: advisorSuggestionsField,
+    diagnostics: diagnosticsField,
+    maxManagedConcurrent: maxManagedConcurrentField,
     bootstrapMode: z.union([
       z.const('off'),
       z.const('single'),
@@ -307,9 +445,9 @@ export function buildDshConfigSchema(z) {
       z.const('full'),
     ]).description('兼容旧配置：初始工具入口模式（off/single/dual/minimal/full）'),
     minimalBootstrap: z.boolean().description('兼容旧配置：true 等价于 minimal（辅助）'),
-    enableProactiveHints: z.boolean().description('是否允许在辅助/引导档输出中性说明（false 为全局上限）'),
-    injectL0Overview: z.boolean().description('是否允许首步注入中性说明（false 为全局上限）'),
-    registerSkills: z.boolean().description('是否向 DSH 注册中性 GIH 技能（false 为全局上限）'),
+    enableProactiveHints: z.boolean().description('兼容旧配置：是否允许在辅助/引导档输出说明（auto 下 false 保持静默）'),
+    injectL0Overview: z.boolean().description('是否允许首步注入说明（false 为全局硬上限）'),
+    registerSkills: z.boolean().description('是否向 DSH 注册中性 GIH 技能（false 为全局硬上限）'),
     lazyBootstrap: z.boolean().description('是否延迟加载完整目录'),
     maxActiveTools: z.number().default(24).description('单代理最大同时激活可选工具数'),
     maxSubagentDepth: z.number().default(3).description('子代理最大嵌套深度'),

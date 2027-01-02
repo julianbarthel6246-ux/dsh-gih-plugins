@@ -1,6 +1,6 @@
-# GIH-DSH v3.2.1 使用指南
+# GIH-DSH v3.3.0 使用指南
 
-本指南面向首次试用或从 `3.0.6` 升级到 `3.2.1` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
+本指南面向首次试用或从 `3.2.1` 升级到 `3.3.0` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
 
 ## 1. 选择工作模式与生效时间
 
@@ -70,7 +70,7 @@ GIH-DSH 不把历史经验当作永久真理：
 ```powershell
 $env:DSH_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $env:DSH_HOME | Out-Null
-dsh plugin --profile headless add ./gih-dsh-bundle-3.2.1.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.3.0.tgz
 dsh --profile headless --dump-config
 ```
 
@@ -78,26 +78,32 @@ Linux 或 macOS 的新终端可使用以下命令。
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
-dsh plugin --profile headless add ./gih-dsh-bundle-3.2.1.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.3.0.tgz
 dsh --profile headless --dump-config
 ```
 
-检查 `--dump-config` 中只有一个 `id: gih-dsh` 节点，且默认 `enableProactiveHints: false`。
+检查 `--dump-config` 中只有一个 `id: gih-dsh` 节点。
 
-### 从 3.0.6 升级与回退
+### 从 3.2.1 升级与回退
 
-- **升级**：旧版 `bootstrapMode`（`single`/`dual`/`minimal`/`full`/`off`）与 `minimalBootstrap` 无需手工重写即可继续生效；如需体验三选一面板，在设置页选择 `workMode` 即可。
-- **撤销模式覆盖**：在设置页清空/改回原模式，或从 `cordis.patch.yml` 移除 `workMode` 行。
-- **完整回退到 3.0.6**：
+- **升级**：旧版 `workMode`、`bootstrapMode`（`single`/`dual`/`minimal`/`full`/`off`）、`minimalBootstrap` 与显式 `enableProactiveHints: false` 无需手工重写即可继续生效；在设置页可继续调整工作模式与五档资源偏好（`economy` / `balanced` / `time` / `quality` / `time_quality`）。
+- **撤销模式覆盖**：在设置页改回原模式，或从 `cordis.patch.yml` 移除 `workMode` / `resourcePreference` 行。
+- **完整回退到 3.2.1**：
 
 ```sh
 dsh plugin --profile headless remove @gih-dsh/bundle
-dsh plugin --profile headless add @gih-dsh/bundle@3.0.6
+dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
 dsh --profile headless --dump-config
 ```
 
 确认只剩一个 `id: gih-dsh` 节点、旧配置正常加载、其他插件未受影响。
 
+
+## v3.3 新增：五档资源偏好、统一发现视图与可核验并行批次
+
+- **五档资源偏好（`resourcePreference`）**：支持 `economy`（节约）、`balanced`（均衡，默认）、`time`（时间）、`quality`（质量）与 `time_quality`（时间＋质量，设置页四按钮中先点时间再点质量或先点质量再点时间均可双选）。资源偏好只作取舍参考，从不放宽用户明确要求、宿主权限或必经核验。
+- **统一 `cap_discover` 四视图**：`view: "tools"`（工具检索，返回 `matchQuality` 与 `matchReasons`）、`view: "methods"`（12 张跨领域只读方法与反例检查卡片，`executable: false`）、`view: "opportunities"`（有界可选建议，零证据不伪造）与 `view: "external"`（零网络探测宿主 `web_search` / `web_fetch` 就绪态）。
+- **外部来源隔离与只读报告**：`org_manage` 新增 `source_status`（查看/遗忘受控宿主网页来源，自动剥离私密参数并隔离注入指令）、`preview_batch` / `reserve_batch` / `release_batch`（写集冲突防护与根子树预算）与纯只读 `session_report`（含首次预览与达标交付耗时，不泄露私有内容）。
 
 ## v3.2 新增：独立判断、按需评议与三个直观短例
 

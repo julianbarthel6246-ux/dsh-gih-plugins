@@ -24,7 +24,38 @@ import { OrgKnowledgeSpace } from './org-knowledge.js';
 import { ExperienceStore } from './experience-store.js';
 import { LightGuard } from './light-guard.js';
 import { OrganizationInterface, ORG_ACTION_DESCRIPTORS } from './organization-interface.js';
-import { resolveMode, validateWorkMode, WORK_MODE_VALUES, WORK_MODE_COPY, buildDshConfigSchema, DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES , JUDGMENT_INDEPENDENCE_PRINCIPLE, AUTONOMOUS_JUDGMENT_SUFFIX, composeBriefJudgmentPrinciple } from "./work-mode.js";
+import { resolveMode, createEffectiveSnapshot, validateWorkMode, WORK_MODE_VALUES, WORK_MODE_COPY, buildDshConfigSchema, DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES, JUDGMENT_INDEPENDENCE_PRINCIPLE, AUTONOMOUS_JUDGMENT_SUFFIX, composeBriefJudgmentPrinciple } from './work-mode.js';
+import {
+  RESOURCE_PREFERENCE_VALUES,
+  RESOURCE_PREFERENCE_LABELS,
+  RESOURCE_PREFERENCE_LABELS_EN,
+  RESOURCE_PREFERENCE_ORIENTATION_LABELS,
+  RESOURCE_PREFERENCE_OBJECTIVES,
+  ORIENTATION_VALUES,
+  EXTERNAL_SUGGESTIONS_VALUES,
+  ADVISOR_SUGGESTIONS_VALUES,
+  DIAGNOSTICS_VALUES,
+  MAX_MANAGED_CONCURRENT_LIMITS,
+  ORIENTATION_MAX_BYTES,
+  PREFERENCE_BUTTON_ACTIONS,
+  PREFERENCE_NEXT_BY_CURRENT,
+  validateResourcePreference,
+  validateOrientation,
+  validateExternalSuggestions,
+  validateAdvisorSuggestions,
+  validateDiagnostics,
+  validateMaxManagedConcurrent,
+  nextResourcePreference,
+  getPreferenceObjectives,
+  resolveExplorationSettings,
+  buildOrientationText,
+} from './exploration-policy.js';
+import { analyzeQuery, buildDocumentProfile, evaluateCandidateMatch } from './relevance.js';
+import { MethodCatalog, buildOpportunityCards, buildExternalDiscoveryView } from './resource-discovery.js';
+import { ExternalSourceLedger, DSH_WEB_TOOLS, sanitizePublicUrl, inspectUntrustedWebText, probeHostWebCapabilities } from './resource-sources.js';
+import { ResourceAccount, UNIT_STATES, canonicalizeWriteTarget, writeTargetsOverlap } from './resource-account.js';
+import { WorkBatchManager } from './work-batch.js';
+import { SessionReportBuffer, MAX_SESSION_REPORT_EVENTS, makeOpaqueAlias } from './session-report.js';
 import { OrganizationPlanManager, validateV2Plan, findTaskDependencyCycle } from './organization-plan.js';
 import {
   ReviewSessionManager,
@@ -123,6 +154,8 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     maxCompositeOutputBytes = DEFAULT_MAX_COMPOSITE_OUTPUT_BYTES,
     localProviders = [],
     lazyBootstrap = false,
+    sharedResourceAccount = null,
+    hostMaxConcurrent = null,
   } = config;
 
   const adapter = new DshAdapter(ctx);
@@ -190,6 +223,21 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     },
   });
 
+  const resolvedMode = createEffectiveSnapshot(config, { strict: false });
+  const sourceLedger = new ExternalSourceLedger();
+  const workBatch = new WorkBatchManager({
+    maxManagedConcurrent: resolvedMode.maxManagedConcurrent ?? 3,
+    defaultPreference: resolvedMode.resourcePreference ?? 'balanced',
+    advisorSuggestions: resolvedMode.advisorSuggestions ?? 'onDemand',
+    account: sharedResourceAccount ?? null,
+  });
+  if (!sharedResourceAccount && Number.isInteger(hostMaxConcurrent)) {
+    workBatch.account.updateEffectiveCap({ hostMaxConcurrent });
+  }
+  const sessionReport = new SessionReportBuffer({
+    diagnostics: resolvedMode.diagnostics ?? 'summary',
+  });
+
   const organization = new OrganizationInterface({
     adapter,
     registry,
@@ -207,9 +255,12 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     modelRouter,
     eventLedger,
     hostExecutor,
+    sourceLedger,
+    workBatch,
+    sessionReport,
+    effectiveSettings: resolvedMode,
   });
 
-  const resolvedMode = resolveMode(config, { strict: false });
   const mountedMetaTools = organization.mountMetaTools({ single: resolvedMode.singleEntry, workMode: resolvedMode.workMode });
   mountOptionalTools(adapter, registry, localProviders);
 
@@ -221,14 +272,22 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     const messages = [...(decision.messages ?? [])];
     contextBridge.updateUsage(messages);
 
-    if (injectL0Overview && !l0Injected && resolvedMode.promptPolicy.injectStartupNote) {
-      const l0 = awareness.getL0Overview({ workMode: resolvedMode.workMode });
-      knowledge.ensureLoaded?.();
+    const alreadyHasCatalog = messages.some((m) => m?.source?.kind === 'gih-dsh' && m?.source?.form === 'catalog');
+    if (injectL0Overview && !l0Injected && !alreadyHasCatalog && resolvedMode.promptPolicy.injectStartupNote && resolvedMode.promptPolicy.startupNote) {
+      const note = resolvedMode.promptPolicy.startupNote;
       messages.unshift({
         role: 'user',
-        content: `<system-reminder>\n${l0.overview}\n[已索引 ${l0.stats.totalCapabilities} 项能力 / ${l0.stats.domainCount} 领域，${knowledge.entries.size} 篇组织知识 / ${getDisciplineCount()} 学科，${discoveredSkills.skills.length} 项可选技能]\n</system-reminder>`,
+        source: { kind: 'gih-dsh', form: 'catalog' },
+        content: `<system-reminder>\n${note}\n</system-reminder>`,
       });
       l0Injected = true;
+      sessionReport.record({
+        step: adapter.stepCounter,
+        kind: 'orientation',
+        source: 'gih-dsh',
+        outcome: 'emitted',
+        evidenceLevel: 'runtime_loaded',
+      });
     }
 
     if (enableProactiveHints && payload?.userText) {
@@ -395,6 +454,10 @@ export function createGihRuntime(ctx, config = {}, shared = null) {
     experience,
     guard,
     organization,
+    sourceLedger,
+    workBatch,
+    sessionReport,
+    effectiveSettings: resolvedMode,
     algebra,
     mountedMetaTools,
     getInspectorSnapshot,
@@ -442,7 +505,50 @@ export {
   checkComposition,
   registerLocalProvider,
   resolveMode,
+  createEffectiveSnapshot,
   validateWorkMode,
+  RESOURCE_PREFERENCE_VALUES,
+  RESOURCE_PREFERENCE_LABELS,
+  RESOURCE_PREFERENCE_LABELS_EN,
+  RESOURCE_PREFERENCE_ORIENTATION_LABELS,
+  RESOURCE_PREFERENCE_OBJECTIVES,
+  ORIENTATION_VALUES,
+  EXTERNAL_SUGGESTIONS_VALUES,
+  ADVISOR_SUGGESTIONS_VALUES,
+  DIAGNOSTICS_VALUES,
+  MAX_MANAGED_CONCURRENT_LIMITS,
+  ORIENTATION_MAX_BYTES,
+  PREFERENCE_BUTTON_ACTIONS,
+  PREFERENCE_NEXT_BY_CURRENT,
+  validateResourcePreference,
+  validateOrientation,
+  validateExternalSuggestions,
+  validateAdvisorSuggestions,
+  validateDiagnostics,
+  validateMaxManagedConcurrent,
+  nextResourcePreference,
+  getPreferenceObjectives,
+  resolveExplorationSettings,
+  buildOrientationText,
+  analyzeQuery,
+  buildDocumentProfile,
+  evaluateCandidateMatch,
+  MethodCatalog,
+  buildOpportunityCards,
+  buildExternalDiscoveryView,
+  ExternalSourceLedger,
+  DSH_WEB_TOOLS,
+  sanitizePublicUrl,
+  inspectUntrustedWebText,
+  probeHostWebCapabilities,
+  ResourceAccount,
+  UNIT_STATES,
+  canonicalizeWriteTarget,
+  writeTargetsOverlap,
+  WorkBatchManager,
+  SessionReportBuffer,
+  MAX_SESSION_REPORT_EVENTS,
+  makeOpaqueAlias,
   WORK_MODE_VALUES,
   WORK_MODE_COPY,
   JUDGMENT_INDEPENDENCE_PRINCIPLE,

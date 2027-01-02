@@ -1,14 +1,21 @@
 /**
- * Capability Awareness & Progressive Disclosure Engine (L0 - L5, GIH-DSH v3.1).
- * Keeps active model context lean while allowing the model to discover and learn
- * capabilities on demand. Never injects mandatory startup workflows or keyword-based
- * task routers.
+ * Capability Awareness & Progressive Disclosure Engine (L0 - L5, GIH-DSH v3.3).
+ *
+ * - Unified `cap_discover` entry supporting `view`: `tools` | `opportunities` | `methods` | `external`.
+ * - General-purpose bilingual qualification gating (`src/relevance.js`) preventing stray
+ *   single-character CJK false positives while preserving exact ID, alias, and browse semantics.
+ * - Strict cursor binding across normalized query, filters, view, catalogRevision, and visibility.
  */
 
 import { BM25Index } from './bm25.js';
-import { WORK_MODE_COPY } from './work-mode.js';
+import { WORK_MODE_COPY, JUDGMENT_INDEPENDENCE_PRINCIPLE } from './work-mode.js';
+import { buildOrientationText } from './exploration-policy.js';
+import { analyzeQuery, buildDocumentProfile, evaluateCandidateMatch } from './relevance.js';
+import { MethodCatalog, buildOpportunityCards, buildExternalDiscoveryView } from './resource-discovery.js';
 
 export const L0_ENVIRONMENT_OVERVIEW = WORK_MODE_COPY.guided.preStepNote;
+export const DISCOVERY_INDEX_VERSION = 'v3.3.0';
+export const VALID_DISCOVERY_VIEWS = Object.freeze(['tools', 'opportunities', 'methods', 'external']);
 
 function encodeCursor(rev, off, fp) {
   return Buffer.from(JSON.stringify({ rev, off, fp }), 'utf8').toString('base64url');
@@ -35,13 +42,20 @@ function decodeCursor(cursor) {
 }
 
 export class CapabilityAwareness {
-  constructor(registry, { enableProactiveHints = false } = {}) {
+  constructor(registry, { enableProactiveHints = false, methodCatalog = null } = {}) {
     this.registry = registry;
     this.enableProactiveHints = enableProactiveHints;
-    this.index = new BM25Index({ singleCharWeight: 0.18 });
+    this.index = new BM25Index({ singleCharWeight: 0.12 });
+    this.profiles = new Map();
+    this.methodCatalog = methodCatalog ?? new MethodCatalog();
     this.dirty = true;
+    this.visibilityRevision = 0;
     this._unsubscribe = this.registry.onChange((reason) => {
-      if (reason !== 'state') this.dirty = true;
+      if (reason === 'state') {
+        this.visibilityRevision += 1;
+      } else {
+        this.dirty = true;
+      }
     });
   }
 
@@ -51,33 +65,37 @@ export class CapabilityAwareness {
 
   _rebuild() {
     this.index.clear();
+    this.profiles.clear();
     // Browse bound providers first when there is no search text, with deterministic ID tie-breaking.
     const ordered = this.registry.list().slice().sort((a, b) =>
       Number(a.binding === 'reference') - Number(b.binding === 'reference') || a.id.localeCompare(b.id)
     );
     for (const cap of ordered) {
+      const profile = buildDocumentProfile(cap);
+      this.profiles.set(cap.id, profile);
       this.index.addDocument(
         cap.id,
         [
-          { text: cap.id, weight: 3 },
+          { text: cap.id, weight: 3.5 },
           { text: cap.name, weight: 3 },
           { text: cap.domain, weight: 2 },
           { text: cap.purpose, weight: 2 },
           { text: cap.applicability, weight: 1.5 },
-          { text: cap.alternatives.join(' '), weight: 1 },
+          { text: (cap.alternatives ?? []).join(' '), weight: 1.2 },
           { text: cap.source, weight: 1 },
         ],
-        cap
+        cap,
+        profile
       );
     }
     this.index.build();
     this.dirty = false;
   }
 
-  /** L0: Ultra-compact neutral environment overview (< 120 tokens). */
-  getL0Overview({ workMode = 'guided' } = {}) {
+  /** L0: Ultra-compact neutral environment overview. */
+  getL0Overview({ workMode = 'guided', resourcePreference = 'balanced' } = {}) {
     const domains = this.registry.getDomainsSummary();
-    const copy = WORK_MODE_COPY[workMode]?.preStepNote ?? L0_ENVIRONMENT_OVERVIEW;
+    const copy = buildOrientationText({ workMode, resourcePreference });
     return {
       level: 'L0',
       overview: copy,
@@ -89,18 +107,143 @@ export class CapabilityAwareness {
     };
   }
 
-  /** L1 / L2: Search capability map and return concise summaries without flooding context. */
+  /**
+   * L1 / L2: Unified discovery entry (`tools` | `opportunities` | `methods` | `external`).
+   */
   discover({
     query = '',
+    view = 'tools',
     domain,
     kind,
     installedOnly = false,
     limit = 8,
     cursor = null,
     declaredInCurrentStep = null,
+    workMode = 'guided',
+    resourcePreference = 'balanced',
+    externalSuggestions = 'onDemand',
+    advisorSuggestions = 'onDemand',
+    networkForbidden = false,
+    sourceLedger = null,
+    agentId = null,
+    webReadiness = null,
   } = {}) {
+    const activeView = view ?? 'tools';
+    if (!VALID_DISCOVERY_VIEWS.includes(activeView)) {
+      return {
+        ok: false,
+        code: 'INVALID_VIEW',
+        error: `Invalid view '${String(activeView)}'. Expected one of: ${VALID_DISCOVERY_VIEWS.join(', ')}.`,
+        level: 'L1-L2',
+        capabilities: [],
+        returned: 0,
+        totalMatched: 0,
+        hasMore: false,
+        nextCursor: null,
+      };
+    }
+
+    // Parameter conflict check: installedOnly=true is incompatible with non-tool views.
+    if (installedOnly && (activeView === 'methods' || activeView === 'external')) {
+      return {
+        ok: false,
+        code: 'PARAMETER_CONFLICT',
+        error: `installedOnly=true applies only to bound tools and cannot be combined with view='${activeView}'.`,
+        level: 'L1-L2',
+        view: activeView,
+        capabilities: [],
+        returned: 0,
+        totalMatched: 0,
+        hasMore: false,
+        nextCursor: null,
+      };
+    }
+
+    // view='methods': advisory cross-domain perspectives & falsification checks (no executable permission).
+    if (activeView === 'methods') {
+      const mFp = JSON.stringify([String(query || '').trim().toLowerCase(), 'methods', DISCOVERY_INDEX_VERSION]);
+      let mOffset = 0;
+      if (cursor != null) {
+        const parsed = decodeCursor(cursor);
+        if (!parsed || parsed.rev !== 0 || parsed.fp !== mFp) {
+          return {
+            ok: false,
+            code: 'STALE_CURSOR',
+            error: 'Discovery cursor is invalid or stale for methods view. Restart without cursor.',
+            level: 'L1-L2',
+            view: 'methods',
+            query,
+            matchQuality: 'none',
+            totalMatched: 0,
+            returned: 0,
+            hasMore: false,
+            nextCursor: null,
+            capabilities: [],
+            methodsTotalMatched: 0,
+            methodsReturned: 0,
+            methods: [],
+          };
+        }
+        mOffset = parsed.off;
+      }
+      const mLimit = Math.max(1, Math.min(12, limit));
+      const mRes = this.methodCatalog.search(query, { limit: mLimit, offset: mOffset });
+      const mNextOffset = mOffset + mRes.returned;
+      const mHasMore = mNextOffset < mRes.totalMatched;
+      return {
+        level: 'L1-L2',
+        view: 'methods',
+        query,
+        matchQuality: mRes.matchQuality,
+        totalMatched: 0,
+        returned: 0,
+        hasMore: mHasMore,
+        nextCursor: mHasMore ? encodeCursor(0, mNextOffset, mFp) : null,
+        capabilities: [],
+        methodsTotalMatched: mRes.totalMatched,
+        methodsReturned: mRes.returned,
+        methods: mRes.items,
+        note: '方法卡仅提供可迁移视角与检查思路，不代表已安装工具或执行权限，不能送入 activate_tools。',
+      };
+    }
+
+    // view='external': read-only host web availability & query suggestions (zero network calls).
+    if (activeView === 'external') {
+      const ext = buildExternalDiscoveryView({
+        query,
+        declaredToolNames: declaredInCurrentStep,
+        hostToolRegistry: this.registry,
+        webReadiness,
+        externalSuggestions,
+        networkForbidden,
+        sourceLedger,
+        agentId,
+      });
+      return {
+        ...ext,
+        query,
+        matchQuality: ext.anyReady ? 'partial' : 'none',
+        totalMatched: 0,
+        returned: 0,
+        hasMore: false,
+        nextCursor: null,
+        capabilities: [],
+      };
+    }
+
+    // view='tools' or view='opportunities'
     if (this.dirty) this._rebuild();
-    const fp = JSON.stringify([query, domain ?? null, kind ?? null, Boolean(installedOnly)]);
+    const qInfo = analyzeQuery(query);
+    const visibilityKey = this.visibilityRevision;
+    const fp = JSON.stringify([
+      qInfo.normalized,
+      domain ?? null,
+      kind ?? null,
+      Boolean(installedOnly),
+      activeView,
+      visibilityKey,
+      DISCOVERY_INDEX_VERSION,
+    ]);
     let offset = 0;
 
     if (cursor != null) {
@@ -109,10 +252,12 @@ export class CapabilityAwareness {
         return {
           ok: false,
           code: 'STALE_CURSOR',
-          error: 'Discovery cursor is invalid or stale after catalog changes. Restart without cursor.',
+          error: 'Discovery cursor is invalid or stale after catalog/filter/scope changes. Restart without cursor.',
           level: 'L1-L2',
+          view: activeView,
           query,
           catalogRevision: this.registry.catalogRevision,
+          matchQuality: 'none',
           totalMatched: 0,
           returned: 0,
           hasMore: false,
@@ -123,43 +268,96 @@ export class CapabilityAwareness {
       offset = parsed.off;
     }
 
-    const page = this.index.searchPage(query, {
+    const page = this.index.searchPage(qInfo.normalized, {
       limit,
       offset,
-      // Prefer a similarly relevant binding over a catalog note, before pagination.
+      extraTerms: qInfo.expandedAliases,
+      evaluate: (_cap, profile) => evaluateCandidateMatch(qInfo, profile),
       boost: (cap) => (cap.binding === 'reference' ? 0.75 : 1),
       filter: (cap) => {
         if (domain && cap.domain !== domain) return false;
         if (kind && cap.kind !== kind) return false;
-        if (installedOnly && !cap.state.installed) return false;
+        if (installedOnly && (!cap.state.installed || cap.binding === 'reference')) return false;
         return true;
       },
     });
 
     const nextCursor = page.hasMore ? encodeCursor(this.registry.catalogRevision, page.nextOffset, fp) : null;
 
+    let matchQuality;
+    if (qInfo.isEmpty) {
+      matchQuality = 'browse';
+    } else if (page.items.length === 0) {
+      matchQuality = 'none';
+    } else {
+      const topStrength = page.items[0]?.match?.strength ?? 'partial';
+      matchQuality = topStrength === 'strong' ? 'strong' : 'partial';
+    }
+
+    const capabilities = page.items.map(({ score, item, match }) => ({
+      id: item.id,
+      name: item.name,
+      domain: item.domain,
+      kind: item.kind,
+      score,
+      purpose: item.purpose,
+      state: { ...item.state },
+      binding: item.binding ?? 'custom',
+      trust_tier: item.trust_tier,
+      lifecycle: buildLifecycle(item, declaredInCurrentStep),
+      availability: availabilityCategory(item, declaredInCurrentStep),
+      next: usageHint(item, declaredInCurrentStep),
+      matchReasons: match?.matchReasons ?? (qInfo.isEmpty ? ['browse'] : ['phrase_match']),
+      ...(match?.matchNote ? { matchNote: match.matchNote } : {}),
+    }));
+
+    // Build optional opportunity cards (strictly separate from `capabilities` and `totalMatched`).
+    const shouldBuildOpportunities =
+      !installedOnly &&
+      !qInfo.isEmpty &&
+      (activeView === 'opportunities' || workMode !== 'autonomous');
+
+    let opportunities = [];
+    if (shouldBuildOpportunities) {
+      const methodSearch = this.methodCatalog.search(qInfo.normalized, { limit: 3 });
+      const externalAvailable =
+        externalSuggestions === 'onDemand' &&
+        !networkForbidden &&
+        declaredInCurrentStep instanceof Set &&
+        (declaredInCurrentStep.has('web_search') || declaredInCurrentStep.has('web_fetch'));
+      opportunities = buildOpportunityCards({
+        query: qInfo.normalized,
+        methodResults: methodSearch.items,
+        toolMatchQuality: matchQuality,
+        workMode,
+        resourcePreference,
+        explicitOpportunitiesView: activeView === 'opportunities',
+        externalAvailable,
+        externalSuggestions,
+        advisorSuggestions,
+      });
+    }
+
+    const rewriteHint =
+      matchQuality === 'none' && !qInfo.isEmpty
+        ? '未找到匹配工具。可改按具体格式、目标输出或验证焦点重写查询，或传 view="methods" 查找检查视角，也可直接求解。'
+        : null;
+
     return {
       level: 'L1-L2',
+      view: activeView,
       query,
+      matchQuality,
       totalMatched: page.totalMatched,
       returned: page.returned,
       hasMore: page.hasMore,
       nextCursor,
       catalogRevision: this.registry.catalogRevision,
-      capabilities: page.items.map(({ score, item }) => ({
-        id: item.id,
-        name: item.name,
-        domain: item.domain,
-        kind: item.kind,
-        score,
-        purpose: item.purpose,
-        state: { ...item.state },
-        binding: item.binding ?? 'custom',
-        trust_tier: item.trust_tier,
-        lifecycle: buildLifecycle(item, declaredInCurrentStep),
-        availability: availabilityCategory(item, declaredInCurrentStep),
-        next: usageHint(item, declaredInCurrentStep),
-      })),
+      capabilities,
+      ...(opportunities.length > 0 || activeView === 'opportunities'
+        ? { opportunities, opportunitiesReturned: opportunities.length }
+        : {}),
+      ...(rewriteHint ? { rewriteHint } : {}),
     };
   }
 
@@ -206,7 +404,6 @@ export class CapabilityAwareness {
     return {
       level: 'L3',
       ...base,
-      // Keep the v2 property for compatibility, but never invent an interface.
       authoritative_contract: {
         status: cap.binding === 'reference' ? 'reference_only' : 'registered',
         callable_name: cap.binding === 'reference' ? null : cap.id,
@@ -251,12 +448,9 @@ export class CapabilityAwareness {
   }
 
   /**
-   * Non-coercive, diagnostic-only context hint helper (GIH-DSH v3.1).
-   *
-   * Never scans user prose with domain regexes or prescribes mandatory startup steps.
-   * Returns null unless diagnostic context or explicit help is requested while enabled.
+   * Non-coercive, diagnostic-only context hint helper.
    */
-  suggestForContext(_userPromptText, { diagnostic = null, explicitHelp = false, workMode = 'guided' } = {}) {
+  suggestForContext(_userPromptText, { diagnostic = null, explicitHelp = false, workMode = 'guided', resourcePreference = 'balanced' } = {}) {
     if (!this.enableProactiveHints) return null;
     if (workMode === 'autonomous' || workMode === 'single' || workMode === 'off') return null;
 
@@ -275,7 +469,7 @@ export class CapabilityAwareness {
     }
 
     if (explicitHelp) {
-      const note = WORK_MODE_COPY[workMode]?.preStepNote ?? '';
+      const note = buildOrientationText({ workMode, resourcePreference, includeJudgmentPrinciple: true, judgmentPrinciple: JUDGMENT_INDEPENDENCE_PRINCIPLE });
       if (!note) return null;
       return {
         advisoryOnly: true,

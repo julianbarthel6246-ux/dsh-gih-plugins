@@ -15,6 +15,10 @@ jobs:
           node-version: '24.24.0'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Build client bundle and ensure zero tracked drift
+        run: |
+          npm run build:client
+          git diff --exit-code -- lib/client.js
       - run: npm run verify
       - name: Run DSH component tests against DSH 0.3.0-rc.5
         run: |
