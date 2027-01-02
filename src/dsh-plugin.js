@@ -15,14 +15,21 @@ import {
   attachPeerMetadataHost,
   buildToolNameMap,
   classifyNativeFsMutationTool,
+  detectHostVersion,
   isNativeSubagentTool,
   parsePeerMetadata,
+  probeHostRuntimeCapabilities,
   snapshotScopeToolNames,
 } from './runtime/host-bindings.js';
 import { NativeCorrelationManager } from './runtime/correlation.js';
 import { RuntimeAdmissionController } from './runtime/admission.js';
+import { RuntimeSignalTracker } from './runtime/signals.js';
+import { ProjectMemoryStore } from './runtime/project-memory.js';
+import { RuntimeStatusTracker, formatHumanStatus } from './runtime/status.js';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
+
+const PLUGIN_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 function extractSchemaDiagnostic(errorMessage) {
   if (typeof errorMessage !== 'string') return null;
@@ -115,6 +122,30 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   });
   const peerDescriptors = new Map();
   const correlation = new NativeCorrelationManager({ pluginEpoch: 1 });
+  const statusTracker = new RuntimeStatusTracker({
+    enabled: initialMode.localTrace !== 'off',
+  });
+  const signals = new RuntimeSignalTracker({
+    enabled: initialMode.runtimeHints !== 'off',
+    onHintEmitted: (agentId, record) => {
+      statusTracker.recordIntervention(agentId, {
+        kind: 'signal',
+        source: 'gih:runtime',
+        actor: agentId,
+        decision: 'emitted',
+        code: record.kind,
+        evidence: 'runtime_loaded',
+      });
+    },
+  });
+  const storageFacility = () => {
+    const storageSvc = getSvc('storage');
+    return storageSvc?.domain ?? getSvc('storageDomain') ?? null;
+  };
+  let projectMemory = new ProjectMemoryStore({
+    mode: initialMode.projectMemory ?? 'off',
+    storageDomain: initialMode.projectMemory === 'project' ? storageFacility() : null,
+  });
   const runtimeInterventions = new Map(); // rootId -> bounded ring buffer (max 256)
   const recordIntervention = (rootId, entry) => {
     const key = String(rootId ?? 'default');
@@ -125,13 +156,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     }
     list.push({ seq: list.length + 1, ts: Date.now(), ...entry });
     if (list.length > 256) list.shift();
+    statusTracker.recordIntervention(key, entry);
   };
   const admission = new RuntimeAdmissionController({
     requestedMode: initialMode.runtimeIntegration ?? 'observe',
     maxManagedConcurrent: initialMode.maxManagedConcurrent ?? 10,
     correlation,
     onIntervention: recordIntervention,
+    onMutation: (rootId, mutatedKeys) => {
+      if (mutatedKeys?.length) {
+        signals.recordArtifactInvalidated(rootId, { label: 'modified file' });
+      }
+    },
   });
+  const hostVersion = detectHostVersion(ctx);
+  let statusCommandName = null;
   correlation.onRunSettled = (runRec) => {
     if (runRec?.rootSessionId && runRec?.runId) {
       admission.releaseTaskLeasesByRun(runRec.rootSessionId, runRec.runId);
@@ -174,6 +213,18 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       requestedMode: live.runtimeIntegration ?? 'observe',
       maxManagedConcurrent: live.maxManagedConcurrent ?? 10,
     });
+    signals.setEnabled(live.runtimeHints !== 'off');
+    statusTracker.setEnabled(live.localTrace !== 'off');
+    if (live.projectMemory === 'project' && projectMemory.mode !== 'project') {
+      projectMemory = new ProjectMemoryStore({
+        mode: 'project',
+        storageDomain: storageFacility(),
+      });
+    } else if (live.projectMemory === 'off' && projectMemory.mode !== 'off') {
+      const old = projectMemory;
+      projectMemory = new ProjectMemoryStore({ mode: 'off', storageDomain: null });
+      void old.close();
+    }
     return live;
   };
 
@@ -399,7 +450,13 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         return status;
       }
       if (name === 'ctx_manage' && args.action === 'status') {
-        return { ...rt.contextBridge.getContextStatus(), scope: 'estimated_admitted_messages_only' };
+        const ctxStatus = rt.contextBridge.getContextStatus();
+        return {
+          ...ctxStatus,
+          scope: ctxStatus.measurementSource === 'host_token_meter'
+            ? 'host_token_meter_and_estimate'
+            : 'estimated_admitted_messages_only',
+        };
       }
       const declaredInCurrentStep = exec.toolStep
         ? new Set((exec.toolStep.declarations ?? []).map((d) => d.name))
@@ -533,6 +590,15 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       rt.organization.rootSessionId = rootIdFor(agent);
       rt.organization.correlation = correlation;
       rt.organization.admission = admission;
+      const compactionSvc = getSvc('compaction');
+      if (compactionSvc && typeof compactionSvc.compactNow === 'function') {
+        rt.contextBridge.compactionHandler = async () => compactionSvc.compactNow(agent, AbortSignal.timeout(30_000));
+      }
+      rt.contextBridge.tokenPressureProvider = () => {
+        const tm = getSvc('tokenMeter');
+        if (!tm || typeof tm.contextPressure !== 'function' || !agent?.session) return null;
+        return tm.contextPressure(agent.session);
+      };
       if (agent?.id) {
         rt.workBatch.rootSessionId = agent.id;
         rt.workBatch.account.rootSessionId = agent.id;
@@ -871,6 +937,22 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       admission.settleToken(exec.token, { isError: Boolean(result?.isError) });
       correlation.settleDispatchToken(exec.token);
     }
+    if (exec?.agent) {
+      const rootId = rootIdFor(exec.agent);
+      if (owned.has(exec.definition)) {
+        statusTracker.recordGihToolCall(rootId);
+      } else {
+        statusTracker.recordNativeToolCall(rootId);
+      }
+      const errCode = result?.error?.info?.code ?? result?.error?.code ?? null;
+      const errSig = result?.isError ? (errCode ?? String(result?.error?.message ?? 'error').slice(0, 48)) : null;
+      signals.recordToolResult(exec.agent.id ?? rootId, {
+        toolName: exec.name,
+        isError: Boolean(result?.isError),
+        errorCode: errCode,
+        errorSignature: errSig,
+      });
+    }
     const start = times.get(exec.token);
     times.delete(exec.token);
     const traceId = traceTokens.get(exec.token) ?? null;
@@ -1155,6 +1237,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (rt) {
       rt.adapter.advanceStep();
       rt.contextBridge.estimatedUsedTokens = estimate;
+      signals.advanceStep(agent?.id ?? 'default', steps);
+    } else if (agent?.id) {
+      signals.advanceStep(agent.id, steps);
     }
 
     let noteText = '';
@@ -1190,6 +1275,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
 
     if (!noteText) return decision;
     noteText = toolNameMap.rewriteGihTemplate(noteText);
+    statusTracker.recordOrientationPrepared(rootIdFor(agent));
     if (rt) {
       rt.sessionReport?.record({
         step: steps,
@@ -1218,7 +1304,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         admission.disposeRoot(rootId);
         correlation.disposeRoot(rootId);
         runtimeInterventions.delete(rootId);
+        statusTracker.disposeRoot(rootId);
       }
+      signals.disposeAgent(agent?.id ?? 'default');
     }
     sessions.delete(agent);
     agentModes.delete(agent);
@@ -1233,7 +1321,31 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     }
   });
 
-  // Child boundary injection via DSH systemPrompt.context (no parent prompt or secret leakage).
+  // Observe committed host compaction events (never fabricate compaction counts).
+  ctx.on('session/event', (session, event) => {
+    if (!event || !session?.id) return;
+    if (event.type === 'compaction/summary' || event.type === 'compaction/end') {
+      const targetAgent = [...activeAgents].find((a) => a?.session?.id === session.id || a?.id === session.id) ?? null;
+      const s = targetAgent ? sessions.get(targetAgent) : null;
+      const hasPinned = Boolean(s?.rt?.contextBridge?.workingMemory && [...s.rt.contextBridge.workingMemory.values()].some((v) => v?.pinned));
+      const hasPlan = Boolean(s?.rt?.organization?.planManager?.plans?.size > 0);
+      const agentKey = targetAgent?.id ?? session.id;
+      signals.recordHostCompaction(agentKey, {
+        hasActiveContract: hasPinned || hasPlan || true,
+        summaryNote: event.type === 'compaction/summary' ? 'summary committed.' : 'compaction ended.',
+      });
+      statusTracker.recordIntervention(rootIdFor(targetAgent ?? { id: session.id }), {
+        kind: 'compaction',
+        source: 'session/event',
+        actor: agentKey,
+        decision: 'observed',
+        code: event.type === 'compaction/summary' ? 'COMPACTION_SUMMARY' : 'COMPACTION_END',
+        evidence: 'host_observed',
+      });
+    }
+  });
+
+  // Child boundary injection + mid-task dynamic runtime signals via DSH systemPrompt.context.
   ctx.inject(['systemPrompt'], (scope) => {
     if (typeof scope.systemPrompt?.context !== 'function') return;
     scope.systemPrompt.context({
@@ -1243,6 +1355,95 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       required: false,
       text: ({ agent }) => correlation.renderChildBoundaryContext(agent),
     });
+    scope.systemPrompt.context({
+      name: 'gih:runtime',
+      order: 128,
+      interpolate: false,
+      required: false,
+      text: ({ agent }) => signals.render(agent?.id ?? 'default'),
+    });
+  });
+
+  // Human-facing /gih-status slash command (NEVER a 10th model tool!).
+  const buildStatusForAgent = (agent) => {
+    const liveMode = syncAdmissionPolicy();
+    const rootId = rootIdFor(agent);
+    const rootSession =
+      sessions.get(agent)?.rt ??
+      [...activeAgents].map((a) => sessions.get(a)?.rt).find((r) => r?.organization?.rootSessionId === rootId) ??
+      null;
+    const probe = probeHostRuntimeCapabilities(ctx, agent, {
+      effectiveMode: admission.getEffectiveMode(liveMode.runtimeIntegration),
+      hostVersion,
+    });
+    let tokenPressure = null;
+    const tm = getSvc('tokenMeter');
+    if (tm && typeof tm.contextPressure === 'function' && agent?.session) {
+      try {
+        tokenPressure = tm.contextPressure(agent.session);
+      } catch {
+        tokenPressure = null;
+      }
+    }
+    const qualWin = rootSession?.workBatch?.getLatestQualificationWindow?.(null, { complete: true }) ?? null;
+    return statusTracker.buildSnapshot({
+      rootId,
+      pluginVersion: PLUGIN_VERSION,
+      hostVersion: probe.hostVersion,
+      epoch: admission.policyGen,
+      mode: liveMode.workMode,
+      resourcePreference: liveMode.resourcePreference,
+      requested: liveMode.runtimeIntegration,
+      effective: admission.getEffectiveMode(liveMode.runtimeIntegration),
+      coverage: probe.coverage,
+      nativeRuns: correlation.getStats(rootId),
+      memory: projectMemory.getStatusString(),
+      firstQualifiedMs: qualWin?.firstQualifiedDeliveryMs ?? null,
+      toolNaming: toolNameMap.toSummary(),
+      hints: signals.getHistory(agent?.id ?? rootId),
+      tokenPressure,
+      mcpServers: probe.mcpServers,
+      teamEnabled: probe.teamEnabled,
+    });
+  };
+
+  ctx.inject(['commands'], (scope) => {
+    if (typeof scope.commands?.register !== 'function') return;
+    const candidates = ['gih-status', 'gih-runtime-status'];
+    for (const cmdName of candidates) {
+      try {
+        scope.commands.register({
+          definitionId: `@gih-dsh/bundle:${cmdName}`,
+          name: cmdName,
+          description: 'Show GIH-DSH runtime status, coverage boundaries, and interventions (human-only)',
+          input: { hint: '[json|clear-memory]' },
+          recordInput: false,
+          handler: async (invocation) => {
+            const arg = (invocation.rawInput ?? '').trim().toLowerCase();
+            if (arg === 'clear-memory') {
+              const wd = getSvc('workingDirectory');
+              const rootDir = wd?.get?.(invocation.agent) ?? process.cwd();
+              const cleared = await projectMemory.clearProject(rootDir);
+              return {
+                kind: 'success',
+                text: cleared.ok
+                  ? `Cleared ${cleared.cleared} project memory entries (epoch=${cleared.memoryEpoch}).`
+                  : `Project memory not cleared (${cleared.code}).`,
+              };
+            }
+            const snap = buildStatusForAgent(invocation.agent);
+            if (arg === 'json') {
+              return { kind: 'success', text: JSON.stringify(snap, null, 2) };
+            }
+            return { kind: 'success', text: formatHumanStatus(snap) };
+          },
+        });
+        statusCommandName = cmdName;
+        break;
+      } catch {
+        // Collision with peer plugin command: try fallback name without hijacking peer.
+      }
+    }
   });
 
   if (initialMode.skillPolicy.registerSkills) {
@@ -1296,6 +1497,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     peerDescriptors.clear();
     admission.dispose();
     correlation.dispose();
+    signals.dispose();
+    statusTracker.dispose();
+    void projectMemory.close();
     runtimeInterventions.clear();
     shared.dispose();
     for (const agent of activeAgents) {

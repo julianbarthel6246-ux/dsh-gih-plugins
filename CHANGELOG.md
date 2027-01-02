@@ -1,3 +1,10 @@
+# 3.4.0-rc.1 · 原生执行控制、多智能体真实绑定、插件共存与运行时可观测性（候选版）
+
+- **W0 缺陷修复（`src/work-batch.js`、`src/dsh-plugin.js`、`src/organization-interface.js`、`src/session-report.js`）**：移除 `_resolveUnitKeyForHostEvent` 中的 `candidates[0]` 猜绑逻辑与 `activeAgents.size === 1` 回退（修复 `B1` 与 `C17`）；`preview_batch` 与 `reserve_batch` 共享纯函数 `evaluateTaskEligibility`（修复 `R3×2` 与 `R4`）；`time_quality` 截止时间改为必需任务传递前置闭包与拓扑 DP 下界计算（修复 `R5×2`）；`cap_discover` 按视图去重计数并记录 `suggestion`/`suggested`（修复 `R1`、`R2`）。
+- **W1 运行时配置、冲突避让与三层插件共存（`src/runtime/host-bindings.js`、`src/exploration-policy.js`、`src/work-mode.js`、`src/dsh-plugin.js`）**：新增高级设置 `runtimeIntegration`（`off`/`observe`/`protect`，默认 `observe`）、`runtimeHints`（`auto`/`off`）、`projectMemory`（`off`/`project`，默认 `off`）、`localTrace`（`off`/`session`）、`toolNaming`（`auto`/`prefixed`）；挂载前快照作用域工具名，实现 `P1` 同域冲突自动退避为 `gih_<name>` 并仅重写 GIH 自身模板；实现 `gih.peer.v1` 只读元数据校验与可选 Layer-3 适配器注册。
+- **W2–W3 原生子代理关联、子代理边界与文件/并发准入（`src/runtime/correlation.js`、`src/runtime/file-targets.js`、`src/runtime/admission.js`）**：Path A 通过 `AsyncLocalStorage` 在 `tools/execute` 精确绑定一次性票据，支持改名子代理工具与乱序完成；Path B 新增 `org_manage.prepare_native_batch` 生成合规短名与严格只读隔离 fail-closed（`GIH_ISOLATION_UNAVAILABLE`）；通过 `systemPrompt.context('gih:child-boundary')` 注入无泄漏边界说明；接入 DSH `tools/pre-execute` → `ctx.tools.guard`（用户审批后同步原子校验）→ `tools/execute`（`C16` 目标变更复检）→ `tools/result`（`C04` 单次释放），覆盖 `write`、`edit` 与 `apply_patch`（`moveTo` 全有或全无锁）。
+- **W4–W5 任务中动态信号、压缩/压力监测、可选项目记忆与 `/gih-status`（`src/runtime/signals.js`、`src/runtime/project-memory.js`、`src/runtime/status.js`、`src/client.js`、`lib/client.js`）**：通过 `gih:runtime` 注入有界动态提示（≤320B、每任务 ≤2 条、同类冷却 ≥6 步）；观察 `compaction/summary|end` 与 `tokenMeter.contextPressure`，修复 `compact` 返回 `null`/`busy` 误判；默认关闭的跨会话项目记忆仅走 DSH `storage.domain`（不可逆 HMAC 别名、100 条/30 天、删除/清空升代）；新增人工斜杠命令 `/gih-status`（非第 10 个模型工具），并在设置页高级区与检查器同步 v3.4 控件与运行态面板。
+
 # 3.3.1 · 默认与推荐配置更新
 
 - **统一默认与推荐档位为引导档（`src/client.js`、`lib/client.js`、`locale/*.json`）**：将工作模式卡片「推荐」徽标及中英文元数据由 `assisted`（辅助）移至 `guided`（引导），与默认档位保持一致。

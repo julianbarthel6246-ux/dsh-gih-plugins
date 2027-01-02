@@ -125,6 +125,7 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
       ephemeralTimeoutMs: rawGuard.ephemeralTimeoutMs ?? 5000,
       auditLog: rawGuard.auditLog ?? [],
     },
+    ...(snapshot.runtimeStatus ? { runtimeStatus: snapshot.runtimeStatus } : {}),
   };
 
   const guardBadgeClass = Object.hasOwn(GUARD_MODE_BADGE, data.guard.mode)
@@ -394,6 +395,7 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
         <button class="tab-btn" id="tab-blackboard" data-tab="blackboard" role="tab" aria-selected="false" aria-controls="panel-blackboard">Shared Blackboard</button>
         <button class="tab-btn" id="tab-experiences" data-tab="experiences" role="tab" aria-selected="false" aria-controls="panel-experiences">Experience Traces</button>
         <button class="tab-btn" id="tab-guard" data-tab="guard" role="tab" aria-selected="false" aria-controls="panel-guard">Guard &amp; Budget Audit</button>
+        <button class="tab-btn" id="tab-runtime" data-tab="runtime" role="tab" aria-selected="false" aria-controls="panel-runtime">Runtime Effectiveness</button>
       </nav>
       <div class="search-box">
         <input type="search" id="search-input" placeholder="Search / filter current tab..." aria-label="Filter items" />
@@ -406,6 +408,7 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
       <section class="panel" id="panel-blackboard" role="tabpanel" aria-labelledby="tab-blackboard"></section>
       <section class="panel" id="panel-experiences" role="tabpanel" aria-labelledby="tab-experiences"></section>
       <section class="panel" id="panel-guard" role="tabpanel" aria-labelledby="tab-guard"></section>
+      <section class="panel" id="panel-runtime" role="tabpanel" aria-labelledby="tab-runtime"></section>
     </main>
 
     <footer>Snapshot: ${escapeHtml(data.generatedAt)}</footer>
@@ -595,12 +598,61 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
         '</tbody></table>';
       }
 
+      function renderRuntime() {
+        const el = document.getElementById('panel-runtime');
+        const rt = snapshot.runtimeStatus || null;
+        if (!rt) {
+          el.innerHTML = '<div class="empty">Runtime effectiveness data not attached (offline snapshot).</div>';
+          return;
+        }
+        const cov = rt.coverage || {};
+        const runs = rt.nativeRuns || {};
+        const ivs = (rt.interventions || []).filter(matches);
+        const header =
+          '<div class="meta" style="margin-bottom:10px;">' +
+            '<span>integration: <strong>' + esc(rt.requested) + ' / ' + esc(rt.effective) + '</strong></span>' +
+            '<span>memory: <strong>' + esc(rt.memory) + '</strong></span>' +
+            '<span>gihToolCalls: <strong>' + esc(rt.gihToolCalls) + '</strong></span>' +
+            '<span>linkedDispatch: <strong>' + esc(runs.linkedDispatch || 0) + '</strong></span>' +
+            '<span>unknownRuns: <strong>' + esc(runs.unknown || 0) + '</strong></span>' +
+            '<span>billedExtraTokens: <strong>' + esc(rt.billedExtraTokens == null ? 'unknown' : rt.billedExtraTokens) + '</strong></span>' +
+            '<span>effectOnQuality: <strong>' + esc(rt.effectOnQuality == null ? 'unknown' : rt.effectOnQuality) + '</strong></span>' +
+          '</div>' +
+          '<div class="meta" style="margin-bottom:10px;">' +
+            '<span>write:' + esc(cov.write || 'not_covered') + '</span>' +
+            '<span>edit:' + esc(cov.edit || 'not_covered') + '</span>' +
+            '<span>apply_patch:' + esc(cov.apply_patch || 'not_covered') + '</span>' +
+            '<span>subagent:' + esc(cov.subagent || 'not_covered') + '</span>' +
+            '<span>shell:' + esc(cov.shell || 'not_covered') + '</span>' +
+            '<span>remote:' + esc(cov.remote || 'not_covered') + '</span>' +
+          '</div>';
+        if (!ivs.length) {
+          el.innerHTML = header + '<div class="empty">No matching runtime interventions.</div>';
+          return;
+        }
+        el.innerHTML = header + '<table><thead><tr><th>Seq</th><th>Offset</th><th>Kind</th><th>Source</th><th>Actor</th><th>Decision</th><th>Code</th><th>Evidence</th></tr></thead><tbody>' +
+          ivs.map((iv) => (
+            '<tr>' +
+              '<td><code>' + esc(iv.seq) + '</code></td>' +
+              '<td><code>' + esc(iv.offsetMs) + 'ms</code></td>' +
+              '<td>' + esc(iv.kind) + '</td>' +
+              '<td><code>' + esc(iv.source) + '</code></td>' +
+              '<td><code>' + esc(iv.actorAlias) + '</code></td>' +
+              '<td>' + statusBadge(iv.decision) + '</td>' +
+              '<td><code>' + esc(iv.code || '') + '</code></td>' +
+              '<td>' + esc(iv.evidence || 'unknown') + '</td>' +
+            '</tr>'
+          )).join('') +
+        '</tbody></table>';
+      }
+
       const tabRenderers = {
         capabilities: renderCapabilities,
         topology: renderTopology,
         blackboard: renderBlackboard,
         experiences: renderExperiences,
         guard: renderGuard,
+        runtime: renderRuntime,
       };
 
       function renderActive() {

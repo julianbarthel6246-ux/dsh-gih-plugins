@@ -25,14 +25,25 @@ import {
   EXTERNAL_SUGGESTIONS_VALUES,
   ADVISOR_SUGGESTIONS_VALUES,
   DIAGNOSTICS_VALUES,
+  RUNTIME_INTEGRATION_VALUES,
+  RUNTIME_HINTS_VALUES,
+  PROJECT_MEMORY_VALUES,
+  LOCAL_TRACE_VALUES,
+  TOOL_NAMING_VALUES,
   MAX_MANAGED_CONCURRENT_LIMITS,
   nextResourcePreference,
   getPreferenceObjectives,
+  resolveExplorationSettings,
   validateResourcePreference,
   validateOrientation,
   validateExternalSuggestions,
   validateAdvisorSuggestions,
   validateDiagnostics,
+  validateRuntimeIntegration,
+  validateRuntimeHints,
+  validateProjectMemory,
+  validateLocalTrace,
+  validateToolNaming,
   validateMaxManagedConcurrent,
 } from './exploration-policy.js';
 
@@ -90,6 +101,16 @@ export const CLIENT_LOCALES = Object.freeze({
     externalLabel: '外部资料建议（不授网权）',
     advisorLabel: '独立顾问建议（不自动派工）',
     diagnosticsLabel: '会话诊断摘要（仅内存）',
+    runtimeIntegrationLabel: '原生执行接入（保护为可选）',
+    runtimeHintsLabel: '任务中动态提示',
+    projectMemoryLabel: '跨会话项目记忆（默认关闭）',
+    localTraceLabel: '本地脱敏轨迹',
+    toolNamingLabel: '工具命名策略',
+    optProtect: '保护 (protect)',
+    optObserve: '仅观察 (observe)',
+    optProject: '按项目启用 (project)',
+    optSession: '当前会话 (session)',
+    optPrefixed: '强制 gih_ 前缀 (prefixed)',
     concurrentLabel: '受管并发上限（0–16，含顾问）',
     optAuto: '自动 (auto)',
     optOn: '开启 (on)',
@@ -143,6 +164,16 @@ export const CLIENT_LOCALES = Object.freeze({
     externalLabel: 'External suggestions (no network permission)',
     advisorLabel: 'Advisor suggestions (no auto-spawn)',
     diagnosticsLabel: 'Session diagnostics (memory only)',
+    runtimeIntegrationLabel: 'Native runtime integration',
+    runtimeHintsLabel: 'Mid-task dynamic hints',
+    projectMemoryLabel: 'Cross-session project memory',
+    localTraceLabel: 'Local redacted trace',
+    toolNamingLabel: 'Tool naming policy',
+    optProtect: 'Protect (protect)',
+    optObserve: 'Observe (observe)',
+    optProject: 'Project (project)',
+    optSession: 'Session (session)',
+    optPrefixed: 'Prefixed (gih_)',
     concurrentLabel: 'Max managed concurrency (0–16, incl. advisors)',
     optAuto: 'Auto',
     optOn: 'On',
@@ -184,6 +215,11 @@ const DEFAULT_CARD_SNAPSHOT = Object.freeze({
   externalSuggestions: 'onDemand',
   advisorSuggestions: 'onDemand',
   diagnostics: 'summary',
+  runtimeIntegration: 'observe',
+  runtimeHints: 'auto',
+  projectMemory: 'off',
+  localTrace: 'session',
+  toolNaming: 'auto',
   maxManagedConcurrent: MAX_MANAGED_CONCURRENT_LIMITS.default,
   injectL0Overview: true,
   invalidPreferenceNotice: false,
@@ -269,6 +305,11 @@ export class GihWorkModeController {
       externalSuggestions: resolved.externalSuggestions,
       advisorSuggestions: resolved.advisorSuggestions,
       diagnostics: resolved.diagnostics,
+      runtimeIntegration: resolved.runtimeIntegration ?? 'observe',
+      runtimeHints: resolved.runtimeHints ?? 'auto',
+      projectMemory: resolved.projectMemory ?? 'off',
+      localTrace: resolved.localTrace ?? 'session',
+      toolNaming: resolved.toolNaming ?? 'auto',
       maxManagedConcurrent: resolved.maxManagedConcurrent,
       injectL0Overview: value?.injectL0Overview !== false,
       invalidPreferenceNotice:
@@ -384,6 +425,11 @@ export class GihWorkModeController {
       externalSuggestions: [validateExternalSuggestions, 'INVALID_EXTERNAL_SUGGESTIONS', (c) => c.valid && Boolean(c.value)],
       advisorSuggestions: [validateAdvisorSuggestions, 'INVALID_ADVISOR_SUGGESTIONS', (c) => c.valid && Boolean(c.value)],
       diagnostics: [validateDiagnostics, 'INVALID_DIAGNOSTICS', (c) => c.valid && Boolean(c.value)],
+      runtimeIntegration: [validateRuntimeIntegration, 'INVALID_RUNTIME_INTEGRATION', (c) => c.valid && Boolean(c.value)],
+      runtimeHints: [validateRuntimeHints, 'INVALID_RUNTIME_HINTS', (c) => c.valid && Boolean(c.value)],
+      projectMemory: [validateProjectMemory, 'INVALID_PROJECT_MEMORY', (c) => c.valid && Boolean(c.value)],
+      localTrace: [validateLocalTrace, 'INVALID_LOCAL_TRACE', (c) => c.valid && Boolean(c.value)],
+      toolNaming: [validateToolNaming, 'INVALID_TOOL_NAMING', (c) => c.valid && Boolean(c.value)],
       maxManagedConcurrent: [validateMaxManagedConcurrent, 'INVALID_MAX_MANAGED_CONCURRENT', (c) => c.valid && c.value !== undefined],
       injectL0Overview: [(v) => ({ valid: typeof v === 'boolean' }), 'INVALID_INJECT_L0', (c) => c.valid],
     };
@@ -1378,6 +1424,96 @@ export function GihWorkModeCard(props = {}) {
           },
           DIAGNOSTICS_VALUES.map((v) =>
             R.createElement('option', { key: v, value: v }, t(v === 'summary' ? 'optSummary' : 'optOff'))
+          )
+        )
+      ),
+      R.createElement(
+        'label',
+        { className: 'gih-wm-field' },
+        t('runtimeIntegrationLabel'),
+        R.createElement(
+          'select',
+          {
+            className: 'gih-wm-control',
+            'data-gih-setting': 'runtimeIntegration',
+            value: state.runtimeIntegration ?? 'observe',
+            disabled: isDisabled,
+            onChange: (e) => onUpdate({ runtimeIntegration: e?.target?.value ?? 'observe' }),
+          },
+          RUNTIME_INTEGRATION_VALUES.map((v) =>
+            R.createElement('option', { key: v, value: v }, t(v === 'protect' ? 'optProtect' : v === 'observe' ? 'optObserve' : 'optOff'))
+          )
+        )
+      ),
+      R.createElement(
+        'label',
+        { className: 'gih-wm-field' },
+        t('runtimeHintsLabel'),
+        R.createElement(
+          'select',
+          {
+            className: 'gih-wm-control',
+            'data-gih-setting': 'runtimeHints',
+            value: state.runtimeHints ?? 'auto',
+            disabled: isDisabled,
+            onChange: (e) => onUpdate({ runtimeHints: e?.target?.value ?? 'auto' }),
+          },
+          RUNTIME_HINTS_VALUES.map((v) =>
+            R.createElement('option', { key: v, value: v }, t(v === 'auto' ? 'optAuto' : 'optOff'))
+          )
+        )
+      ),
+      R.createElement(
+        'label',
+        { className: 'gih-wm-field' },
+        t('projectMemoryLabel'),
+        R.createElement(
+          'select',
+          {
+            className: 'gih-wm-control',
+            'data-gih-setting': 'projectMemory',
+            value: state.projectMemory ?? 'off',
+            disabled: isDisabled,
+            onChange: (e) => onUpdate({ projectMemory: e?.target?.value ?? 'off' }),
+          },
+          PROJECT_MEMORY_VALUES.map((v) =>
+            R.createElement('option', { key: v, value: v }, t(v === 'project' ? 'optProject' : 'optOff'))
+          )
+        )
+      ),
+      R.createElement(
+        'label',
+        { className: 'gih-wm-field' },
+        t('localTraceLabel'),
+        R.createElement(
+          'select',
+          {
+            className: 'gih-wm-control',
+            'data-gih-setting': 'localTrace',
+            value: state.localTrace ?? 'session',
+            disabled: isDisabled,
+            onChange: (e) => onUpdate({ localTrace: e?.target?.value ?? 'session' }),
+          },
+          LOCAL_TRACE_VALUES.map((v) =>
+            R.createElement('option', { key: v, value: v }, t(v === 'session' ? 'optSession' : 'optOff'))
+          )
+        )
+      ),
+      R.createElement(
+        'label',
+        { className: 'gih-wm-field' },
+        t('toolNamingLabel'),
+        R.createElement(
+          'select',
+          {
+            className: 'gih-wm-control',
+            'data-gih-setting': 'toolNaming',
+            value: state.toolNaming ?? 'auto',
+            disabled: isDisabled,
+            onChange: (e) => onUpdate({ toolNaming: e?.target?.value ?? 'auto' }),
+          },
+          TOOL_NAMING_VALUES.map((v) =>
+            R.createElement('option', { key: v, value: v }, t(v === 'prefixed' ? 'optPrefixed' : 'optAuto'))
           )
         )
       ),

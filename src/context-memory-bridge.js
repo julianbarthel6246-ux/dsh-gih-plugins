@@ -6,12 +6,13 @@
  */
 
 export class ContextMemoryBridge {
-  constructor({ maxContextTokens = 128000, compactionHandler = null } = {}) {
+  constructor({ maxContextTokens = 128000, compactionHandler = null, tokenPressureProvider = null } = {}) {
     if (!Number.isFinite(maxContextTokens) || maxContextTokens <= 0) {
       throw new RangeError(`maxContextTokens must be a positive number, got ${maxContextTokens}`);
     }
     this.maxContextTokens = maxContextTokens;
     this.compactionHandler = compactionHandler;
+    this.tokenPressureProvider = tokenPressureProvider;
     this.estimatedUsedTokens = 0;
     this.workingMemory = new Map(); // key -> { value, pinned, version, scope, provenance, expiresAt, updatedAt }
     this.conflicts = []; // { key, previous, incoming, detectedAt, resolved }
@@ -59,7 +60,18 @@ export class ContextMemoryBridge {
 
   getContextStatus() {
     this._pruneExpired();
+    let hostPressure = null;
+    if (typeof this.tokenPressureProvider === 'function') {
+      try {
+        hostPressure = this.tokenPressureProvider() ?? null;
+      } catch {
+        hostPressure = null;
+      }
+    }
     const ratio = Number((this.estimatedUsedTokens / this.maxContextTokens).toFixed(4));
+    const hasHostPressure =
+      hostPressure &&
+      (typeof hostPressure.pressureTokens === 'number' || typeof hostPressure.contextWindow === 'number');
     return {
       activeBranch: this.activeBranch,
       estimatedUsedTokens: this.estimatedUsedTokens,
@@ -69,7 +81,15 @@ export class ContextMemoryBridge {
       workingMemoryKeys: [...this.workingMemory.keys()],
       unresolvedConflicts: this.conflicts.filter((c) => !c.resolved).length,
       branches: [...this.branches.keys()],
-      measurementSource: 'estimated',
+      measurementSource: hasHostPressure ? 'host_token_meter' : 'estimated',
+      ...(hasHostPressure
+        ? {
+            hostTokenPressure: {
+              pressureTokens: hostPressure.pressureTokens ?? null,
+              contextWindow: hostPressure.contextWindow ?? null,
+            },
+          }
+        : {}),
     };
   }
 
@@ -204,8 +224,38 @@ export class ContextMemoryBridge {
 
   async requestCompaction({ reason = 'model_requested' } = {}) {
     if (typeof this.compactionHandler === 'function') {
-      const res = await this.compactionHandler({ reason, status: this.getContextStatus() });
-      return { ok: true, compacted: true, reason, result: res };
+      try {
+        const res = await this.compactionHandler({ reason, status: this.getContextStatus() });
+        if (res === null || res === undefined) {
+          return {
+            ok: true,
+            compacted: false,
+            reason,
+            note: 'Host compaction returned no compactable range.',
+            status: this.getContextStatus(),
+          };
+        }
+        return { ok: true, compacted: true, reason, result: res };
+      } catch (err) {
+        if (err?.code === 'busy' || err?.name === 'ManualCompactionError' && err?.code === 'busy') {
+          return {
+            ok: true,
+            compacted: false,
+            code: 'COMPACTION_BUSY',
+            reason,
+            note: 'Agent is active inside a tool turn; run /compact when idle.',
+            status: this.getContextStatus(),
+          };
+        }
+        return {
+          ok: false,
+          compacted: false,
+          code: err?.code ?? 'COMPACTION_FAILED',
+          reason,
+          error: err instanceof Error ? err.message : String(err),
+          status: this.getContextStatus(),
+        };
+      }
     }
     return {
       ok: true,

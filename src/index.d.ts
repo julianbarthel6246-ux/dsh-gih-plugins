@@ -35,7 +35,7 @@ export type OrgManageAction =
   | 'blackboard_write'
   | 'blackboard_claim'
   | 'blackboard_read'
-  | 'preview_batch' | 'reserve_batch' | 'release_batch' | 'session_report' | 'source_status'
+  | 'preview_batch' | 'reserve_batch' | 'release_batch' | 'prepare_native_batch' | 'session_report' | 'source_status'
   | 'status';
 
 export interface GihConfig {
@@ -53,6 +53,11 @@ export interface GihConfig {
   externalSuggestions?: SuggestionToggle;
   advisorSuggestions?: SuggestionToggle;
   diagnostics?: DiagnosticsSetting;
+  runtimeIntegration?: 'off' | 'observe' | 'protect';
+  runtimeHints?: 'auto' | 'off';
+  projectMemory?: 'off' | 'project';
+  localTrace?: 'off' | 'session';
+  toolNaming?: 'auto' | 'prefixed';
   maxManagedConcurrent?: number;
   /** DSH only. Expose discovery, inspection and activation at startup. */
   minimalBootstrap?: boolean;
@@ -1517,4 +1522,69 @@ export declare class MethodCatalog {
     returned: number;
     items: Array<Record<string, unknown>>;
   };
+}
+
+export declare const RUNTIME_INTEGRATION_VALUES: readonly ('off' | 'observe' | 'protect')[];
+export declare const RUNTIME_HINTS_VALUES: readonly ('auto' | 'off')[];
+export declare const PROJECT_MEMORY_VALUES: readonly ('off' | 'project')[];
+export declare const LOCAL_TRACE_VALUES: readonly ('off' | 'session')[];
+export declare const TOOL_NAMING_VALUES: readonly ('auto' | 'prefixed')[];
+export declare const PEER_EXTENSION_VERSION: 'gih.peer.v1';
+export declare const DIAGNOSTICS_VERSION: number;
+export declare const MAX_TRACE_ENTRIES: number;
+export declare const MAX_RUNTIME_HINT_BYTES: number;
+export declare const MAX_PROACTIVE_HINTS_PER_TASK: number;
+export declare const SAME_KIND_COOLDOWN_STEPS: number;
+export declare const PROJECT_MEMORY_DOMAIN_NAME: string;
+export declare const PROJECT_MEMORY_MAX_ENTRIES: number;
+export declare const PROJECT_MEMORY_TTL_MS: number;
+
+export declare function validateRuntimeIntegration(value: unknown): { valid: boolean; value?: 'off' | 'observe' | 'protect'; error?: string };
+export declare function validateRuntimeHints(value: unknown): { valid: boolean; value?: 'auto' | 'off'; error?: string };
+export declare function validateProjectMemory(value: unknown): { valid: boolean; value?: 'off' | 'project'; error?: string };
+export declare function validateLocalTrace(value: unknown): { valid: boolean; value?: 'off' | 'session'; error?: string };
+export declare function validateToolNaming(value: unknown): { valid: boolean; value?: 'auto' | 'prefixed'; error?: string };
+export declare function parsePeerMetadata(raw: unknown): { ok: boolean; metadata?: Record<string, unknown>; code?: string; error?: string };
+export declare function registerPeerMetadataAdapter(ctx: unknown, descriptor: Record<string, unknown>): Record<string, unknown>;
+export declare function attachPeerMetadataHost(ctx: unknown, host: Record<string, unknown>): () => void;
+export declare function buildToolNameMap(opts?: Record<string, unknown>): Record<string, unknown>;
+export declare function snapshotScopeToolNames(ctx: unknown, scope?: unknown): Set<string>;
+export declare function isNativeSubagentTool(def: unknown, name?: string): boolean;
+export declare function classifyNativeFsMutationTool(def: unknown, name?: string): 'write' | 'edit' | 'apply_patch' | null;
+export declare function probeHostRuntimeCapabilities(ctx: unknown, agent?: unknown, opts?: Record<string, unknown>): Record<string, unknown>;
+export declare function isValidDshChildName(name: string): boolean;
+export declare function allocateDshChildName(taskId: string, takenNames?: Set<string>, prefix?: string): string;
+export declare function normalizeTargetKey(rawPath: string, opts?: { cwd?: string }): { ok: boolean; canonical?: string; lower?: string; code?: string };
+export declare function targetKeysOverlap(a: unknown, b: unknown): boolean;
+export declare function extractRawFileTargets(fsKind: string, args: unknown): Promise<Record<string, unknown>>;
+export declare function extractRawFileTargetsSync(fsKind: string, args: unknown): Record<string, unknown>;
+export declare function resolveFileTargets(rawTargets: unknown[], opts?: Record<string, unknown>): Promise<Record<string, unknown>>;
+export declare function buildProjectMemoryDomainSpec(): Record<string, unknown>;
+export declare function validateMetaRecord(value: unknown): { ok: boolean; data?: Record<string, unknown>; error?: string };
+export declare function validateFactRecord(value: unknown): { ok: boolean; data?: Record<string, unknown>; error?: string };
+export declare function formatHumanStatus(snap: Record<string, unknown>): string;
+
+export declare class NativeCorrelationManager {
+  constructor(opts?: { pluginEpoch?: number });
+  getStats(rootId?: string): Record<string, number>;
+  dispose(): void;
+}
+export declare class RuntimeAdmissionController {
+  constructor(opts?: Record<string, unknown>);
+  dispose(): void;
+}
+export declare class RuntimeSignalTracker {
+  constructor(opts?: Record<string, unknown>);
+  render(agentId?: string): string;
+  dispose(): void;
+}
+export declare class ProjectMemoryStore {
+  constructor(opts?: { mode?: 'off' | 'project'; storageDomain?: unknown });
+  getStatusString(): string;
+  close(): Promise<void>;
+}
+export declare class RuntimeStatusTracker {
+  constructor(opts?: { enabled?: boolean; maxEntries?: number });
+  buildSnapshot(opts?: Record<string, unknown>): Record<string, unknown>;
+  dispose(): void;
 }
