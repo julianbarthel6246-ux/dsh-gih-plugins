@@ -5,8 +5,8 @@
     "zh": "GIH-DSH · DeepSeek Harness 社区插件"
   },
   "description": {
-    "en": "Discover and compose tools on demand, draw on organization methods and review a specific version of a result.",
-    "zh": "让模型按需发现并组合工具，借鉴组织方法，独立复核指定版本的结果。"
+    "en": "Discover tools, method cards, and host web capabilities on demand; configure resource preferences (including Time+Quality) and run verifiable managed parallel batches.",
+    "zh": "让模型按需发现工具、方法视角与宿主外部能力，按五档资源偏好（含时间＋质量）权衡执行，并开展可核验的受管并行协作。"
   },
   "metadata": {
     "categories": {
@@ -27,8 +27,8 @@
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover unfamiliar tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode.",
-        "zh": "提供「自主 / 辅助 / 引导」三档工作模式（推荐辅助档）。模型可直接完成任务，也可按需发现陌生工具、查看契约与反例、借鉴单一组织机制、质疑或遗忘经验，并结合 DSH 原生能力开展多智能体协作。内置 12 个可选本地工具、200 条工具资料、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
+        "en": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode.",
+        "zh": "提供「自主 / 辅助 / 引导」三档工作模式（推荐辅助档）与五档资源偏好（节约 / 均衡 / 时间 / 质量 / 时间＋质量）。模型可直接完成任务，也可按需通过统一 cap_discover 视图发现本地工具、跨领域方法卡片与宿主网页能力，并结合 DSH 原生子代理开展受管并行协作与独立核验。内置 12 个可选本地工具、200 条工具资料、12 张方法卡片、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
@@ -49,19 +49,19 @@
       },
       "versions": [
         {
-          "version": "3.2.1",
-          "publishTimestamp": 1798825542,
+          "version": "3.3.0",
+          "publishTimestamp": 1798880667,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "107173b11376fe9f06e569ddc8ccdb2e0d83e6fc"
+            "commit": "7b59fcd77a8e2d2349ccfa737d0e8e670c8f8f77"
           }
         }
       ],
-      "version": "3.2.1"
+      "version": "3.3.0"
     }
   ]
 }
