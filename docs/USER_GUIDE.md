@@ -1,6 +1,6 @@
-# GIH-DSH v3.3.0 使用指南
+# GIH-DSH v3.3.1 使用指南
 
-本指南面向首次试用或从 `3.2.1` 升级到 `3.3.0` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
+本指南面向首次试用或从 `3.3.0` / `3.2.1` 升级到 `3.3.1` 的 DSH 用户。全部本地安装示例均使用隔离的临时 `DSH_HOME`，不会修改你的日常 DSH 配置。
 
 ## 1. 选择工作模式与生效时间
 
@@ -9,8 +9,8 @@ v3.2 在 DSH 插件设置中提供单组三选一开关 `workMode`：
 | 模式 | 对应旧 `bootstrapMode` | 首轮 GIH 工具 | 选择建议 |
 |---|---|---|---|
 | **自主 (`autonomous`)** | `single` | 1 个（`cap_discover`） | 适合想尽量减少首轮上下文开销、观察模型自主探索工具的场景 |
-| **辅助 (`assisted`)** | `minimal` | 3 个（`cap_discover`, `cap_inspect`, `org_manage`） | 推荐大多数用户使用：简洁，同时可直接查看接口与管理启停 |
-| **引导 (`guided`)** | `full`（默认） | 9 个（全部 GIH 元工具） | 适合需要立即使用知识检索、经验记录、预检与工具组合的用户 |
+| **辅助 (`assisted`)** | `minimal` | 3 个（`cap_discover`, `cap_inspect`, `org_manage`） | 简洁，同时可直接查看接口与管理启停 |
+| **引导 (`guided`，默认推荐)** | `full`（默认） | 9 个（全部 GIH 元工具） | 推荐默认使用：直接开放知识检索、经验记录、预检与工具组合 |
 
 **生效时间与边界**：
 - 在设置页切换 `workMode` 后，**当前已经冻结的步骤不会突变**；新工具声明从下一步或新会话开始生效。
@@ -70,7 +70,7 @@ GIH-DSH 不把历史经验当作永久真理：
 ```powershell
 $env:DSH_HOME = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $env:DSH_HOME | Out-Null
-dsh plugin --profile headless add ./gih-dsh-bundle-3.3.0.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.3.1.tgz
 dsh --profile headless --dump-config
 ```
 
@@ -78,21 +78,21 @@ Linux 或 macOS 的新终端可使用以下命令。
 
 ```sh
 export DSH_HOME="$(mktemp -d)"
-dsh plugin --profile headless add ./gih-dsh-bundle-3.3.0.tgz
+dsh plugin --profile headless add ./gih-dsh-bundle-3.3.1.tgz
 dsh --profile headless --dump-config
 ```
 
 检查 `--dump-config` 中只有一个 `id: gih-dsh` 节点。
 
-### 从 3.2.1 升级与回退
+### 从 3.3.0 / 3.2.1 升级与回退
 
-- **升级**：旧版 `workMode`、`bootstrapMode`（`single`/`dual`/`minimal`/`full`/`off`）、`minimalBootstrap` 与显式 `enableProactiveHints: false` 无需手工重写即可继续生效；在设置页可继续调整工作模式与五档资源偏好（`economy` / `balanced` / `time` / `quality` / `time_quality`）。
+- **升级**：旧版 `workMode`、`bootstrapMode`（`single`/`dual`/`minimal`/`full`/`off`）、`minimalBootstrap` 与显式 `enableProactiveHints: false` 无需手工重写即可继续生效；新安装默认采用 `guided`（推荐）× `balanced`、`orientation: on`、`externalSuggestions: onDemand`、`advisorSuggestions: onDemand`、`diagnostics: summary`、`maxManagedConcurrent: 10`。
 - **撤销模式覆盖**：在设置页改回原模式，或从 `cordis.patch.yml` 移除 `workMode` / `resourcePreference` 行。
-- **完整回退到 3.2.1**：
+- **完整回退到 3.3.0**：
 
 ```sh
 dsh plugin --profile headless remove @gih-dsh/bundle
-dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
 dsh --profile headless --dump-config
 ```
 

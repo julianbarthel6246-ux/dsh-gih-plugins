@@ -14,7 +14,7 @@ import { analyzeQuery, buildDocumentProfile, evaluateCandidateMatch } from './re
 import { MethodCatalog, buildOpportunityCards, buildExternalDiscoveryView } from './resource-discovery.js';
 
 export const L0_ENVIRONMENT_OVERVIEW = WORK_MODE_COPY.guided.preStepNote;
-export const DISCOVERY_INDEX_VERSION = 'v3.3.0';
+export const DISCOVERY_INDEX_VERSION = 'v3.3.1';
 export const VALID_DISCOVERY_VIEWS = Object.freeze(['tools', 'opportunities', 'methods', 'external']);
 
 function encodeCursor(rev, off, fp) {

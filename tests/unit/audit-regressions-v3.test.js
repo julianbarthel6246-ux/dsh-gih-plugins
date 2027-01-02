@@ -281,8 +281,8 @@ test('v3.1: proactive hints are off by default, never inject forced first-steps 
     const patchYml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');
     const assistedYml = readFileSync(new URL('../../profiles/gih-assisted.patch.yml', import.meta.url), 'utf8');
     assert.match(assistedYml, /workMode:\s*assisted/);
-    assert.match(patchYml, /orientation:\s*auto/);
     assert.match(patchYml, /resourcePreference:\s*balanced/);
+    assert.match(patchYml, /maxManagedConcurrent:\s*10/);
     assert.doesNotMatch(patchYml, /enableProactiveHints:\s*true/);
     assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/baseline.html', import.meta.url)));
     assert.ok(existsSync(new URL('../../examples/showcase/pelican-bicycle/with-gih.html', import.meta.url)));

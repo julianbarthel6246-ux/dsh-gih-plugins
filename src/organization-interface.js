@@ -587,11 +587,11 @@ export class OrganizationInterface {
     this.effectiveSettings = effectiveSettings ?? {
       workMode: 'guided',
       resourcePreference: 'balanced',
-      orientation: 'auto',
+      orientation: 'on',
       externalSuggestions: 'onDemand',
       advisorSuggestions: 'onDemand',
       diagnostics: 'summary',
-      maxManagedConcurrent: 3,
+      maxManagedConcurrent: 10,
     };
     this.sourceLedger = sourceLedger ?? new ExternalSourceLedger();
     this.workBatch = workBatch ?? new WorkBatchManager({
@@ -1461,11 +1461,11 @@ export class OrganizationInterface {
           effectiveSettings: {
             workMode: this.effectiveSettings?.workMode ?? 'guided',
             resourcePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
-            orientation: this.effectiveSettings?.orientation ?? 'auto',
+            orientation: this.effectiveSettings?.orientation ?? 'on',
             externalSuggestions: this.effectiveSettings?.externalSuggestions ?? 'onDemand',
             advisorSuggestions: this.effectiveSettings?.advisorSuggestions ?? 'onDemand',
             diagnostics: this.effectiveSettings?.diagnostics ?? 'summary',
-            maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 3,
+            maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 10,
             pendingReload: Boolean(this.effectiveSettings?.pendingReload),
             configRevision: this.effectiveSettings?.configRevision ?? 0,
           },
@@ -1501,10 +1501,10 @@ export class OrganizationInterface {
       status: () => ({
         ok: true,
         resourcePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
-        orientation: this.effectiveSettings?.orientation ?? 'auto',
+        orientation: this.effectiveSettings?.orientation ?? 'on',
         pendingReload: Boolean(this.effectiveSettings?.pendingReload),
         configRevision: this.effectiveSettings?.configRevision ?? 0,
-        maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 3,
+        maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 10,
         concurrency: this.workBatch?.account?.getSummary?.() ?? null,
         activeTools: [...this.topology.activeTools],
         frozenTools: this.adapter.getFrozenActiveTools(),

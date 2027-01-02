@@ -152,11 +152,24 @@ test('G04: GihWorkModeController atomic mutate, 5x4 simultaneous time+quality to
   ctrl.dispose();
 });
 
-test('G01: cordis.patch.yml defaults to fresh guided x balanced with orientation: auto', () => {
+test('G01: cordis.patch.yml defaults to guided x balanced with maxManagedConcurrent: 10 and keeps legacy enableProactiveHints: false safe', () => {
   const yml = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');
-  assert.match(yml, /orientation:\s*auto/);
   assert.match(yml, /resourcePreference:\s*balanced/);
+  assert.match(yml, /externalSuggestions:\s*onDemand/);
+  assert.match(yml, /advisorSuggestions:\s*onDemand/);
+  assert.match(yml, /diagnostics:\s*summary/);
+  assert.match(yml, /maxManagedConcurrent:\s*10/);
+  assert.doesNotMatch(yml, /orientation:\s*auto/);
   assert.doesNotMatch(yml, /enableProactiveHints:\s*false/);
+  // Default runtime values match v3.3.1 defaults
+  const fresh = resolveMode({});
+  assert.equal(fresh.workMode, 'guided');
+  assert.equal(fresh.resourcePreference, 'balanced');
+  assert.equal(fresh.orientation, 'on');
+  assert.equal(fresh.externalSuggestions, 'onDemand');
+  assert.equal(fresh.advisorSuggestions, 'onDemand');
+  assert.equal(fresh.diagnostics, 'summary');
+  assert.equal(fresh.maxManagedConcurrent, 10);
 });
 
 test('Audit Wave 2: GihWorkModeController reload-on-false, pendingChoice reset, slots.inject optional, and createEffectiveSnapshot flags', async () => {
@@ -245,9 +258,9 @@ test('G04 UI: GihWorkModeCard structured panel layout, theme-adaptive styles, an
   assert.ok(pageHtml.includes('data-gih-current-pill="true"'));
   assert.ok(pageHtml.includes('辅助 · 时间＋质量'));
   const { WORK_MODE_OPTIONS } = await import('../../src/client.js');
-  // Frozen contract (contracts/settings.json): default=guided, recommended=assisted
-  assert.equal(WORK_MODE_OPTIONS.find((o) => o.value === 'assisted')?.recommended, true);
-  assert.equal(WORK_MODE_OPTIONS.find((o) => o.value === 'guided')?.recommended, false);
+  // v3.3.1 default & recommended: guided
+  assert.equal(WORK_MODE_OPTIONS.find((o) => o.value === 'guided')?.recommended, true);
+  assert.equal(WORK_MODE_OPTIONS.find((o) => o.value === 'assisted')?.recommended, false);
   assert.ok(pageHtml.includes('data-gih-skill-reload-hint="true"'));
   ctrl.dispose();
 

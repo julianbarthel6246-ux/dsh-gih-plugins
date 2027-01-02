@@ -71,9 +71,9 @@ export const CLIENT_LOCALES = Object.freeze({
     modeAutonomousTitle: '自主',
     modeAutonomousDesc: '需要时自己找工具（初始 1 个入口）',
     modeAssistedTitle: '辅助',
-    modeAssistedDesc: '随时查用法、开关工具（初始 3 个入口，推荐）',
+    modeAssistedDesc: '随时查用法、开关工具（初始 3 个入口）',
     modeGuidedTitle: '引导',
-    modeGuidedDesc: '直接提供全部组织工具和可选建议（初始 9 个入口）',
+    modeGuidedDesc: '直接提供全部组织工具和可选建议（初始 9 个入口，推荐）',
     prefEconomyTitle: '节约',
     prefBalancedTitle: '均衡',
     prefTimeTitle: '时间',
@@ -124,9 +124,9 @@ export const CLIENT_LOCALES = Object.freeze({
     modeAutonomousTitle: 'Autonomous',
     modeAutonomousDesc: 'Discover tools on demand (1 initial entry)',
     modeAssistedTitle: 'Assisted',
-    modeAssistedDesc: 'Inspect usage and toggle tools anytime (3 initial entries, recommended)',
+    modeAssistedDesc: 'Inspect usage and toggle tools anytime (3 initial entries)',
     modeGuidedTitle: 'Guided',
-    modeGuidedDesc: 'Expose all organization tools with optional navigation (9 initial entries)',
+    modeGuidedDesc: 'Expose all organization tools with optional navigation (9 initial entries, recommended)',
     prefEconomyTitle: 'Economy',
     prefBalancedTitle: 'Balanced',
     prefTimeTitle: 'Time',
@@ -154,8 +154,8 @@ export const CLIENT_LOCALES = Object.freeze({
 
 export const WORK_MODE_OPTIONS = Object.freeze([
   Object.freeze({ value: 'autonomous', titleKey: 'modeAutonomousTitle', descKey: 'modeAutonomousDesc', recommended: false }),
-  Object.freeze({ value: 'assisted', titleKey: 'modeAssistedTitle', descKey: 'modeAssistedDesc', recommended: true }),
-  Object.freeze({ value: 'guided', titleKey: 'modeGuidedTitle', descKey: 'modeGuidedDesc', recommended: false }),
+  Object.freeze({ value: 'assisted', titleKey: 'modeAssistedTitle', descKey: 'modeAssistedDesc', recommended: false }),
+  Object.freeze({ value: 'guided', titleKey: 'modeGuidedTitle', descKey: 'modeGuidedDesc', recommended: true }),
 ]);
 
 export const RESOURCE_PREFERENCE_BUTTONS = Object.freeze([
@@ -180,7 +180,7 @@ const DEFAULT_CARD_SNAPSHOT = Object.freeze({
   effectiveWorkMode: 'guided',
   resourcePreference: 'balanced',
   objectives: Object.freeze([]),
-  orientation: 'auto',
+  orientation: 'on',
   externalSuggestions: 'onDemand',
   advisorSuggestions: 'onDemand',
   diagnostics: 'summary',
@@ -1311,10 +1311,10 @@ export function GihWorkModeCard(props = {}) {
           {
             className: 'gih-wm-control',
             'data-gih-setting': 'orientation',
-            value: state.orientation ?? 'auto',
+            value: state.orientation ?? 'on',
             disabled: isDisabled,
             onChange: (e) => {
-              const nextVal = e?.target?.value ?? 'auto';
+              const nextVal = e?.target?.value ?? 'on';
               if (nextVal === 'on' && state.injectL0Overview === false) {
                 onRestoreOrientation();
               } else {

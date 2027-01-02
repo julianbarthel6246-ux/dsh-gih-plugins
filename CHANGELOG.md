@@ -1,3 +1,10 @@
+# 3.3.1 · 默认与推荐配置更新
+
+- **统一默认与推荐档位为引导档（`src/client.js`、`lib/client.js`、`locale/*.json`）**：将工作模式卡片「推荐」徽标及中英文元数据由 `assisted`（辅助）移至 `guided`（引导），与默认档位保持一致。
+- **首轮能力说明默认开启并保留旧用户静默兼容（`src/exploration-policy.js`、`src/work-mode.js`、`cordis.patch.yml`）**：`orientation` 默认值改为 `on`（开启）；同时区分显式 `orientation: "on"` 与默认回退，确保仅设置了旧版 `enableProactiveHints: false`（未显式设置 `orientation: "on"`）或 `injectL0Overview: false` 的用户仍保持静默。
+- **默认受管并发上限调整为 `10`（`src/exploration-policy.js`、`src/work-batch.js`、`cordis.patch.yml`）**：`maxManagedConcurrent` 默认值由 `3` 调至 `10`（合法范围仍为 `0–16` 整数，且仍受宿主真实上限约束）；`resourcePreference: "balanced"`、`externalSuggestions: "onDemand"`、`advisorSuggestions: "onDemand"`、`diagnostics: "summary"` 保持不变。
+- [版本说明](docs/RELEASE-3.3.1.md)
+
 # 3.3.0 · 能力发现、资源偏好与可核验并行协作
 
 - **五档资源偏好与时间＋质量双选（`src/work-mode.js`、`src/client.js`、`lib/client.js`）**：在保留三档工作模式（自主 1 / 辅助 3·推荐 / 引导 9，兼容 `off`/`dual`/`bootstrapMode`/`minimalBootstrap`）的基础上新增 `resourcePreference` 五态（`economy` / `balanced` / `time` / `quality` / `time_quality`），支持四按钮任意顺序双选，及高级项 `orientation`、`externalSuggestions`、`advisorSuggestions`、`diagnostics`、`maxManagedConcurrent`；旧用户显式 `enableProactiveHints: false` / `injectL0Overview: false` 保持静默，恢复开启时原子写回。

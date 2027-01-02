@@ -6,7 +6,7 @@ disable-model-invocation: false
 user-invocable: true
 metadata:
   owner: gih-dsh
-  version: 3.3.0
+  version: 3.3.1
 ---
 
 # 直接交付与按需探索并列权衡

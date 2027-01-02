@@ -247,16 +247,19 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
   const entryTools = BOOTSTRAP_ENTRY_TOOLS[effectiveBootstrapMode];
   const deferredTools = ALL_META_TOOLS.filter((name) => !entryTools.includes(name));
 
+  const orientationExplicitlyOn = Boolean(exploration.orientationExplicit) && exploration.orientation === 'on';
+
   const legacyEnableProactiveHintsNotice =
     effectiveBootstrapMode !== 'off' &&
-    exploration.orientation === 'auto' &&
+    !orientationExplicitlyOn &&
+    exploration.orientation !== 'off' &&
     explicitDisabledFlags.enableProactiveHints;
 
   const allowsStartupNote =
     effectiveBootstrapMode !== 'off' &&
     !explicitDisabledFlags.injectL0Overview &&
     exploration.orientation !== 'off' &&
-    (exploration.orientation === 'on' || !explicitDisabledFlags.enableProactiveHints);
+    (orientationExplicitlyOn || !explicitDisabledFlags.enableProactiveHints);
 
   const startupNote = allowsStartupNote
     ? buildOrientationText({
@@ -285,7 +288,7 @@ export function resolveMode(rawConfig = {}, { defaultWorkMode = null, strict = f
       workMode === 'autonomous' &&
       (explicitDisabledFlags.injectL0Overview ||
         explicitDisabledFlags.orientationOff ||
-        (exploration.orientation === 'auto' && explicitDisabledFlags.enableProactiveHints))
+        (!orientationExplicitlyOn && explicitDisabledFlags.enableProactiveHints))
         ? WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase
         : (WORK_MODE_COPY[workMode]?.capDiscoverDescription ?? WORK_MODE_COPY.guided.capDiscoverDescription),
     judgmentPrinciple:
@@ -426,7 +429,7 @@ export function buildDshConfigSchema(z) {
   const maxManagedConcurrentField = makeVolatile(
     z.number()
       .default(MAX_MANAGED_CONCURRENT_LIMITS.default)
-      .description('GIH 受管并发上限（0–16 整数，默认 3；含顾问，不含根 Agent）。')
+      .description('GIH 受管并发上限（0–16 整数，默认 10；含顾问，不含根 Agent）。')
   );
 
   return z.object({

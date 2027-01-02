@@ -14,7 +14,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { getPreferenceObjectives, validateResourcePreference } from './exploration-policy.js';
+import { getPreferenceObjectives, validateResourcePreference, MAX_MANAGED_CONCURRENT_LIMITS } from './exploration-policy.js';
 import { ResourceAccount, DEFAULT_RESERVATION_TTL_MS } from './resource-account.js';
 
 function fail(code, error, extra = {}) {
@@ -53,7 +53,7 @@ function validatePlanRef(plan, planId, revision, goalVersion, { checkClosed = fa
 export class WorkBatchManager {
   constructor({
     rootSessionId = null,
-    maxManagedConcurrent = 3,
+    maxManagedConcurrent = MAX_MANAGED_CONCURRENT_LIMITS.default,
     defaultPreference = 'balanced',
     advisorSuggestions = 'onDemand',
     account = null,
