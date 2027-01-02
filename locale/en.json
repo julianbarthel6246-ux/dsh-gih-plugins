@@ -10,6 +10,26 @@
       "autonomous": "Autonomous · Discover tools on demand",
       "assisted": "Assisted · Inspect usage and toggle tools anytime",
       "guided": "Guided · Provide all organization tools with optional navigation (Recommended)"
+    },
+    "runtimeIntegration": {
+      "title": "Native Runtime Control",
+      "description": "observe (default) records coverage and advisory findings only; protect enforces concurrency caps, write leases, and stale-artifact checks; off disables native hooks."
+    },
+    "runtimeHints": {
+      "title": "Runtime Signals",
+      "description": "auto by default (<=320B, max 2/task, 6-step cooldown); emits gih:runtime hints on repeated failures or post-compaction."
+    },
+    "projectMemory": {
+      "title": "Project Cross-Session Memory",
+      "description": "off by default; project persists sanitized summaries via DSH storage.domain with delete/clear support."
+    },
+    "localTrace": {
+      "title": "Local Diagnostics",
+      "description": "session by default; inspect interventions and explicit coverage boundaries via /gih-status."
+    },
+    "toolNaming": {
+      "title": "Conflict-Safe Tool Naming",
+      "description": "auto by default: preserves peer plugins on name collisions and auto-renames GIH entries (e.g. gih_cap_discover)."
     }
   }
 }

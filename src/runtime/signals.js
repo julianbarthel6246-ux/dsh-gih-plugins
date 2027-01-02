@@ -63,8 +63,8 @@ export class RuntimeSignalTracker {
     const nextStep = Number.isInteger(stepNumber) ? stepNumber : st.step + 1;
     if (nextStep !== st.step) {
       st.step = nextStep;
-      // Clear hint from prior turn only if it has already been presented on a previous step.
-      if (st.activeHint && st.activeHint.step < st.step) {
+      // Clear hint from a prior turn only if it has ALREADY been delivered on an actual model request of an earlier step.
+      if (st.activeHint && st.activeHint.deliveredStep !== null && st.activeHint.deliveredStep < st.step) {
         st.activeHint = null;
       }
     }
@@ -85,7 +85,7 @@ export class RuntimeSignalTracker {
     if (!this._canEmit(st, kind, { forceCountBypass })) return false;
     const text = trimUtf8Bytes(rawText, MAX_RUNTIME_HINT_BYTES);
     if (!text) return false;
-    st.activeHint = { kind, text, step: st.step };
+    st.activeHint = { kind, text, step: st.step, deliveredStep: null };
     st.emittedCount += 1;
     st.lastStepByKind.set(kind, st.step);
     const record = { kind, step: st.step, bytes: Buffer.byteLength(text, 'utf8') };
@@ -178,11 +178,16 @@ export class RuntimeSignalTracker {
   /**
    * Pure, idempotent render for DSH `systemPrompt.context`.
    * Returns `''` on normal turns or when `runtimeHints === 'off'`.
+   * Only marks the hint as delivered when `isRequestRender` is true (actual LLM request,
+   * not the earlier pre-step context probe carrying `toolStep`).
    */
-  render(agentId) {
+  render(agentId, { isRequestRender = true } = {}) {
     if (!this.enabled) return '';
     const st = this.states.get(String(agentId ?? 'default'));
     if (!st || !st.activeHint) return '';
+    if (isRequestRender && st.activeHint.deliveredStep === null) {
+      st.activeHint.deliveredStep = st.step;
+    }
     return st.activeHint.text;
   }
 

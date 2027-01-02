@@ -395,7 +395,6 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
         <button class="tab-btn" id="tab-blackboard" data-tab="blackboard" role="tab" aria-selected="false" aria-controls="panel-blackboard">Shared Blackboard</button>
         <button class="tab-btn" id="tab-experiences" data-tab="experiences" role="tab" aria-selected="false" aria-controls="panel-experiences">Experience Traces</button>
         <button class="tab-btn" id="tab-guard" data-tab="guard" role="tab" aria-selected="false" aria-controls="panel-guard">Guard &amp; Budget Audit</button>
-        <button class="tab-btn" id="tab-runtime" data-tab="runtime" role="tab" aria-selected="false" aria-controls="panel-runtime">Runtime Effectiveness</button>
       </nav>
       <div class="search-box">
         <input type="search" id="search-input" placeholder="Search / filter current tab..." aria-label="Filter items" />
@@ -408,7 +407,6 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
       <section class="panel" id="panel-blackboard" role="tabpanel" aria-labelledby="tab-blackboard"></section>
       <section class="panel" id="panel-experiences" role="tabpanel" aria-labelledby="tab-experiences"></section>
       <section class="panel" id="panel-guard" role="tabpanel" aria-labelledby="tab-guard"></section>
-      <section class="panel" id="panel-runtime" role="tabpanel" aria-labelledby="tab-runtime"></section>
     </main>
 
     <footer>Snapshot: ${escapeHtml(data.generatedAt)}</footer>
@@ -568,47 +566,15 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
         '</tbody></table>';
       }
 
-      function renderGuard() {
-        const el = document.getElementById('panel-guard');
-        const g = snapshot.guard;
-        const pct = budgetPercent(g);
-        const logs = (g.auditLog || []).filter(matches);
-        const header =
-          '<div class="meta" style="margin-bottom:8px;">' +
-            '<span>mode: <strong>' + esc(g.mode) + '</strong></span>' +
-            '<span>steps: <strong>' + esc(g.stepCount) + '/' + esc(g.maxSteps) + '</strong></span>' +
-            '<span>maxSubagentDepth: <strong>' + esc(g.maxSubagentDepth) + '</strong></span>' +
-            '<span>maxActiveTools: <strong>' + esc(g.maxActiveTools) + '</strong></span>' +
-            '<span>ephemeralTimeoutMs: <strong>' + esc(g.ephemeralTimeoutMs) + '</strong></span>' +
-          '</div>' +
-          '<div class="progress" aria-label="Step budget usage"><div style="width:' + pct + '%;"></div></div>';
-        if (!logs.length) {
-          el.innerHTML = header + '<div class="empty">No matching audit entries.</div>';
-          return;
-        }
-        el.innerHTML = header + '<table><thead><tr><th>Timestamp</th><th>Decision</th><th>Tool</th><th>Reason</th></tr></thead><tbody>' +
-          logs.map((l) => (
-            '<tr>' +
-              '<td><code>' + esc(l.ts) + '</code></td>' +
-              '<td>' + statusBadge(l.kind) + '</td>' +
-              '<td><code>' + esc(l.tool) + '</code></td>' +
-              '<td>' + esc(l.reason || '') + '</td>' +
-            '</tr>'
-          )).join('') +
-        '</tbody></table>';
-      }
-
-      function renderRuntime() {
-        const el = document.getElementById('panel-runtime');
+      function renderRuntimeSection() {
         const rt = snapshot.runtimeStatus || null;
-        if (!rt) {
-          el.innerHTML = '<div class="empty">Runtime effectiveness data not attached (offline snapshot).</div>';
-          return;
-        }
+        if (!rt) return '';
         const cov = rt.coverage || {};
         const runs = rt.nativeRuns || {};
         const ivs = (rt.interventions || []).filter(matches);
         const header =
+          '<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">' +
+          '<h3 style="margin:0 0 8px;font-size:0.95rem;">Runtime Effectiveness</h3>' +
           '<div class="meta" style="margin-bottom:10px;">' +
             '<span>integration: <strong>' + esc(rt.requested) + ' / ' + esc(rt.effective) + '</strong></span>' +
             '<span>memory: <strong>' + esc(rt.memory) + '</strong></span>' +
@@ -627,10 +593,9 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
             '<span>remote:' + esc(cov.remote || 'not_covered') + '</span>' +
           '</div>';
         if (!ivs.length) {
-          el.innerHTML = header + '<div class="empty">No matching runtime interventions.</div>';
-          return;
+          return header + '<div class="empty">No matching runtime interventions.</div></div>';
         }
-        el.innerHTML = header + '<table><thead><tr><th>Seq</th><th>Offset</th><th>Kind</th><th>Source</th><th>Actor</th><th>Decision</th><th>Code</th><th>Evidence</th></tr></thead><tbody>' +
+        return header + '<table><thead><tr><th>Seq</th><th>Offset</th><th>Kind</th><th>Source</th><th>Actor</th><th>Decision</th><th>Code</th><th>Evidence</th></tr></thead><tbody>' +
           ivs.map((iv) => (
             '<tr>' +
               '<td><code>' + esc(iv.seq) + '</code></td>' +
@@ -643,7 +608,36 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
               '<td>' + esc(iv.evidence || 'unknown') + '</td>' +
             '</tr>'
           )).join('') +
-        '</tbody></table>';
+        '</tbody></table></div>';
+      }
+
+      function renderGuard() {
+        const el = document.getElementById('panel-guard');
+        const g = snapshot.guard;
+        const pct = budgetPercent(g);
+        const logs = (g.auditLog || []).filter(matches);
+        const header =
+          '<div class="meta" style="margin-bottom:8px;">' +
+            '<span>mode: <strong>' + esc(g.mode) + '</strong></span>' +
+            '<span>steps: <strong>' + esc(g.stepCount) + '/' + esc(g.maxSteps) + '</strong></span>' +
+            '<span>maxSubagentDepth: <strong>' + esc(g.maxSubagentDepth) + '</strong></span>' +
+            '<span>maxActiveTools: <strong>' + esc(g.maxActiveTools) + '</strong></span>' +
+            '<span>ephemeralTimeoutMs: <strong>' + esc(g.ephemeralTimeoutMs) + '</strong></span>' +
+          '</div>' +
+          '<div class="progress" aria-label="Step budget usage"><div style="width:' + pct + '%;"></div></div>';
+        const auditHtml = !logs.length
+          ? '<div class="empty">No matching audit entries.</div>'
+          : '<table><thead><tr><th>Timestamp</th><th>Decision</th><th>Tool</th><th>Reason</th></tr></thead><tbody>' +
+            logs.map((l) => (
+              '<tr>' +
+                '<td><code>' + esc(l.ts) + '</code></td>' +
+                '<td>' + statusBadge(l.kind) + '</td>' +
+                '<td><code>' + esc(l.tool) + '</code></td>' +
+                '<td>' + esc(l.reason || '') + '</td>' +
+              '</tr>'
+            )).join('') +
+            '</tbody></table>';
+        el.innerHTML = header + auditHtml + renderRuntimeSection();
       }
 
       const tabRenderers = {
@@ -652,7 +646,6 @@ export function renderInspectorHtml(snapshot = SAMPLE_SNAPSHOT) {
         blackboard: renderBlackboard,
         experiences: renderExperiences,
         guard: renderGuard,
-        runtime: renderRuntime,
       };
 
       function renderActive() {

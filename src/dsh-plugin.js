@@ -163,9 +163,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     maxManagedConcurrent: initialMode.maxManagedConcurrent ?? 10,
     correlation,
     onIntervention: recordIntervention,
-    onMutation: (rootId, mutatedKeys) => {
-      if (mutatedKeys?.length) {
-        signals.recordArtifactInvalidated(rootId, { label: 'modified file' });
+    onMutation: (rootId, _mutatedKeys, _seq, invalidatedArtifacts) => {
+      if (Array.isArray(invalidatedArtifacts) && invalidatedArtifacts.length > 0) {
+        signals.recordArtifactInvalidated(rootId, { label: invalidatedArtifacts[0] });
       }
     },
   });
@@ -461,7 +461,17 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const declaredInCurrentStep = exec.toolStep
         ? new Set((exec.toolStep.declarations ?? []).map((d) => d.name))
         : null;
-      const result = await rt.adapter.dynamicTools.get(name).execute(args, { ...exec, declaredInCurrentStep });
+      let resolvedCwd = process.cwd();
+      const wdSvc = getSvc('workingDirectory');
+      if (wdSvc && typeof wdSvc.get === 'function' && exec.agent) {
+        try {
+          const wdVal = await wdSvc.get(exec.agent);
+          if (typeof wdVal === 'string' && wdVal.trim()) resolvedCwd = wdVal;
+        } catch {
+          // Fall back to process.cwd() when workingDirectory is unavailable.
+        }
+      }
+      const result = await rt.adapter.dynamicTools.get(name).execute(args, { ...exec, declaredInCurrentStep, resolvedCwd });
 
       // Single-entry explicit bootstrap bit (takes effect on the NEXT ToolStep).
       if (mode.singleEntry && name === 'cap_discover' && result.ok !== false) {
@@ -1331,7 +1341,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const hasPlan = Boolean(s?.rt?.organization?.planManager?.plans?.size > 0);
       const agentKey = targetAgent?.id ?? session.id;
       signals.recordHostCompaction(agentKey, {
-        hasActiveContract: hasPinned || hasPlan || true,
+        hasActiveContract: hasPinned || hasPlan,
         summaryNote: event.type === 'compaction/summary' ? 'summary committed.' : 'compaction ended.',
       });
       statusTracker.recordIntervention(rootIdFor(targetAgent ?? { id: session.id }), {
@@ -1360,7 +1370,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       order: 128,
       interpolate: false,
       required: false,
-      text: ({ agent }) => signals.render(agent?.id ?? 'default'),
+      text: (arg) => signals.render(arg?.agent?.id ?? 'default', { isRequestRender: !arg?.toolStep }),
     });
   });
 

@@ -287,3 +287,154 @@ test('W5 real dsh-storage-domain + dsh-storage-json opt-in project memory persis
   assert.equal(await store2.recallOne({ projectRoot: 'C:\\proj\\demo', query: 'build' }), null);
   await store2.close();
 });
+
+test('W4 mounted plugin: 3x identical failure emits bounded gih:runtime hint (<=320B) with cooldown & max 2/task', { skip: !commandsMod }, async (t) => {
+  const { ctx, workDir } = await createFullHost(t, { workMode: 'guided', runtimeHints: 'auto' });
+  const capturedSysPrompts = [];
+  class FailAdapter extends LlmAdapter {
+    async *stream(opts) {
+      capturedSysPrompts.push(JSON.stringify({ system: opts.system ?? '', messages: opts.messages ?? [] }));
+      yield { type: 'block-start', index: 0, blockType: 'text' };
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: 'OK' } };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    }
+  }
+  ctx.llm.registerAdapter(['w4fail'], new FailAdapter());
+  const harness = await mountAgentLoopTestHarness(ctx);
+  const a = await harness.create('w4-fail-root', { provider: 'w4fail', model: 'offline' });
+  a.model.select({ provider: 'w4fail', model: 'offline' });
+  await ctx.workingDirectory.set(a, workDir);
+
+  // Trigger 3 identical tool errors on the real mounted pipeline
+  for (let i = 0; i < 3; i += 1) {
+    ctx.emit(
+      'tools/result',
+      { agent: a, token: Symbol(`fail-${i}`), name: 'edit' },
+      { isError: true, error: { message: 'old_string not found', code: 'NOT_FOUND' } }
+    );
+  }
+  a.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'next step' }] }));
+  await a.whenIdle();
+
+  const sysText = capturedSysPrompts.at(-1) ?? '';
+  assert.ok(sysText.includes('GIH runtime:') && sysText.includes('failed 3x'), `Expected gih:runtime hint in system prompt, got: ${sysText}`);
+  const match = sysText.match(/GIH runtime:[^\\"]*/)?.[0] ?? sysText;
+  assert.ok(Buffer.byteLength(match, 'utf8') <= 320, `Hint exceeded 320B: ${Buffer.byteLength(match, 'utf8')}`);
+});
+
+test('W4 mounted plugin: committed compaction/summary emits anchor iff active plan/pin exists', { skip: !commandsMod }, async (t) => {
+  const { ctx, workDir } = await createFullHost(t, { workMode: 'guided', runtimeHints: 'auto' });
+  const captured = [];
+  class CmpAdapter extends LlmAdapter {
+    async *stream(opts) {
+      captured.push(JSON.stringify({ system: opts.system ?? '', messages: opts.messages ?? [] }));
+      yield { type: 'block-start', index: 0, blockType: 'text' };
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: 'OK' } };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    }
+  }
+  ctx.llm.registerAdapter(['w4cmp'], new CmpAdapter());
+  const harness = await mountAgentLoopTestHarness(ctx);
+
+  // Negative control: NO plan, NO pinned working memory -> MUST NOT emit compaction anchor!
+  const neg = await harness.create('w4-cmp-neg', { provider: 'w4cmp', model: 'offline' });
+  neg.model.select({ provider: 'w4cmp', model: 'offline' });
+  await ctx.workingDirectory.set(neg, workDir);
+  ctx.emit('session/event', neg.session, { type: 'compaction/summary', seq: 0, timestamp: Date.now(), data: {} });
+  neg.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'after cmp neg' }] }));
+  await neg.whenIdle();
+  assert.ok(!(captured.at(-1) ?? '').includes('compaction'), `Negative control must not emit compaction anchor, got: ${captured.at(-1)}`);
+
+  // Positive case: pinned working-memory item -> MUST emit post_compaction_anchor!
+  const pos = await harness.create('w4-cmp-pos', { provider: 'w4cmp', model: 'offline' });
+  pos.model.select({ provider: 'w4cmp', model: 'offline' });
+  await ctx.workingDirectory.set(pos, workDir);
+  const execPin = await ctx.tools.execute({
+    agent: pos,
+    toolStep: ToolStep.capture(ctx.tools, pos),
+    signal: AbortSignal.timeout(5000),
+    calls: [{
+      type: 'tool-call',
+      id: 'pin-1',
+      name: 'ctx_manage',
+      arguments: JSON.stringify({ action: 'mem_set', params: { key: 'goal', value: 'ship v3.4', pinned: true } }),
+    }],
+  });
+  assert.equal(execPin.results[0].result.isError, false);
+  assert.equal(execPin.results[0].result.value.ok, true);
+  ctx.emit('session/event', pos.session, { type: 'compaction/summary', seq: 0, timestamp: Date.now(), data: {} });
+  pos.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'after cmp pos' }] }));
+  await pos.whenIdle();
+  assert.ok((captured.at(-1) ?? '').toLowerCase().includes('history was compacted'), `Expected compaction anchor with pinned goal, got: ${captured.at(-1)}`);
+});
+
+test('W4 mounted plugin: real tokenMeter, ctx_manage.compact busy/null safety, and real hostVersion', { skip: !commandsMod || !tokenMeterMod }, async (t) => {
+  const { ctx, workDir } = await createFullHost(t, { workMode: 'guided' }, { withTokenMeter: true });
+  let mode = 'busy';
+  ctx.provide('compaction', {
+    compactNow: async () => {
+      if (mode === 'busy') {
+        const err = new Error('Agent is busy');
+        err.name = 'ManualCompactionError';
+        err.code = 'busy';
+        throw err;
+      }
+      return null;
+    },
+  });
+  const harness = await mountAgentLoopTestHarness(ctx);
+  const a = await harness.create('w4-tm-root', { provider: 'tm', model: 'offline' });
+  a.model.select({ provider: 'tm', model: 'offline' });
+  await ctx.workingDirectory.set(a, workDir);
+
+  const stRes = await ctx.tools.execute({
+    agent: a,
+    toolStep: ToolStep.capture(ctx.tools, a),
+    signal: AbortSignal.timeout(5000),
+    calls: [{ type: 'tool-call', id: 'ctx-st', name: 'ctx_manage', arguments: JSON.stringify({ action: 'status' }) }],
+  });
+  assert.equal(stRes.results[0].result.isError, false);
+  // Real dsh-token-meter returns {} on an empty 0-turn session -> honest 'estimated' fallback.
+  assert.equal(stRes.results[0].result.value.measurementSource, 'estimated');
+
+  // Verify host_token_meter activation when tokenMeter returns real numeric contextPressure.
+  const realTm = ctx.get('tokenMeter');
+  assert.ok(typeof realTm?.contextPressure === 'function');
+  const origCp = realTm.contextPressure.bind(realTm);
+  realTm.contextPressure = () => ({ pressureTokens: 1200, contextWindow: 128000 });
+  const stRes2 = await ctx.tools.execute({
+    agent: a,
+    toolStep: ToolStep.capture(ctx.tools, a),
+    signal: AbortSignal.timeout(5000),
+    calls: [{ type: 'tool-call', id: 'ctx-st2', name: 'ctx_manage', arguments: JSON.stringify({ action: 'status' }) }],
+  });
+  realTm.contextPressure = origCp;
+  assert.equal(stRes2.results[0].result.isError, false);
+  assert.equal(stRes2.results[0].result.value.measurementSource, 'host_token_meter');
+  assert.equal(stRes2.results[0].result.value.hostTokenPressure.pressureTokens, 1200);
+
+  const busyRes = await ctx.tools.execute({
+    agent: a,
+    toolStep: ToolStep.capture(ctx.tools, a),
+    signal: AbortSignal.timeout(5000),
+    calls: [{ type: 'tool-call', id: 'ctx-busy', name: 'ctx_manage', arguments: JSON.stringify({ action: 'compact' }) }],
+  });
+  assert.equal(busyRes.results[0].result.value.ok, true);
+  assert.equal(busyRes.results[0].result.value.compacted, false);
+  assert.equal(busyRes.results[0].result.value.code, 'COMPACTION_BUSY');
+
+  mode = 'null';
+  const nullRes = await ctx.tools.execute({
+    agent: a,
+    toolStep: ToolStep.capture(ctx.tools, a),
+    signal: AbortSignal.timeout(5000),
+    calls: [{ type: 'tool-call', id: 'ctx-null', name: 'ctx_manage', arguments: JSON.stringify({ action: 'compact' }) }],
+  });
+  assert.equal(nullRes.results[0].result.value.ok, true);
+  assert.equal(nullRes.results[0].result.value.compacted, false);
+
+  const gihStatus = await ctx.commands.execute(a, '/gih-status json', [], AbortSignal.timeout(5000));
+  const snap = JSON.parse(gihStatus.result.text);
+  const hostVer = snap.host ?? snap.hostVersion;
+  assert.ok(typeof hostVer === 'string' && hostVer !== 'unknown' && hostVer.includes('.'), `Expected real host version, got: ${JSON.stringify(snap)}`);
+});

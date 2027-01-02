@@ -10,6 +10,26 @@
       "autonomous": "自主 · 需要时自己找工具",
       "assisted": "辅助 · 随时查用法、开关工具",
       "guided": "引导 · 直接提供全部组织工具和可选建议（推荐）"
+    },
+    "runtimeIntegration": {
+      "title": "原生执行控制",
+      "description": "observe（默认）仅记录覆盖范围与干预候选；protect 启用并发上限、写锁与过期验证保护；off 完全关闭原生拦截。"
+    },
+    "runtimeHints": {
+      "title": "运行中动态信号",
+      "description": "默认 auto（≤320B、最多 2 条/任务、6 步冷却），在重复失败或压缩后按需注入 gih:runtime。"
+    },
+    "projectMemory": {
+      "title": "项目跨会话经验",
+      "description": "默认 off；设为 project 时通过 DSH storage.domain 持久化脱敏摘要，支持随时删除或清空。"
+    },
+    "localTrace": {
+      "title": "本地诊断摘要",
+      "description": "默认 session，通过人类命令 /gih-status 查看介入记录与因果边界。"
+    },
+    "toolNaming": {
+      "title": "冲突安全工具命名",
+      "description": "默认 auto：若宿主或其他插件已占用同名工具，保留对方并自动重命名 GIH 入口（如 gih_cap_discover）。"
     }
   }
 }

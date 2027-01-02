@@ -162,6 +162,14 @@ export class RuntimeAdmissionController {
     return count;
   }
 
+  releaseAllTaskLeasesForRoot(rootId) {
+    const key = String(rootId ?? 'default');
+    const leases = this.taskLeasesByRoot.get(key);
+    const count = leases ? leases.size : 0;
+    this.taskLeasesByRoot.delete(key);
+    return count;
+  }
+
   /**
    * Release task leases matching a `(rootId, taskId)` pair when a batch is released/closed.
    */
@@ -449,7 +457,8 @@ export class RuntimeAdmissionController {
         }
       }
 
-      const conflict = this.findWriteConflict({ rootId, owner, targets, excludeToken: exec.token });
+      const activeTaskId = this.correlation?.getActiveTaskIdForSession?.(exec.agent?.id) ?? null;
+      const conflict = this.findWriteConflict({ rootId, owner, taskId: activeTaskId, targets, excludeToken: exec.token });
       if (conflict) {
         if (effective === 'observe') {
           this._emitIntervention(rootId, {
@@ -644,13 +653,51 @@ export class RuntimeAdmissionController {
     }
   }
 
+  _recordMutationTargets(rootId, targets) {
+    if (!Array.isArray(targets) || targets.length === 0) return;
+    this._mutationSeq += 1;
+    const keyRoot = String(rootId);
+    const mutatedKeys = [];
+    for (const t of targets) {
+      this.mutationSeqByTarget.set(`${keyRoot}:${t.lower}`, this._mutationSeq);
+      mutatedKeys.push(t.lower);
+    }
+    const mutatedSet = new Set(mutatedKeys);
+    const prefix = `${keyRoot}:`;
+    const invalidatedArtifacts = [];
+    for (const [entryKey, snap] of this.artifactVersions) {
+      if (!entryKey.startsWith(prefix)) continue;
+      for (const [targetLower, seqAtVerify] of snap.targets) {
+        if (!mutatedSet.has(targetLower)) continue;
+        const curSeq = this.mutationSeqByTarget.get(`${keyRoot}:${targetLower}`) ?? 0;
+        if (curSeq > seqAtVerify) {
+          invalidatedArtifacts.push(entryKey.slice(prefix.length));
+          break;
+        }
+      }
+    }
+    if (typeof this.onMutation === 'function') {
+      try {
+        this.onMutation(keyRoot, mutatedKeys, this._mutationSeq, invalidatedArtifacts);
+      } catch {
+        // Keep settlement safe.
+      }
+    }
+  }
+
   /**
    * Stage 4: `tools/result` final settlement. Strictly single-release per token (C04).
    */
   settleToken(token, { isError = false } = {}) {
+    const prepared = this.pendingByToken.get(token) ?? null;
     this.pendingByToken.delete(token);
     const res = this.reservationsByToken.get(token);
     if (!res || res.released) {
+      // In observe mode, no protect op-lock reservation is held, yet successful file writes
+      // still advance mutation sequence so post-verification staleness (C10) is detected.
+      if (!res && prepared?.kind === 'fs' && !isError) {
+        this._recordMutationTargets(prepared.rootId, prepared.targets);
+      }
       return { released: false };
     }
     res.released = true;
@@ -659,19 +706,7 @@ export class RuntimeAdmissionController {
     if (res.kind === 'fs') {
       this._opLocksFor(res.rootId).delete(token);
       if (!isError) {
-        this._mutationSeq += 1;
-        const mutatedKeys = [];
-        for (const t of res.targets) {
-          this.mutationSeqByTarget.set(`${res.rootId}:${t.lower}`, this._mutationSeq);
-          mutatedKeys.push(t.lower);
-        }
-        if (typeof this.onMutation === 'function') {
-          try {
-            this.onMutation(res.rootId, mutatedKeys, this._mutationSeq);
-          } catch {
-            // Keep settlement safe.
-          }
-        }
+        this._recordMutationTargets(res.rootId, res.targets);
       }
       return { released: true, kind: 'fs' };
     }

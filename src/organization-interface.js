@@ -1133,6 +1133,13 @@ export class OrganizationInterface {
         if (res.ok) {
           this.collaboration.clearPlanDispatchTexts(params.planId);
           res.releasedBatches = this.workBatch.releasePlanBatches(params.planId, 'plan_closed');
+          if (this.admission) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            const closedRec = this.planManager.getPlan(params.planId);
+            for (const t of closedRec?.plan?.tasks ?? []) {
+              this.admission.releaseTaskLeasesByTask(rootId, t.id);
+            }
+          }
         }
         this._recordOrgEvent('close_org', { planId: params.planId, ok: res.ok });
         return res;
@@ -1176,7 +1183,7 @@ export class OrganizationInterface {
         return res;
       },
 
-      record_verification: (params) => {
+      record_verification: (params, exec) => {
         const asgn = this.collaboration.assignments.get(params.assignmentId);
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
         const activeGv = rec?.plan?.goal?.version ?? null;
@@ -1200,6 +1207,20 @@ export class OrganizationInterface {
             ? asgn.deliverables.find((r) => r.resultId === params.resultId)
             : null;
           const artifactId = resultObj?.contentHash ?? params.resultId;
+          if (res.passed && this.admission) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            const targets = [
+              resultObj?.artifactRef,
+              ...(Array.isArray(params.artifactTargets) ? params.artifactTargets : []),
+            ].filter((x) => typeof x === 'string' && x.trim());
+            if (targets.length > 0) {
+              const cwd = exec?.resolvedCwd ?? process.cwd();
+              this.admission.recordArtifactTargetSnapshot(rootId, resultObj?.artifactRef ?? artifactId, targets, cwd);
+              if (params.resultId && params.resultId !== (resultObj?.artifactRef ?? artifactId)) {
+                this.admission.recordArtifactTargetSnapshot(rootId, params.resultId, targets, cwd);
+              }
+            }
+          }
           const gv = String(activeGv ?? 1);
           const checksList = Array.isArray(params.checks) ? params.checks : [];
           for (const chk of checksList) {
@@ -1377,6 +1398,10 @@ export class OrganizationInterface {
         const dissolvedPlans = this.planManager.shed();
         const dissolvedReviews = this.reviewSession.shed().clearedOpenReviews;
         const releasedBatches = this.workBatch.releasePlanBatches(null, 'shed');
+        if (this.admission) {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          this.admission.releaseAllTaskLeasesForRoot(rootId);
+        }
         const schedule = this.adapter.setActiveTools([]);
         this._recordOrgEvent('shed', { withdrawn, dissolvedNodes, dissolvedPlans });
         return {
@@ -1445,6 +1470,49 @@ export class OrganizationInterface {
           callerIsAdvisor: Boolean(params.callerIsAdvisor),
           baseDir: typeof params.baseDir === 'string' ? params.baseDir : '/',
         });
+        if (res.ok && this.admission && params.writeSets && typeof params.writeSets === 'object') {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          const cwd = (typeof params.baseDir === 'string' && params.baseDir !== '/' ? params.baseDir : null) ?? exec?.resolvedCwd ?? process.cwd();
+          const acquiredLeaseIds = [];
+          for (const [taskId, targets] of Object.entries(params.writeSets)) {
+            if (!Array.isArray(targets) || targets.length === 0) continue;
+            const leaseRes = this.admission.acquireTaskLease({
+              rootId,
+              owner: `batch:${taskId}`,
+              taskId,
+              rawTargets: targets,
+              cwd,
+            });
+            if (!leaseRes.ok) {
+              for (const id of acquiredLeaseIds) {
+                this.admission.releaseTaskLease(rootId, id);
+              }
+              this.workBatch.releaseBatch({ batchId: res.batchId });
+              this.sessionReport?.record({
+                step: this.adapter?.stepCounter ?? 0,
+                kind: 'batch_reserve',
+                source: 'org_manage',
+                outcome: 'rejected',
+                evidenceLevel: 'runtime_loaded',
+                planId: params.planId ?? null,
+                revision: plan?.revision ?? null,
+                reasonCode: leaseRes.code ?? null,
+              });
+              return {
+                ok: false,
+                code: leaseRes.code,
+                conflictTarget: leaseRes.conflictTarget ?? null,
+                heldBy: leaseRes.heldBy ?? null,
+                executed: false,
+                error: leaseRes.error ?? `Write lease conflict on '${leaseRes.conflictTarget}'.`,
+              };
+            }
+            acquiredLeaseIds.push(leaseRes.leaseId);
+          }
+          if (acquiredLeaseIds.length > 0) {
+            res.leaseIds = acquiredLeaseIds;
+          }
+        }
         this.sessionReport?.record({
           step: this.adapter?.stepCounter ?? 0,
           kind: 'batch_reserve',

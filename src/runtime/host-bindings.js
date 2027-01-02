@@ -10,6 +10,7 @@
  *   and effects/egress/cost claims remain labeled as `claimed` (never verified execution authority).
  */
 
+import { createRequire } from 'node:module';
 import { ALL_META_TOOLS } from '../work-mode.js';
 
 export const PEER_EXTENSION_VERSION = 'gih.peer.v1';
@@ -229,9 +230,10 @@ export function classifyNativeFsMutationTool(def, name = def?.name) {
   if (order === 'TOOL_APPLY_PATCH') return 'apply_patch';
 
   const params = def?.parameters && typeof def.parameters === 'object' ? def.parameters : null;
-  if (name === 'write' && (!params || ('file_path' in params && 'content' in params))) return 'write';
-  if (name === 'edit' && (!params || ('file_path' in params && 'old_string' in params && 'new_string' in params))) return 'edit';
-  if (name === 'apply_patch' && (!params || 'input' in params)) return 'apply_patch';
+  const props = params?.properties && typeof params.properties === 'object' ? params.properties : params;
+  if (name === 'write' && (!props || ('file_path' in props && 'content' in props))) return 'write';
+  if (name === 'edit' && (!props || ('file_path' in props && 'old_string' in props && 'new_string' in props))) return 'edit';
+  if (name === 'apply_patch' && (!props || 'input' in props)) return 'apply_patch';
   return null;
 }
 
@@ -350,5 +352,12 @@ export function detectHostVersion(ctx) {
   const getSvc = (n) => (typeof ctx?.get === 'function' ? ctx.get(n) : ctx?.[n]);
   const envVer = getSvc('hostEnvironment')?.version ?? getSvc('appInfo')?.version;
   if (typeof envVer === 'string' && envVer.trim()) return envVer.trim();
+  try {
+    const req = createRequire(import.meta.url);
+    const pkg = req('@deepseek-ai/dsh-tools/package.json');
+    if (typeof pkg?.version === 'string' && pkg.version.trim()) return pkg.version.trim();
+  } catch {
+    // Host package.json not resolvable via node module resolution.
+  }
   return null;
 }

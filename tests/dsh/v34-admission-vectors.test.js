@@ -185,37 +185,51 @@ test('C03: third native subagent denied with GIH_CAPACITY and zero third body en
   assert.equal(thirdBody, 0);
 });
 
-test('C04: peer guard denial releases tentative slot exactly once on duplicate result', async (t) => {
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect', maxManagedConcurrent: 2 });
-  const tok = Symbol('tent');
-  assert.equal(adm.handleGuard({ agent: { id: 'r' }, token: tok, name: 'subagent', arguments: {} }, { rootId: 'r', isSubagent: true }), undefined);
-  assert.equal(adm.countTentativeSubagents('r'), 1);
-  const first = adm.settleToken(tok, { isError: true });
-  const second = adm.settleToken(tok, { isError: true });
-  assert.equal(first.released, true);
-  assert.equal(second.released, false);
-  assert.equal(adm.countTentativeSubagents('r'), 0);
+test('C04: peer guard denial releases tentative slot exactly once on duplicate result (mounted plugin)', async (t) => {
+  const { ctx, createAgent, execTool } = await mountHost(t, { maxManagedConcurrent: 1 }, { withSubagent: true });
+  ctx.tools.guard((e) => (e.callId === 'peer-deny-1' ? { reason: 'peer denied', info: { name: 'PeerGuard', code: 'PEER_DENY' } } : undefined));
+  const a = await createAgent('root-c04');
+  const denied = await execTool(a, 'subagent', { description: 'blocked', prompt: 'hi' }, 'peer-deny-1');
+  assert.equal(denied.isError, true);
+  assert.equal(denied.error?.info?.code, 'PEER_DENY');
+  // Duplicate synthetic tools/result must not underflow occupancy or prevent the next real call.
+  const tok = Symbol('dup');
+  ctx.emit('tools/result', { agent: a, token: tok, name: 'subagent' }, { isError: true });
+  ctx.emit('tools/result', { agent: a, token: tok, name: 'subagent' }, { isError: true });
+  const ok = await execTool(a, 'subagent', { description: 'allowed', prompt: 'hi' }, 'after-deny-ok');
+  assert.equal(ok.isError, false);
 });
 
-test('C05: cancelRequested/unconfirmed running slots remain occupied and block third attempt', async () => {
-  const wb = new gih.WorkBatchManager({ rootSessionId: 'r5', maxManagedConcurrent: 2 });
-  const plan = { planId: 'p5', revision: 1, goalVersion: 1, tasks: [{ id: 'A', dependsOn: [] }, { id: 'B', dependsOn: [] }] };
-  const r = wb.reserveBatch({ planId: 'p5', revision: 1, taskIds: ['A', 'B'], opKey: 'k5' }, { plan });
-  wb.bindRunToUnit({ batchId: r.batchId, taskId: 'A', runId: 'rA', actor: 'cA' });
-  wb.bindRunToUnit({ batchId: r.batchId, taskId: 'B', runId: 'rB', actor: 'cB' });
-  wb.recordHostSubagentEvent({ kind: 'start', batchId: r.batchId, actor: 'cA', runId: 'rA' });
-  wb.recordHostSubagentEvent({ kind: 'start', batchId: r.batchId, actor: 'cB', runId: 'rB' });
-  wb.releaseBatch({ batchId: r.batchId, taskIds: ['A'], reason: 'cancel_req' });
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect', maxManagedConcurrent: 2 });
-  const deny = adm.handleGuard({ agent: { id: 'r5' }, token: Symbol('c'), name: 'subagent', arguments: {} }, { rootId: 'r5', isSubagent: true, workBatch: wb });
-  assert.equal(deny?.info?.code, 'GIH_CAPACITY');
-  assert.equal(wb.account.getOccupancyCounts().occupied, 2);
+test('C05: cancelRequested/unconfirmed running slots remain occupied and block third attempt (mounted plugin)', async (t) => {
+  const { createAgent, execTool, org } = await mountHost(t, { maxManagedConcurrent: 2 }, { withSubagent: true });
+  const a = await createAgent('root-c05');
+  const sk = await org(a, 'sketch_org', {
+    plan: {
+      schemaVersion: 2, planId: 'p_c05', goal: { objective: 'c05', version: 1, acceptance: ['ok'] },
+      roles: [{ id: 'lead', duty: 'd', binding: 'self' }],
+      tasks: [{ id: 'A', owner: 'lead', output: 'a', dependsOn: [] }, { id: 'B', owner: 'lead', output: 'b', dependsOn: [] }],
+    },
+  });
+  await org(a, 'activate_org', { planId: 'p_c05', revision: sk.value.revision });
+  const r = await org(a, 'reserve_batch', { planId: 'p_c05', revision: sk.value.revision, taskIds: ['A', 'B'], opKey: 'k5' });
+  assert.equal(r.value.ok, true);
+  const prep = await org(a, 'prepare_native_batch', { planId: 'p_c05', batchId: r.value.batchId, taskIds: ['A', 'B'] });
+  assert.equal(prep.value.ok, true);
+  // Start two real subagents bound to A and B via Path B names so both slots are actively occupied.
+  const s1 = await execTool(a, 'subagent', { name: prep.value.items[0].name, description: 'task A', prompt: 'hi A' }, 'c05-a');
+  const s2 = await execTool(a, 'subagent', { name: prep.value.items[1].name, description: 'task B', prompt: 'hi B' }, 'c05-b');
+  assert.equal(s1.isError, false);
+  assert.equal(s2.isError, false);
+  // Request batch release for A (remains cancelRequested/unconfirmed until host end arrives).
+  await org(a, 'release_batch', { batchId: r.value.batchId, taskIds: ['A'], reason: 'cancel_req' });
+  const third = await execTool(a, 'subagent', { description: 'third', prompt: 'hi' }, 'c05-third');
+  assert.equal(third.isError, true);
+  assert.equal(third.error?.info?.code, 'GIH_CAPACITY');
 });
 
-test('C06, C07, C08: task lease conflict, all-or-nothing patch moveTo conflict, non-prefix file admitted', { skip: !toolFsMod }, async (t) => {
-  const { createAgent, execTool, workDir } = await mountHost(t, {}, { withFs: true });
+test('C06, C07, C08: mounted reserve_batch writeSets lease blocks edit src/./a.txt, all-or-nothing patch moveTo conflict, non-prefix ab.txt admitted', { skip: !toolFsMod }, async (t) => {
+  const { createAgent, execTool, org, workDir } = await mountHost(t, {}, { withFs: true });
   const a = await createAgent('root-fs');
-  const b = await createAgent('child-fs');
   const fA = join(workDir, 'src', 'a.txt');
   const fB = join(workDir, 'src', 'b.txt');
   const fAB = join(workDir, 'src', 'ab.txt');
@@ -224,36 +238,51 @@ test('C06, C07, C08: task lease conflict, all-or-nothing patch moveTo conflict, 
   writeFileSync(fA, 'ORIG_A', 'utf8');
   writeFileSync(fB, 'ORIG_B', 'utf8');
 
-  // Lease A on src/a.txt
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect' });
-  const l = adm.acquireTaskLease({ rootId: 'r', owner: 'A', taskId: 'A', rawTargets: ['src/a.txt'], cwd: workDir });
-  assert.equal(l.ok, true);
+  const sk = await org(a, 'sketch_org', {
+    plan: {
+      schemaVersion: 2, planId: 'p_c06', goal: { objective: 'c06', version: 1, acceptance: ['ok'] },
+      roles: [{ id: 'lead', duty: 'd', binding: 'self' }],
+      tasks: [{ id: 'A', owner: 'lead', output: 'a', dependsOn: [] }],
+    },
+  });
+  await org(a, 'activate_org', { planId: 'p_c06', revision: sk.value.revision });
+  const rb = await org(a, 'reserve_batch', {
+    planId: 'p_c06',
+    revision: sk.value.revision,
+    taskIds: ['A'],
+    writeSets: { A: ['src/a.txt'] },
+    baseDir: workDir,
+    opKey: 'k_c06',
+  });
+  assert.equal(rb.value.ok, true);
+  assert.ok(Array.isArray(rb.value.leaseIds) && rb.value.leaseIds.length === 1);
 
-  // C06: src/./a.txt overlaps src/a.txt -> GIH_WRITE_CONFLICT
-  const c06 = adm.handleGuard({ agent: { id: 'B' }, token: Symbol('c6'), name: 'edit', arguments: { file_path: 'src/./a.txt', old_string: 'x', new_string: 'y' } }, { rootId: 'r', fsKind: 'edit', cwd: workDir });
-  assert.equal(c06?.info?.code, 'GIH_WRITE_CONFLICT');
+  // C06: src/./a.txt overlaps leased src/a.txt -> GIH_WRITE_CONFLICT via real mounted plugin!
+  const c06 = await execTool(a, 'edit', { file_path: join(workDir, 'src', '.', 'a.txt'), old_string: 'ORIG_A', new_string: 'CORRUPTED' });
+  assert.equal(c06.isError, true);
+  assert.equal(c06.error?.info?.code, 'GIH_WRITE_CONFLICT');
+  assert.equal(readFileSync(fA, 'utf8'), 'ORIG_A');
 
-  // C07: patch add-new + move-b-to-a -> GIH_WRITE_CONFLICT, partialLease=false
+  // C07: patch add-new + move-b-to-a -> GIH_WRITE_CONFLICT, neither file touched, no partial lock
   const patch = '*** Begin Patch\n*** Add File: src/new.txt\n+hi\n*** Update File: src/b.txt\n*** Move to: src/a.txt\n@@ -1 +1 @@\n-ORIG_B\n+NEW_B\n*** End Patch';
-  await adm.handlePreExecute({ agent: { id: 'B' }, token: tok7, name: 'apply_patch', arguments: { input: patch } }, { rootId: 'r', fsKind: 'apply_patch', workingDirectory: { get: () => workDir } });
-  const c07 = adm.handleGuard({ agent: { id: 'B' }, token: tok7, name: 'apply_patch', arguments: { input: patch } }, { rootId: 'r', fsKind: 'apply_patch' });
-  assert.equal(c07?.info?.code, 'GIH_WRITE_CONFLICT');
-  assert.equal(adm.opLocksByRoot.get('r')?.size ?? 0, 0);
+  const c07 = await execTool(a, 'apply_patch', { input: patch });
+  assert.equal(c07.isError, true);
+  assert.equal(c07.error?.info?.code, 'GIH_WRITE_CONFLICT');
+  assert.equal(existsSync(join(workDir, 'src', 'new.txt')), false);
+  assert.equal(readFileSync(fB, 'utf8'), 'ORIG_B');
+  assert.equal(readFileSync(fA, 'utf8'), 'ORIG_A');
 
   // C08: write src/ab.txt MUST be admitted (not a false prefix collision with src/a.txt!)
-  const tok8 = Symbol('c8');
-  await adm.handlePreExecute({ agent: { id: 'B' }, token: tok8, name: 'write', arguments: { file_path: fAB, content: 'OK' } }, { rootId: 'r', fsKind: 'write', workingDirectory: { get: () => workDir } });
-  assert.equal(adm.handleGuard({ agent: { id: 'B' }, token: tok8, name: 'write', arguments: { file_path: fAB, content: 'OK' } }, { rootId: 'r', fsKind: 'write' }), undefined);
-  adm.settleToken(tok8, { isError: false });
-
-  // Real host file write sanity check on C08
-  const wRes = await execTool(b, 'write', { file_path: fAB, content: 'REAL_AB' });
+  const wRes = await execTool(a, 'write', { file_path: fAB, content: 'REAL_AB' });
   assert.equal(wRes.isError, false);
   assert.equal(readFileSync(fAB, 'utf8'), 'REAL_AB');
-  assert.equal(readFileSync(fA, 'utf8'), 'ORIG_A');
-});
 
-const tok7 = Symbol('c7');
+  // Verify release_batch releases the task lease so editing src/a.txt succeeds afterward.
+  await org(a, 'release_batch', { batchId: rb.value.batchId, taskIds: ['A'], reason: 'done' });
+  const afterRel = await execTool(a, 'edit', { file_path: fA, old_string: 'ORIG_A', new_string: 'AFTER_REL' });
+  assert.equal(afterRel.isError, false);
+  assert.equal(readFileSync(fA, 'utf8'), 'AFTER_REL');
+});
 
 test('C09: strict readOnlyRequired fails closed with GIH_ISOLATION_UNAVAILABLE', async (t) => {
   const { createAgent, org } = await mountHost(t, {}, { withSubagent: true });
@@ -272,17 +301,70 @@ test('C09: strict readOnlyRequired fails closed with GIH_ISOLATION_UNAVAILABLE',
   assert.equal(prep.value.spawned, 0);
 });
 
-test('C10: post-verification target edit invalidates artifact (GIH_STALE_ARTIFACT)', () => {
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect' });
-  adm.recordArtifactTargetSnapshot('r10', 'art_v1', ['src/out.txt'], '/repo');
-  assert.equal(adm.checkArtifactFreshness('r10', 'art_v1').fresh, true);
-  // C10: post-verification target edit invalidates artifact (GIH_STALE_ARTIFACT)
-  const tok = Symbol('edit');
-  adm.handleGuard({ agent: { id: 'r10' }, token: tok, name: 'write', arguments: { file_path: '/repo/src/out.txt', content: 'v2' } }, { rootId: 'r10', fsKind: 'write', cwd: '/repo' });
-  adm.settleToken(tok, { isError: false });
-  const check = adm.checkArtifactFreshness('r10', 'art_v1');
-  assert.equal(check.fresh, false);
-  assert.equal(check.code, 'GIH_STALE_ARTIFACT');
+test('C10: post-verification real edit invalidates deliverable via mounted plugin (GIH_STALE_ARTIFACT)', { skip: !toolFsMod }, async (t) => {
+  const { ctx, createAgent, execTool, org, workDir } = await mountHost(t, {}, { withFs: true, withSubagent: true });
+  const a = await createAgent('root-c10');
+  const outPath = join(workDir, 'out.txt');
+  const wr1 = await execTool(a, 'write', { file_path: outPath, content: 'v1' });
+  assert.equal(wr1.isError, false);
+
+  const sk = await org(a, 'sketch_org', {
+    plan: {
+      schemaVersion: 2, planId: 'p_c10', goal: { objective: 'verify out', version: 1, acceptance: ['ok'] },
+      roles: [
+        { id: 'worker', duty: 'produce', binding: 'subagent' },
+        { id: 'checker', duty: 'verify', binding: 'subagent' },
+      ],
+      tasks: [{ id: 't1', owner: 'worker', output: 'out.txt', dependsOn: [] }],
+    },
+  });
+  await org(a, 'activate_org', { planId: 'p_c10', revision: sk.value.revision });
+  const prep = await org(a, 'prepare_assignment', { planId: 'p_c10', taskId: 't1', revision: sk.value.revision });
+  assert.equal(prep.value.ok, true);
+
+  // Observe real producer & independent verifier runs
+  ctx.emit('subagent/start', { id: 'child-prod', runId: 'run-prod-10', parentSessionId: a.id, local: true });
+  ctx.emit('subagent/end', { id: 'child-prod', runId: 'run-prod-10', parentSessionId: a.id, local: true, stopReason: 'completed' });
+  ctx.emit('subagent/start', { id: 'child-ver', runId: 'run-ver-10', parentSessionId: a.id, local: true });
+  ctx.emit('subagent/end', { id: 'child-ver', runId: 'run-ver-10', parentSessionId: a.id, local: true, stopReason: 'completed' });
+
+  const deliv = await org(a, 'record_deliverable', {
+    assignmentId: prep.value.assignmentId,
+    summary: 'wrote out.txt v1',
+    artifactRef: outPath,
+    goalVersion: 1,
+    planRevision: sk.value.revision,
+    producerChildSessionId: 'child-prod',
+    producerRunId: 'run-prod-10',
+  });
+  assert.equal(deliv.value.ok, true);
+
+  const resultId = deliv.value.entry?.resultId ?? deliv.value.resultId;
+  const ver = await org(a, 'record_verification', {
+    assignmentId: prep.value.assignmentId,
+    resultId,
+    verifierRunId: 'run-ver-10',
+    verifierRole: 'checker',
+    checks: [{ name: 'content', passed: true }],
+    passed: true,
+    summary: 'verified v1',
+  });
+  assert.equal(ver.value.ok, true, JSON.stringify(ver.value));
+
+  // Real edit after verification mutates the target file!
+  const wr2 = await execTool(a, 'edit', { file_path: outPath, old_string: 'v1', new_string: 'v2' });
+  assert.equal(wr2.isError, false);
+
+  const acc = await org(a, 'accept_deliverable', {
+    assignmentId: prep.value.assignmentId,
+    resultId,
+    passed: true,
+    checkSummary: 'accept v1',
+    verificationType: 'independent_verification',
+    verificationRef: ver.value.verificationId,
+  });
+  assert.equal(acc.value.ok, false);
+  assert.equal(acc.value.code, 'GIH_STALE_ARTIFACT');
 });
 
 test('C11: goal bump invalidates old Path B claim with GIH_STALE_BINDING', async (t) => {
@@ -305,13 +387,40 @@ test('C11: goal bump invalidates old Path B claim with GIH_STALE_BINDING', async
   assert.equal(sp.error?.info?.code, 'GIH_STALE_BINDING');
 });
 
-test('C12: observe mode logs observation_only without blocking overlapping writes', async () => {
-  const events = [];
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'observe', onIntervention: (_r, e) => events.push(e) });
-  adm.acquireTaskLease({ rootId: 'r12', owner: 'A', taskId: 'A', rawTargets: ['src/x.txt'], cwd: '/w' });
-  const res = adm.handleGuard({ agent: { id: 'B' }, token: Symbol('o'), name: 'write', arguments: { file_path: '/w/src/x.txt', content: 'z' } }, { rootId: 'r12', fsKind: 'write', cwd: '/w' });
-  assert.equal(res, undefined);
-  assert.equal(events.some((e) => e.decision === 'observed' && e.evidence === 'observation_only' && e.code === 'GIH_WRITE_CONFLICT'), true);
+test('C12: observe mode logs observation_only without blocking overlapping writes (mounted plugin)', { skip: !toolFsMod }, async (t) => {
+  const commandsMod = await import('@deepseek-ai/dsh-commands').catch(() => null);
+  const { ctx, createAgent, execTool, org, workDir } = await mountHost(t, { runtimeIntegration: 'observe' }, { withFs: true });
+  if (commandsMod) await ctx.plugin(commandsMod.default ?? commandsMod);
+  const a = await createAgent('root-c12');
+  const target = join(workDir, 'obs.txt');
+  writeFileSync(target, 'INIT', 'utf8');
+
+  const sk = await org(a, 'sketch_org', {
+    plan: {
+      schemaVersion: 2, planId: 'p_c12', goal: { objective: 'obs', version: 1, acceptance: ['ok'] },
+      roles: [{ id: 'lead', duty: 'd', binding: 'self' }],
+      tasks: [{ id: 'A', owner: 'lead', output: 'a', dependsOn: [] }],
+    },
+  });
+  await org(a, 'activate_org', { planId: 'p_c12', revision: sk.value.revision });
+  await org(a, 'reserve_batch', {
+    planId: 'p_c12',
+    revision: sk.value.revision,
+    taskIds: ['A'],
+    writeSets: { A: ['obs.txt'] },
+    baseDir: workDir,
+    opKey: 'k_c12',
+  });
+
+  // In observe mode, overlapping write MUST be allowed through!
+  const res = await execTool(a, 'write', { file_path: target, content: 'OBSERVED_OK' });
+  assert.equal(res.isError, false);
+  assert.equal(readFileSync(target, 'utf8'), 'OBSERVED_OK');
+  if (commandsMod) {
+    const st = await ctx.commands.execute(a, '/gih-status json', [], AbortSignal.timeout(5000));
+    const snap = JSON.parse(st.result.text);
+    assert.ok(snap.interventions.some((e) => e.decision === 'observed' && e.evidence === 'observation_only' && e.code === 'GIH_WRITE_CONFLICT'));
+  }
 });
 
 test('C13: cross-root replay of claim name denied without leaking data', async (t) => {
@@ -358,33 +467,44 @@ test('C15: slotLimit 0 blocks subagent spawn while allowing root reads', { skip:
   assert.equal(rd.isError, false);
 });
 
-test('C16: target replaced between pre-execute and dispatch aborts with GIH_TARGET_CHANGED', async () => {
+test('C16: target replaced between pre-execute and dispatch aborts with GIH_TARGET_CHANGED (mounted plugin)', { skip: !toolFsMod }, async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'gih34-c16-'));
-  try {
-    const fReal1 = join(dir, 'real1.txt');
-    const fReal2 = join(dir, 'real2.txt');
-    writeFileSync(fReal1, 'v1', 'utf8');
-    writeFileSync(fReal2, 'v2', 'utf8');
-    let phase = 1;
-    const fakeFs = {
-      resolve: async (p) => ({ targetKey: phase === 1 ? fReal1 : fReal2, displayPath: p }),
-      lstat: async () => ({ type: 'file', version: phase === 1 ? 'v1' : 'v2' }),
-      stat: async () => ({ type: 'file', version: phase === 1 ? 'v1' : 'v2' }),
-    };
-    const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect' });
-    const tok = Symbol('c16');
-    const exec = { agent: { id: 'r16' }, token: tok, name: 'write', arguments: { file_path: join(dir, 'link.txt'), content: 'x' } };
-    await adm.handlePreExecute(exec, { rootId: 'r16', fsKind: 'write', fs: fakeFs, workingDirectory: { get: () => dir } });
-    assert.equal(adm.handleGuard(exec, { rootId: 'r16', fsKind: 'write' }), undefined);
-    // Simulate target swap during approval wait!
-    phase = 2;
-    const aborted = await adm.verifyBeforeDispatch(exec, { fs: fakeFs, workingDirectory: { get: () => dir } });
-    assert.equal(aborted?.isError, true);
-    assert.equal(aborted?.error?.info?.code, 'GIH_TARGET_CHANGED');
-    assert.equal(readFileSync(fReal2, 'utf8'), 'v2');
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fReal1 = join(dir, 'real1.txt');
+  const fReal2 = join(dir, 'real2.txt');
+  writeFileSync(fReal1, 'v1', 'utf8');
+  writeFileSync(fReal2, 'v2', 'utf8');
+  let phase = 1;
+  const fakeFs = {
+    resolve: async (p) => ({ targetKey: phase === 1 ? fReal1 : fReal2, displayPath: p }),
+    lstat: async () => ({ type: 'file', version: phase === 1 ? 'v1' : 'v2' }),
+    stat: async () => ({ type: 'file', version: phase === 1 ? 'v1' : 'v2' }),
+    write: async () => ({ written: true }),
+    readText: async () => 'v1',
+  };
+  const { ctx, createAgent, execTool } = await mountHost(t, { runtimeIntegration: 'protect' }, { withFs: false, baseDir: dir });
+  ctx.provide('fs', fakeFs);
+  let bodyRan = false;
+  ctx.tools.register(
+    defineTool({
+      name: 'write',
+      description: 'mock fs write',
+      parameters: { file_path: { type: 'string' }, content: { type: 'string' } },
+      output: { schema: { type: 'json' }, render: (_a, v) => [{ type: 'text', text: JSON.stringify(v) }] },
+      async execute() { bodyRan = true; return { ok: true }; },
+    })
+  );
+  // Swap target right inside ctx.tools.guard (simulating replacement during approval wait before tools/execute!)
+  ctx.tools.guard((e) => {
+    if (e.name === 'write') phase = 2;
+    return undefined;
+  });
+  const a = await createAgent('root-c16');
+  const res = await execTool(a, 'write', { file_path: join(dir, 'link.txt'), content: 'x' });
+  assert.equal(res.isError, true);
+  assert.equal(res.error?.info?.code, 'GIH_TARGET_CHANGED');
+  assert.equal(bodyRan, false);
+  assert.equal(readFileSync(fReal2, 'utf8'), 'v2');
 });
 
 test('C17: resumed child run2 does not inherit run1 rights and late end of run1 cannot end run2', () => {
@@ -404,12 +524,26 @@ test('C17: resumed child run2 does not inherit run1 rights and late end of run1 
   assert.equal(corr.runsById.get('run2').ended, false);
 });
 
-test('C18: unknown host identity under protect mode fails closed with GIH_COVERAGE_UNKNOWN', async () => {
-  const adm = new gih.RuntimeAdmissionController({ requestedMode: 'protect' });
-  const denied = await adm.handlePreExecute(
-    { agent: { id: 'r18' }, token: Symbol('c18'), name: 'write', host: { id: 'mystery' }, arguments: { file_path: '/a.txt', content: 'x' } },
-    { rootId: 'r18', fsKind: 'write', strictHostCoverage: true }
+test('C18: unknown host identity under protect mode fails closed with GIH_COVERAGE_UNKNOWN (mounted plugin)', async (t) => {
+  const { ctx, createAgent, execTool } = await mountHost(t, { runtimeIntegration: 'protect' });
+  let bodyRan = false;
+  ctx.tools.register(
+    defineTool({
+      name: 'write',
+      description: 'mock remote write',
+      parameters: { file_path: { type: 'string' }, content: { type: 'string' } },
+      output: { schema: { type: 'json' }, render: (_a, v) => [{ type: 'text', text: JSON.stringify(v) }] },
+      async execute() { bodyRan = true; return { ok: true }; },
+    })
   );
-  assert.equal(denied?.kind, 'deny');
-  assert.equal(denied?.info?.code, 'GIH_COVERAGE_UNKNOWN');
+  // Attach unknown host metadata on the execution object before GIH's pre-execute listener runs.
+  ctx.on('tools/pre-execute', (exec, next) => {
+    if (exec.callId === 'c18-call') exec.host = { id: 'mystery' };
+    return next();
+  }, { prepend: true });
+  const a = await createAgent('root-c18');
+  const res = await execTool(a, 'write', { file_path: '/a.txt', content: 'x' }, 'c18-call');
+  assert.equal(res.isError, true);
+  assert.equal(res.error?.info?.code, 'GIH_COVERAGE_UNKNOWN');
+  assert.equal(bodyRan, false);
 });

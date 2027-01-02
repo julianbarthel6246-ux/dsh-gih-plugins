@@ -519,6 +519,18 @@ export class NativeCorrelationManager {
   }
 
   /**
+   * Return the active bound taskId for a running child session (or null if unbound/ended).
+   */
+  getActiveTaskIdForSession(sessionId) {
+    if (!sessionId) return null;
+    const runId = this.activeRunIdByChildId.get(String(sessionId));
+    if (!runId) return null;
+    const rec = this.runsById.get(runId);
+    if (!rec || rec.ended) return null;
+    return rec.taskClaim?.taskId ?? null;
+  }
+
+  /**
    * Count active linked runs belonging to a root session (excluding root itself).
    */
   countActiveRunsForRoot(rootSessionId) {

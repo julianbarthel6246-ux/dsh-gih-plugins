@@ -13,6 +13,14 @@ import {
   inspectUntrustedWebText,
   canonicalizeWriteTarget,
   writeTargetsOverlap,
+  RuntimeAdmissionController,
+  NativeCorrelationManager,
+  RuntimeSignalTracker,
+  ProjectMemoryStore,
+  RuntimeStatusTracker,
+  buildToolNameMap,
+  parsePeerMetadata,
+  extractRawFileTargetsSync,
   type GihConfig,
   type ExperienceClaimSpec,
   type RefuteExperienceResult,
@@ -121,3 +129,22 @@ void textCheck;
 void pathCheck;
 void overlapCheck;
 rt33.dispose();
+
+// v3.4 runtime module consumer type verification
+const corr34 = new NativeCorrelationManager();
+const adm34 = new RuntimeAdmissionController({ correlation: corr34 });
+const sig34 = new RuntimeSignalTracker();
+const mem34 = new ProjectMemoryStore({ mode: 'off' });
+const st34 = new RuntimeStatusTracker();
+const nm34 = buildToolNameMap({ toolNaming: 'auto' });
+const peer34 = parsePeerMetadata({ extension: 'gih.peer.v1', provider: 'p', tool: 't', ownership: 'verifier' });
+const ext34 = extractRawFileTargetsSync('write', { file_path: 'a.txt' });
+void adm34;
+void sig34;
+void mem34;
+void st34;
+void nm34;
+void peer34;
+void ext34;
+adm34.dispose();
+corr34.dispose();
