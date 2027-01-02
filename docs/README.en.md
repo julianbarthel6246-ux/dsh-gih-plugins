@@ -15,7 +15,7 @@ Keep judgment with the model. Leave conflict guards, subagent binding, and hones
 ![Node](https://img.shields.io/badge/node-24%2B-339933)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b)](../LICENSE)
 
-[Quick Install](#quick-install) · [How It Works](#how-it-works) · [Showcase](#ab-showcase-pelican-on-a-bicycle) · [简体中文](../README.md) · [Release 3.4.0](RELEASE-3.4.0.md)
+[Quick Install](#quick-install) · [How It Works](#how-it-works) · [简体中文](../README.md) · [Release 3.4.0](RELEASE-3.4.0.md)
 
 </div>
 
@@ -80,25 +80,6 @@ Recent interventions:
   - #1 +12ms admission edit [a01] -> denied (GIH_WRITE_CONFLICT) [guard_denied]
 Unknown / cannot determine causality: adapterSaw=unknown, adoption=unknown, billedExtraTokens=unknown, effectOnQuality=unknown
 ```
-
----
-
-## A/B Showcase: Pelican on a Bicycle
-
-Same Windows Desktop **DeepSeek Harness** session, same model (`DeepSeek-V4.1-Flash Max` · standard mode), same single-file HTML/CSS/SVG prompt, rendered in Edge at `1440×1000`:
-
-| Baseline ([`baseline.html`](../examples/showcase/pelican-bicycle/baseline.html)) | With GIH ([`with-gih.html`](../examples/showcase/pelican-bicycle/with-gih.html)) |
-| :---: | :---: |
-| ![Baseline render](../examples/showcase/pelican-bicycle/baseline.png) | ![With GIH render](../examples/showcase/pelican-bicycle/with-gih.png) |
-
-| Dimension | Baseline | With GIH |
-| :--- | :--- | :--- |
-| Motion & Audio | Static CSS legs + breeze toggle | **2-bone IK pedaling (`solveLeg`) + `rAF`**, **Web Audio double bell** |
-| Self-Check Fixes | Switch label & wing seam | Fixed headline/tail overlap, paused sub-animations, verified desktop & mobile |
-| Output Size | `45.7 KB` / `1,015` lines | **`68.1 KB` / `1,670` lines** (zero external deps, `cqw`, `prefers-reduced-motion`) |
-| Time & Cost | `9m53s` · `37 steps` · `¥0.8706` | `17m07s` · `64 steps` · `¥1.558` |
-
-[Inspect full comparison and offline HTML files →](../examples/showcase/pelican-bicycle/README.md)
 
 ---
 

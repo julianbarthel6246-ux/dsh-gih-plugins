@@ -15,7 +15,7 @@
 ![Node](https://img.shields.io/badge/node-24%2B-339933)
 [![License: MIT](https://img.shields.io/badge/license-MIT-64748b)](LICENSE)
 
-[快速安装](#快速安装) · [架构一览](#它是怎么工作的) · [实测案例](#实测对比骑自行车的鹈鹕) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [v3.4.0 更新说明](docs/RELEASE-3.4.0.md)
+[快速安装](#快速安装) · [架构一览](#它是怎么工作的) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [v3.4.0 更新说明](docs/RELEASE-3.4.0.md)
 
 </div>
 
@@ -80,25 +80,6 @@ Recent interventions:
   - #1 +12ms admission edit [a01] -> denied (GIH_WRITE_CONFLICT) [guard_denied]
 Unknown / cannot determine causality: adapterSaw=unknown, adoption=unknown, billedExtraTokens=unknown, effectOnQuality=unknown
 ```
-
----
-
-## 实测对比：骑自行车的鹈鹕
-
-同一个 Windows Desktop **DeepSeek Harness** 环境、同一个模型（`DeepSeek-V4.1-Flash Max` · 标准模式）、同一份单文件 HTML/CSS/SVG 任务，直接看 Edge `1440×1000` 渲染结果：
-
-| 无 GIH 基线版（[`baseline.html`](examples/showcase/pelican-bicycle/baseline.html)） | 使用 GIH 版（[`with-gih.html`](examples/showcase/pelican-bicycle/with-gih.html)） |
-| :---: | :---: |
-| ![无 GIH 基线版渲染截图](examples/showcase/pelican-bicycle/baseline.png) | ![使用 GIH 版渲染截图](examples/showcase/pelican-bicycle/with-gih.png) |
-
-| 对比维度 | 基线版 | 使用 GIH 版 |
-| :--- | :--- | :--- |
-| 运动与音频 | CSS 静态腿部 + 海风摆动开关 | **双骨逆运动学（`solveLeg`）+ `rAF` 同步踩踏**、**Web Audio 双响合成车铃** |
-| 自检与修复 | 修复开关文字与翅膀接缝 | 发现并修复文案/尾羽重叠及暂停时子动画未同步停止，复测桌面与手机视口 |
-| 产物规格 | `45.7 KB` / `1,015` 行 | **`68.1 KB` / `1,670` 行**（零外链、支持 `cqw` 与 `prefers-reduced-motion`） |
-| 耗时与成本 | `9m53s` · `37 步` · `¥0.8706` | `17m07s` · `64 步` · `¥1.558` |
-
-> 这组单次对照很好地体现了 GIH 的取舍：多花一些步数，换更扎实的工程实现与自检深度。[查看完整对比与离线 HTML →](examples/showcase/pelican-bicycle/README.md)
 
 ---
 
