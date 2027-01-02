@@ -102,29 +102,63 @@ export class RuntimeSignalTracker {
 
   /**
    * Trigger 1: 3x identical structured failure `(toolName, errorSignature)` in last 8 results.
+   * Refusals (`GIH_*`, `USER_DENIED`, `PEER_DENY`) and cancellations (`ABORT_ERR`, `CANCELLED`,
+   * `TIMEOUT`, `AbortError`) are excluded from business failure accumulation.
+   * A successful execution of the same tool clears its failure history and active hint.
    */
-  recordToolResult(agentId, { toolName, isError, errorCode = null, errorSignature = null }) {
+  recordToolResult(agentId, { toolName, isError, errorCode = null, errorSignature = null, errorName = null }) {
     const st = this._stateFor(agentId);
-    const sig = isError ? String(errorCode ?? errorSignature ?? 'error').slice(0, 64) : 'ok';
-    st.recentResults.push({ tool: String(toolName ?? 'tool').slice(0, 48), ok: !isError, sig });
+    const tool = String(toolName ?? 'tool').slice(0, 48);
+
+    if (!isError) {
+      st.recentResults = st.recentResults.filter((r) => !(r.tool === tool && !r.ok));
+      st.recentResults.push({ tool, ok: true, sig: 'ok' });
+      if (st.recentResults.length > FAILURE_WINDOW_SIZE) {
+        st.recentResults.shift();
+      }
+      if (st.activeHint?.kind === 'repeated_failure' && st.activeHint?.tool === tool) {
+        st.activeHint = null;
+      }
+      return false;
+    }
+
+    const codeUpper = String(errorCode ?? '').toUpperCase();
+    const isRefusalOrCancel =
+      codeUpper.startsWith('GIH_') ||
+      codeUpper === 'USER_DENIED' ||
+      codeUpper === 'PEER_DENY' ||
+      codeUpper === 'ABORT_ERR' ||
+      codeUpper === 'CANCELLED' ||
+      codeUpper === 'CANCELED' ||
+      codeUpper === 'TIMEOUT' ||
+      errorName === 'AbortError';
+    if (isRefusalOrCancel) {
+      return false;
+    }
+
+    const sig = String(errorCode ?? errorSignature ?? 'error').slice(0, 64);
+    st.recentResults.push({ tool, ok: false, sig });
     if (st.recentResults.length > FAILURE_WINDOW_SIZE) {
       st.recentResults.shift();
     }
-    if (!isError) return false;
 
     let count = 0;
     for (const r of st.recentResults) {
-      if (!r.ok && r.tool === String(toolName ?? 'tool').slice(0, 48) && r.sig === sig) {
+      if (!r.ok && r.tool === tool && r.sig === sig) {
         count += 1;
       }
     }
     if (count >= REPEATED_FAILURE_THRESHOLD) {
-      return this._activateHint(
+      const emitted = this._activateHint(
         agentId,
         st,
         'repeated_failure',
-        `GIH runtime: ${String(toolName).slice(0, 32)} failed ${count}x (${sig}). Consider checking parameters, switching method, or inspecting the error before retrying.`
+        `GIH runtime: ${tool.slice(0, 32)} failed ${count}x (${sig}). Consider checking parameters, switching method, or inspecting the error before retrying.`
       );
+      if (emitted && st.activeHint) {
+        st.activeHint.tool = tool;
+      }
+      return emitted;
     }
     return false;
   }

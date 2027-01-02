@@ -195,3 +195,55 @@ test('Showcase #4b: collaborative task with gih.peer.v1 specialist verifier (dis
   assert.equal(ver.value.measurement, 0.5);
   console.log('SHOWCASE_4B', JSON.stringify({ discovered: found.id, ownership: reg.metadata.ownership, grantsPermissions: reg.metadata.grantsPermissions, verificationOutcome: ver.value }));
 });
+
+test('coexistence matrix (05 §4): peer-only baseline vs GIH-first/unload vs peer-guard ordering', { skip: !commandsMod || !toolFsMod }, async (t) => {
+  // 1) Peer-only baseline + GIH observe mounted AFTER peer -> non-conflict behavior identical; peer denies first not misattributed to GIH.
+  const { ctx, workDir } = await baseHost(t, { withCommands: true, withFs: true });
+  const peerFile = join(workDir, 'peer-ok.txt');
+  const blockedFile = join(workDir, 'peer-blocked.txt');
+  const dispPeerTool = ctx.tools.register(peerTool('peer_calc', () => ({ sum: 42 })));
+  ctx.tools.guard((e) => {
+    if (e.name === 'write' && e.arguments?.file_path === blockedFile) {
+      return { reason: 'peer policy blocked', info: { name: 'PeerSandbox', code: 'PEER_BLOCKED' } };
+    }
+    return undefined;
+  });
+
+  // Mount GIH AFTER peer in observe mode
+  const gihFiber = await ctx.plugin(gih, { workMode: 'guided', runtimeIntegration: 'observe' });
+  const { agent } = await makeAgent(ctx, 'coex-order');
+
+  assert.equal((await execCall(ctx, agent, 'peer_calc', {}, 'pc1')).value?.sum, 42);
+  const okWr = await execCall(ctx, agent, 'write', { file_path: peerFile, content: 'OK' }, 'w-ok');
+  assert.equal(okWr.isError, false);
+
+  const blWr = await execCall(ctx, agent, 'write', { file_path: blockedFile, content: 'NO' }, 'w-bl');
+  assert.equal(blWr.isError, true);
+  assert.equal(blWr.error?.info?.code, 'PEER_BLOCKED');
+  const st = JSON.parse((await ctx.commands.execute(agent, '/gih-status json', [], AbortSignal.timeout(4000))).result.text);
+  assert.ok(!st.interventions.some((iv) => iv.code === 'PEER_BLOCKED' && iv.decision === 'denied'), 'Peer denial must never be misattributed to GIH');
+
+  // Unload GIH -> peer tool continues to work identically
+  await gihFiber.dispose();
+  assert.equal((await execCall(ctx, agent, 'peer_calc', {}, 'pc2')).value?.sum, 42);
+  assert.equal(ctx.tools.get('cap_discover', agent), undefined);
+
+  // Clean up peer tool -> confirm unregistered
+  dispPeerTool();
+  assert.equal(ctx.tools.get('peer_calc', agent), undefined);
+});
+
+test('coexistence matrix (05 §4): GIH-first mount + peer post-discovery unregister refreshes visibility', async (t) => {
+  const { ctx } = await baseHost(t);
+  await ctx.plugin(gih, { workMode: 'guided', runtimeIntegration: 'protect' });
+  const disposePeer = ctx.tools.register(peerTool('ephemeral_peer_tool', () => ({ alive: true })));
+  const { agent } = await makeAgent(ctx, 'coex-unreg');
+  const d1 = await execCall(ctx, agent, 'cap_discover', { query: 'ephemeral_peer_tool' }, 'd1');
+  assert.ok(d1.value.capabilities.some((c) => c.id === 'ephemeral_peer_tool'));
+  assert.equal((await execCall(ctx, agent, 'ephemeral_peer_tool', {}, 'e1')).value?.alive, true);
+
+  disposePeer();
+  assert.equal(ctx.tools.get('ephemeral_peer_tool', agent), undefined);
+  const d2 = await execCall(ctx, agent, 'cap_discover', { query: 'ephemeral_peer_tool' }, 'd2');
+  assert.ok(!d2.value.capabilities.some((c) => c.id === 'ephemeral_peer_tool' && c.binding === 'native'));
+});

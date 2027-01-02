@@ -238,6 +238,7 @@ export class ProjectMemoryStore {
     }
 
     const table = this.domain.table('facts');
+    const capturedEpoch = this._memoryEpoch;
 
     // Enforce TTL & 100-entry cap per projectAlias (evict oldest first).
     const existingForProject = [...this._cache.values()]
@@ -251,7 +252,16 @@ export class ProjectMemoryStore {
       }
     }
 
+    // Reject stale in-flight writes if clearProject/forgetFact/close ran concurrently.
+    if (this.mode !== 'project' || !this.domain || this._memoryEpoch !== capturedEpoch) {
+      return { ok: false, code: 'MEMORY_EPOCH_STALE' };
+    }
+
     await table.put(id, validated.data);
+    if (this.mode !== 'project' || !this.domain || this._memoryEpoch !== capturedEpoch) {
+      await table.delete(id).catch(() => {});
+      return { ok: false, code: 'MEMORY_EPOCH_STALE' };
+    }
     this._cache.set(id, validated.data);
     return { ok: true, id, projectAlias, fact: validated.data };
   }

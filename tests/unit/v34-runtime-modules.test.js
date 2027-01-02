@@ -286,3 +286,73 @@ test('W5 Client UI: v3.4 advanced controls render and validate atomically', asyn
   }
   ctrl.dispose();
 });
+
+test('W4 relevance: sentence query downweights generic filename index.html while preserving SQLite FTS5 exact lookup', async () => {
+  const { createGihRuntime } = await import('../../src/index.js');
+  const rt = createGihRuntime(null, { workMode: 'guided' });
+  try {
+    const pel = rt.awareness.discover({ query: '画一个骑自行车的鹈鹕 SVG 动画，输出为 index.html', view: 'tools', limit: 5 });
+    const llama = pel.capabilities.find((c) => c.id === 'km.index.llamaindex');
+    assert.notEqual(pel.capabilities[0]?.id, 'km.index.llamaindex', 'Generic index.html must not rank llamaindex #1');
+    if (llama) {
+      assert.deepEqual(llama.matchReasons, ['format_only'], 'llamaindex must only match format, never generic index stem subtoken');
+    }
+    const fts = rt.awareness.discover({ query: 'SQLite FTS5', view: 'tools', limit: 5 });
+    assert.equal(fts.capabilities[0]?.id, 'km.fts.sqlite_fts5');
+  } finally {
+    rt.dispose();
+  }
+});
+
+test('W4 RuntimeSignalTracker: excludes refusals/cancellations and resets on tool success', () => {
+  const sig = new RuntimeSignalTracker({ enabled: true });
+  sig.advanceStep('r1', 1);
+  // Refusals and cancellations must never accumulate toward repeated_failure
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'GIH_WRITE_CONFLICT' }), false);
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'USER_DENIED' }), false);
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'ABORT_ERR', errorName: 'AbortError' }), false);
+  assert.equal(sig.render('r1'), '');
+
+  // Two failures + success resets history so a third failure does not fire
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'ENOENT' }), false);
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'ENOENT' }), false);
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: false }), false);
+  assert.equal(sig.recordToolResult('r1', { toolName: 'edit', isError: true, errorCode: 'ENOENT' }), false);
+  assert.equal(sig.render('r1'), '');
+  sig.dispose();
+});
+
+test('W5 StorageAdapter recognizes DSH DomainFacility without throwing and ProjectMemoryStore blocks stale epoch writes', async () => {
+  const { StorageAdapter } = await import('../../src/storage-adapter.js');
+  const fac = { open: async () => ({ global: { get: () => null, set: async () => {} }, table: () => ({ entries: () => [], put: async () => {}, delete: async () => false }), close: async () => {} }) };
+  const sa = new StorageAdapter({ ctx: { storage: { domain: fac } } });
+  assert.equal(sa.backend, 'dsh-domain-facility');
+  assert.equal(sa.domainFacility, fac);
+
+  // Concurrent clear during slow put must abort with MEMORY_EPOCH_STALE
+  let globalVal = null;
+  let resolvePut;
+  const putStarted = new Promise((r) => { resolvePut = r; });
+  const putGate = new Promise((r) => {
+    setTimeout(r, 25);
+  });
+  const tableData = new Map();
+  const mockDomain = {
+    global: { get: () => globalVal, set: async (v) => { globalVal = v; } },
+    table: () => ({
+      entries: () => [...tableData.entries()].values(),
+      put: async (k, v) => { resolvePut(); await putGate; tableData.set(k, v); },
+      delete: async (k) => tableData.delete(k),
+    }),
+    close: async () => {},
+  };
+  const pm = new ProjectMemoryStore({ mode: 'project', storageDomain: { open: async () => mockDomain } });
+  const writePromise = pm.recordFact({ projectRoot: 'C:\\race', status: 'verified', topic: 'race', summary: 'Concurrent write fact.' });
+  await putStarted;
+  await pm.clearProject('C:\\race');
+  const writeRes = await writePromise;
+  assert.equal(writeRes.ok, false);
+  assert.equal(writeRes.code, 'MEMORY_EPOCH_STALE');
+  assert.equal(tableData.size, 0);
+  await pm.close();
+});

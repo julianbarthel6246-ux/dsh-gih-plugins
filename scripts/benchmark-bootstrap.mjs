@@ -103,3 +103,50 @@ console.table(
 
 console.log('\n=== Large-Catalog Scaling Benchmark ===');
 console.table(scaling);
+
+// G5: v3.4 Runtime Integration Overhead & Disposal Hygiene (off vs observe vs protect)
+import { RuntimeAdmissionController, NativeCorrelationManager, RuntimeSignalTracker, RuntimeStatusTracker } from '../src/index.js';
+
+function benchRuntimeMode(mode) {
+  const t0 = performance.now();
+  const corr = new NativeCorrelationManager();
+  const adm = new RuntimeAdmissionController({ requestedMode: mode, maxManagedConcurrent: 10, correlation: corr });
+  const sig = new RuntimeSignalTracker({ enabled: mode !== 'off' });
+  const st = new RuntimeStatusTracker({ enabled: mode !== 'off' });
+  const initMs = Number((performance.now() - t0).toFixed(3));
+
+  const durations = [];
+  for (let i = 0; i < 50; i += 1) {
+    const s0 = performance.now();
+    const tok = Symbol(`b${i}`);
+    const exec = { agent: { id: 'bench' }, token: tok, name: 'write', arguments: { file_path: `out/${i}.txt`, content: 'x' } };
+    adm.handleGuard(exec, { rootId: 'bench', fsKind: 'write', cwd: '/bench' });
+    adm.settleToken(tok, { isError: false });
+    sig.advanceStep('bench', i + 1);
+    sig.recordToolResult('bench', { toolName: 'write', isError: false });
+    const hint = sig.render('bench');
+    if (hint) st.recordIntervention('bench', { kind: 'signal', source: 'gih:runtime', actor: 'bench', decision: 'emitted', evidence: 'runtime_loaded' });
+    durations.push(performance.now() - s0);
+  }
+  durations.sort((a, b) => a - b);
+  const p50 = Number(durations[Math.floor(durations.length * 0.5)].toFixed(3));
+  const p95 = Number(durations[Math.floor(durations.length * 0.95)].toFixed(3));
+  const hintBytes = Buffer.byteLength(sig.render('bench'), 'utf8');
+
+  adm.dispose();
+  corr.dispose();
+  sig.dispose();
+  st.dispose();
+  const leaksAfterDispose =
+    adm.pendingByToken.size +
+    adm.reservationsByToken.size +
+    adm.opLocksByRoot.size +
+    adm.taskLeasesByRoot.size +
+    corr.runsById.size +
+    sig.states.size +
+    st.roots.size;
+  return { mode, initMs, step_p50_ms: p50, step_p95_ms: p95, hint_bytes: hintBytes, leaks_after_dispose: leaksAfterDispose };
+}
+
+console.log('\n=== v3.4 Runtime Control Overhead & Cleanup (G5) ===');
+console.table(['off', 'observe', 'protect'].map(benchRuntimeMode));

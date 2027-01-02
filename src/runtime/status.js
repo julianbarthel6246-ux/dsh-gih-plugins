@@ -12,6 +12,15 @@
  */
 
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+
+const DEFAULT_PLUGIN_VERSION = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+  } catch {
+    return '0.0.0';
+  }
+})();
 
 export const DIAGNOSTICS_VERSION = 1;
 export const MAX_TRACE_ENTRIES = 256;
@@ -114,7 +123,7 @@ export class RuntimeStatusTracker {
 
   buildSnapshot({
     rootId,
-    pluginVersion = '3.4.0-rc.1',
+    pluginVersion = DEFAULT_PLUGIN_VERSION,
     hostVersion = null,
     epoch = 1,
     mode = 'guided',

@@ -438,3 +438,141 @@ test('W4 mounted plugin: real tokenMeter, ctx_manage.compact busy/null safety, a
   const hostVer = snap.host ?? snap.hostVersion;
   assert.ok(typeof hostVer === 'string' && hostVer !== 'unknown' && hostVer.includes('.'), `Expected real host version, got: ${JSON.stringify(snap)}`);
 });
+
+test('G1 stress: 20 interleaved rounds with renamed delegate_probe produce zero cross-binding and zero double-counting', { skip: !commandsMod }, async (t) => {
+  const persistRoot = mkdtempSync(join(tmpdir(), 'gih34-g1p-'));
+  const workDir = mkdtempSync(join(tmpdir(), 'gih34-g1w-'));
+  const ctx = new Context();
+  t.after(async () => {
+    await ctx.fiber.dispose();
+    rmSync(persistRoot, { recursive: true, force: true });
+    rmSync(workDir, { recursive: true, force: true });
+  });
+  await mountAgentLoopTestDependencies(ctx, {});
+  await ctx.plugin(sessionPersistenceJsonl, { root: persistRoot });
+  ctx.provide('workingDirectory', { get: () => workDir, ensure: async () => workDir, set: async () => workDir });
+  if (!ctx.get('sessionProjections')) await ctx.plugin(SessionProjections);
+  if (!ctx.get('systemPrompt')) await ctx.plugin(SystemPrompt);
+  await ctx.plugin(SkillRegistry);
+  await ctx.plugin(commandsMod.default ?? commandsMod);
+  await ctx.plugin(SubagentService);
+  await ctx.plugin(spawnInProcess);
+  await ctx.plugin(toolSubagent, { provider: 'spawn', toolName: 'delegate_probe' });
+  await ctx.plugin(gih, { workMode: 'guided', runtimeIntegration: 'protect', maxManagedConcurrent: 6 });
+
+  let parent;
+  let round = 0;
+  let pendingTurn = false;
+  let resolveRound;
+  let roundEndedCount = 0;
+  const childBindings = [];
+
+  ctx.on('subagent/end', (info) => {
+    if (info.parentSessionId !== parent?.id) return;
+    roundEndedCount += 1;
+    if (roundEndedCount === 2 && resolveRound) resolveRound();
+  });
+
+  class StressAdapter extends LlmAdapter {
+    async *stream(opts) {
+      const msgStr = JSON.stringify(opts.messages);
+      const marker = msgStr.match(/R\d+_SIDE_[AB]/)?.[0] ?? null;
+      const boundCall = msgStr.match(/GIH-bound run: call=(r\d+-[AB])/)?.[1] ?? null;
+      if (marker && opts.sessionId !== parent.id) {
+        childBindings.push({ marker, boundCall });
+        if (marker.endsWith('_A')) await new Promise((r) => setTimeout(r, round % 2 === 0 ? 5 : 0));
+        yield { type: 'block-start', index: 0, blockType: 'text' };
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: 'OK_' + marker } };
+        yield { type: 'finish', reason: { kind: 'stop' } };
+        return;
+      }
+      if (pendingTurn) {
+        pendingTurn = false;
+        const calls = [
+          { type: 'tool-call', id: `r${round}-A`, name: 'delegate_probe', arguments: JSON.stringify({ description: 'same', prompt: `Check R${round}_SIDE_A` }) },
+          { type: 'tool-call', id: `r${round}-B`, name: 'delegate_probe', arguments: JSON.stringify({ description: 'same', prompt: `Check R${round}_SIDE_B` }) },
+        ];
+        for (const [index, block] of calls.entries()) {
+          yield { type: 'block-start', index, blockType: 'tool-call' };
+          yield { type: 'block-end', index, block };
+        }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } };
+        return;
+      }
+      yield { type: 'block-start', index: 0, blockType: 'text' };
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: 'ROUND_DONE' } };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    }
+  }
+  ctx.llm.registerAdapter(['g1stress'], new StressAdapter());
+  const harness = await mountAgentLoopTestHarness(ctx);
+  parent = await harness.create('g1-stress-root', { provider: 'g1stress', model: 'offline' });
+  parent.model.select({ provider: 'g1stress', model: 'offline' });
+
+  for (let i = 1; i <= 20; i += 1) {
+    round = i;
+    pendingTurn = true;
+    roundEndedCount = 0;
+    const done = new Promise((r) => { resolveRound = r; });
+    parent.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: `round ${i}` }] }));
+    await done;
+    await parent.whenIdle();
+  }
+
+  assert.equal(childBindings.length, 40);
+  for (const b of childBindings) {
+    const expectedCall = b.marker.toLowerCase().replace('_side_', '-').replace(/-[ab]$/, (m) => m.toUpperCase());
+    assert.equal(b.boundCall, expectedCall, `Cross-binding detected: ${JSON.stringify(b)}`);
+  }
+  const st = JSON.parse((await ctx.commands.execute(parent, '/gih-status json', [], AbortSignal.timeout(5000))).result.text);
+  assert.equal(st.nativeRuns.started, 40);
+  assert.equal(st.nativeRuns.linkedDispatch, 40);
+  assert.equal(st.nativeRuns.ended, 40);
+  assert.equal(st.nativeRuns.unknown, 0);
+});
+
+test('G4 mounted plugin: opt-in projectMemory recall into gih:runtime and /gih-status memory|forget-memory|clear-memory', { skip: !commandsMod || !storageMod || !storageJsonMod || !storageDomainMod }, async (t) => {
+  const storageRoot = mkdtempSync(join(tmpdir(), 'gih34-g4-stor-'));
+  t.after(() => rmSync(storageRoot, { recursive: true, force: true }));
+  const { ctx, workDir } = await createFullHost(t, { workMode: 'guided', projectMemory: 'project', runtimeHints: 'auto' }, { withStorage: true, storageRoot });
+  const facility = ctx.get('storage')?.domain ?? ctx.get('storageDomain');
+  const seed = new gih.ProjectMemoryStore({ mode: 'project', storageDomain: facility });
+  const seeded = await seed.recordFact({
+    projectRoot: workDir,
+    status: 'refuted',
+    topic: 'deploy',
+    summary: 'Skipping build step caused stale bundle output.',
+  });
+  await seed.close();
+
+  const seenRequests = [];
+  class RecallAdapter extends LlmAdapter {
+    async *stream(opts) {
+      seenRequests.push(JSON.stringify(opts.messages));
+      yield { type: 'block-start', index: 0, blockType: 'text' };
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: 'ACK' } };
+      yield { type: 'finish', reason: { kind: 'stop' } };
+    }
+  }
+  ctx.llm.registerAdapter(['g4rec'], new RecallAdapter());
+  const harness = await mountAgentLoopTestHarness(ctx);
+  const a = await harness.create('g4-root', { provider: 'g4rec', model: 'offline' });
+  a.model.select({ provider: 'g4rec', model: 'offline' });
+  await ctx.workingDirectory.set(a, workDir);
+
+  a.followup(createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Please check deploy workflow' }] }));
+  await a.whenIdle();
+  assert.ok(seenRequests.some((r) => r.includes('Skipping build step caused stale bundle output.')), 'Expected recalled project memory in gih:runtime');
+
+  const listCmd = await ctx.commands.execute(a, '/gih-status memory', [], AbortSignal.timeout(5000));
+  const listed = JSON.parse(listCmd.result.text);
+  assert.equal(listed.mode, 'project');
+  assert.equal(listed.count, 1);
+  assert.equal(listed.facts[0].id, seeded.id);
+
+  const forgetCmd = await ctx.commands.execute(a, `/gih-status forget-memory ${seeded.id}`, [], AbortSignal.timeout(5000));
+  assert.match(forgetCmd.result.text, /deleted=true/);
+
+  const afterList = JSON.parse((await ctx.commands.execute(a, '/gih-status memory', [], AbortSignal.timeout(5000))).result.text);
+  assert.equal(afterList.count, 0);
+});

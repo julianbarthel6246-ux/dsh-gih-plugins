@@ -473,6 +473,32 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       }
       const result = await rt.adapter.dynamicTools.get(name).execute(args, { ...exec, declaredInCurrentStep, resolvedCwd });
 
+      // Opt-in project memory persistence for verified/refuted experiences with real traceIds.
+      if (
+        name === 'exp_record' &&
+        result?.ok !== false &&
+        projectMemory.mode === 'project' &&
+        Array.isArray(args?.traceIds) &&
+        args.traceIds.length > 0 &&
+        (result?.status === 'verified' || result?.status === 'refuted' || args?.status === 'verified' || args?.status === 'refuted')
+      ) {
+        const memStatus = (result?.status === 'verified' || result?.status === 'refuted') ? result.status : args.status;
+        const summary = typeof args?.interpretationDescription === 'string'
+          ? args.interpretationDescription
+          : typeof result?.interpretation?.description === 'string'
+            ? result.interpretation.description
+            : '';
+        if (summary.trim()) {
+          void projectMemory.recordFact({
+            projectRoot: resolvedCwd,
+            status: memStatus,
+            topic: typeof args?.capabilityId === 'string' && args.capabilityId.trim() ? args.capabilityId.trim() : 'experience',
+            capabilityId: typeof args?.capabilityId === 'string' ? args.capabilityId.trim() : undefined,
+            summary: summary.trim().slice(0, 280),
+          }).catch(() => {});
+        }
+      }
+
       // Single-entry explicit bootstrap bit (takes effect on the NEXT ToolStep).
       if (mode.singleEntry && name === 'cap_discover' && result.ok !== false) {
         if (args.openManager === true) rt.registry.setState('org_manage', { visible: true });
@@ -961,6 +987,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         isError: Boolean(result?.isError),
         errorCode: errCode,
         errorSignature: errSig,
+        errorName: result?.error?.name ?? null,
       });
     }
     const start = times.get(exec.token);
@@ -1252,6 +1279,27 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       signals.advanceStep(agent.id, steps);
     }
 
+    if (steps === 1 && mode.projectMemory === 'project' && mode.runtimeHints !== 'off') {
+      try {
+        const lastUserMsg = [...(decision.messages ?? [])].reverse().find((m) => m?.role === 'user' && m?.source?.kind === 'user');
+        const userQuery = Array.isArray(lastUserMsg?.content)
+          ? lastUserMsg.content.filter((c) => typeof c?.text === 'string').map((c) => c.text).join(' ').slice(0, 240)
+          : '';
+        if (userQuery.trim()) {
+          const wdSvc = getSvc('workingDirectory');
+          const cwd = wdSvc && typeof wdSvc.get === 'function' ? await wdSvc.get(agent) : null;
+          if (cwd) {
+            const fact = await projectMemory.recallOne({ projectRoot: cwd, query: userQuery });
+            if (fact) {
+              signals.offerProjectCounterexample(agent?.id ?? rootIdFor(agent), fact);
+            }
+          }
+        }
+      } catch {
+        // Opt-in recall failure never blocks model execution.
+      }
+    }
+
     let noteText = '';
     const alreadyHasCatalogNote = (decision.messages ?? []).some(
       (m) => m?.source?.kind === 'gih-dsh' && m?.source?.form === 'catalog'
@@ -1426,10 +1474,31 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
           definitionId: `@gih-dsh/bundle:${cmdName}`,
           name: cmdName,
           description: 'Show GIH-DSH runtime status, coverage boundaries, and interventions (human-only)',
-          input: { hint: '[json|clear-memory]' },
+          input: { hint: '[json|memory|forget-memory <id>|clear-memory]' },
           recordInput: false,
           handler: async (invocation) => {
-            const arg = (invocation.rawInput ?? '').trim().toLowerCase();
+            const rawArg = (invocation.rawInput ?? '').trim();
+            const arg = rawArg.toLowerCase();
+            if (arg === 'memory') {
+              const wd = getSvc('workingDirectory');
+              const rootDir = wd?.get?.(invocation.agent) ?? process.cwd();
+              const facts = await projectMemory.listFacts({ projectRoot: rootDir });
+              return {
+                kind: 'success',
+                text: JSON.stringify({ mode: projectMemory.getStatusString(), count: facts.length, facts }, null, 2),
+              };
+            }
+            if (arg.startsWith('forget-memory ')) {
+              const id = rawArg.slice('forget-memory '.length).trim();
+              if (!id) return { kind: 'success', text: 'Usage: /gih-status forget-memory <id>' };
+              const res = await projectMemory.forgetFact(id);
+              return {
+                kind: 'success',
+                text: res.ok
+                  ? `Forgot project memory entry '${id}' (deleted=${res.deleted}, epoch=${res.memoryEpoch}).`
+                  : `Project memory entry not deleted (${res.code}).`,
+              };
+            }
             if (arg === 'clear-memory') {
               const wd = getSvc('workingDirectory');
               const rootDir = wd?.get?.(invocation.agent) ?? process.cwd();

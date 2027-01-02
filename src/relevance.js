@@ -37,6 +37,27 @@ export const FORMAT_TOKENS = new Set([
 ]);
 
 /**
+ * Additional common source/script extensions recognized when downweighting
+ * incidental filenames inside multi-word natural-language queries.
+ */
+export const EXTRA_FILE_EXTENSIONS = new Set([
+  'js', 'ts', 'mjs', 'cjs', 'jsx', 'tsx', 'py', 'go', 'rs', 'java',
+  'rb', 'php', 'sh', 'bat', 'ps1',
+]);
+
+/**
+ * Generic output/entry filename stems that should not dominate capability
+ * ranking when embedded inside a sentence query (e.g. "输出为 index.html").
+ * Exact single-token lookups (e.g. "index.html") are unaffected.
+ */
+export const GENERIC_FILENAME_STEMS = new Set([
+  'index', 'main', 'app', 'out', 'output', 'file', 'demo', 'page',
+  'report', 'chart', 'test', 'data', 'src', 'dist', 'build',
+]);
+
+const FILENAME_TOKEN_RE = /^([a-z0-9_-]+)\.([a-z0-9]{1,6})$/;
+
+/**
  * Small, auditable bilingual domain synonym dictionary for query expansion.
  * Purely domain-level lexical equivalents (never test-specific or ID-specific).
  */
@@ -71,9 +92,26 @@ export function analyzeQuery(rawQuery = '') {
   const normalized = normalizeQueryText(rawQuery);
   const lower = normalized.toLowerCase();
 
+  const rawLatinMatches = lower.match(WORD_RE) ?? [];
+  const rawCjkMatches = lower.match(CJK_RUN_RE) ?? [];
+  const isSentenceQuery = rawLatinMatches.length > 1 || (rawCjkMatches.length > 0 && rawLatinMatches.length > 0);
+
   const latinTokens = [];
   const latinSubtokens = [];
-  for (const w of lower.match(WORD_RE) ?? []) {
+  const downweightedFilenames = [];
+  for (const w of rawLatinMatches) {
+    const fnMatch = isSentenceQuery ? FILENAME_TOKEN_RE.exec(w) : null;
+    if (fnMatch && (FORMAT_TOKENS.has(fnMatch[2]) || EXTRA_FILE_EXTENSIONS.has(fnMatch[2]))) {
+      const [, stem, ext] = fnMatch;
+      downweightedFilenames.push(w);
+      if (FORMAT_TOKENS.has(ext)) {
+        latinTokens.push(ext);
+      }
+      if (!GENERIC_FILENAME_STEMS.has(stem) && stem.length >= 2) {
+        latinSubtokens.push(stem);
+      }
+      continue;
+    }
     latinTokens.push(w);
     if (/[._-]/.test(w)) {
       for (const part of w.split(/[._-]+/)) {
@@ -88,7 +126,7 @@ export function analyzeQuery(rawQuery = '') {
   const substantiveCjkBigrams = [];
   const genericCjkBigrams = [];
 
-  for (const run of lower.match(CJK_RUN_RE) ?? []) {
+  for (const run of rawCjkMatches) {
     if (run.length === 1) {
       cjkSingles.push(run);
     } else {
@@ -126,6 +164,7 @@ export function analyzeQuery(rawQuery = '') {
     latinSubtokens: [...new Set(latinSubtokens)],
     formatLatinTokens: [...new Set(formatLatinTokens)],
     nonFormatLatinTokens: [...new Set(nonFormatLatinTokens)],
+    downweightedFilenames: [...new Set(downweightedFilenames)],
     cjkCompounds: [...new Set(cjkCompounds)],
     cjkSingles: [...new Set(cjkSingles)],
     allCjkBigrams: [...new Set(allCjkBigrams)],
