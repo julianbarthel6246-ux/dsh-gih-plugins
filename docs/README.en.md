@@ -4,6 +4,8 @@
 
 A community plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) · `3.3.1` · [简体中文](../README.md) · [Release 3.3.1](RELEASE-3.3.1.md) · [Changelog](../CHANGELOG.md) · [MIT](../LICENSE)
 
+> **Intended Fit (Hypothesis)**: We hypothesize that GIH-DSH is best suited for **complex multi-step tasks** that benefit from on-demand tool discovery, independent verification, or parallel decomposition (such as planning, multi-table analysis, code/spec reviews, and multi-perspective checks). Simple questions and single-step tasks can still be answered directly with zero GIH tool calls. This positioning reflects architectural design and has not been benchmarked at scale on paid live LLMs; we make no speedup, accuracy, or cost claims.
+
 The model can answer directly, discover an unfamiliar tool, or ask another participant to check a specific result. Optional reviews distinguish an opinion from receipt of the assigned version and from a reproducible match on the same input. A challenge alone cannot establish that an answer is wrong.
 
 ## Three Work Modes & Five Resource Preferences
