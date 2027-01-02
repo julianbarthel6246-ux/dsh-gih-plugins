@@ -16,6 +16,7 @@ import { ReviewSessionManager } from './review-session.js';
 import { ExternalSourceLedger } from './resource-sources.js';
 import { WorkBatchManager } from './work-batch.js';
 import { SessionReportBuffer } from './session-report.js';
+import { allocateDshChildName } from './runtime/correlation.js';
 
 const BUNDLE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -503,6 +504,16 @@ export const ORG_ACTION_DESCRIPTORS = Object.freeze({
     nextStepVisibility: 'immediate',
     errorCodes: ['BATCH_NOT_FOUND', 'PLAN_MISMATCH', 'OPKEY_CONFLICT'],
     example: { action: 'release_batch', params: { batchId: 'batch_xxx', reason: '单人收尾' } },
+  },
+  prepare_native_batch: {
+    category: 'batch',
+    summary: '为已预留或待派发任务生成合规 DSH 短名（1-32 位小写字母/数字/连字符，避开 lead）与一次性绑定票据（executed=false, agentsStarted=0）。strict/readOnlyRequired 在宿主无法排除写入/shell 通道时 fail-closed 返回 GIH_ISOLATION_UNAVAILABLE。',
+    required: ['planId'],
+    optional: ['batchId', 'taskIds', 'revision', 'goalVersion', 'writeSets', 'readOnlyRequired', 'boundaryNotes', 'baseDir'],
+    mutatesState: true,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['PLAN_NOT_FOUND', 'PLAN_CLOSED', 'REVISION_MISMATCH', 'GOAL_VERSION_MISMATCH', 'GIH_ISOLATION_UNAVAILABLE', 'GIH_WRITE_CONFLICT', 'INVALID_CHILD_NAME'],
+    example: { action: 'prepare_native_batch', params: { planId: 'pair-check', taskIds: ['t1', 't2'] } },
   },
   session_report: {
     category: 'observability',
@@ -1093,6 +1104,10 @@ export class OrganizationInterface {
           const rec = this.planManager.getPlan(params.planId);
           const nextGv = rec?.plan?.goal?.version ?? 1;
           this.workBatch.account.ensureEpoch(params.planId, nextGv, res.revision);
+          if (this.correlation && (res.goalBumped || res.revisionChanged)) {
+            const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+            this.correlation.invalidatePlanClaims(params.planId, { rootSessionId: rootId });
+          }
           const acceptance = rec?.plan?.goal?.acceptance;
           if (Array.isArray(acceptance) && acceptance.length > 0 && res.goalBumped) {
             this.workBatch.initQualificationWindow({
@@ -1233,7 +1248,20 @@ export class OrganizationInterface {
       accept_deliverable: (params) => {
         const asgn = this.collaboration.assignments.get(params.assignmentId);
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
-        return this.collaboration.acceptDeliverable({
+        const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+        const artifactFreshnessCheck = this.admission
+          ? (rid) => {
+              const target = asgn?.deliverables?.find((d) => d.resultId === rid);
+              const artId = target?.artifactRef ?? target?.contentHash ?? rid;
+              const aCheck = this.admission.checkArtifactFreshness(rootId, artId);
+              if (!aCheck.fresh) return aCheck;
+              if (target?.resultId && target.resultId !== artId) {
+                return this.admission.checkArtifactFreshness(rootId, target.resultId);
+              }
+              return aCheck;
+            }
+          : null;
+        const res = this.collaboration.acceptDeliverable({
           assignmentId: params.assignmentId,
           resultId: params.resultId ?? null,
           taskId: params.taskId ?? null,
@@ -1249,7 +1277,12 @@ export class OrganizationInterface {
           requiredFields: params.requiredFields ?? null,
           verificationType: params.verificationType ?? null,
           verificationRef: params.verificationRef ?? null,
+          artifactFreshnessCheck,
         });
+        if (res.ok && this.correlation) {
+          this.correlation.recordAccepted(rootId);
+        }
+        return res;
       },
 
       // Host-backed review & peer judgment actions (v3.2)
@@ -1428,6 +1461,12 @@ export class OrganizationInterface {
 
       release_batch: (params) => {
         const res = this.workBatch.releaseBatch(params);
+        if (res.ok && this.admission && Array.isArray(res.released)) {
+          const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+          for (const taskId of res.released) {
+            this.admission.releaseTaskLeasesByTask(rootId, taskId);
+          }
+        }
         this.sessionReport?.record({
           step: this.adapter?.stepCounter ?? 0,
           kind: 'batch_release',
@@ -1437,6 +1476,105 @@ export class OrganizationInterface {
           reasonCode: res.code ?? null,
         });
         return res;
+      },
+
+      prepare_native_batch: (params, exec) => {
+        const rec = params.planId ? this.planManager.plans.get(params.planId) : null;
+        if (!rec) {
+          return { ok: false, code: 'PLAN_NOT_FOUND', executed: false, agentsStarted: 0, spawned: 0, error: `Plan '${String(params.planId)}' not found.` };
+        }
+        if (rec.state === 'closed') {
+          return { ok: false, code: 'PLAN_CLOSED', executed: false, agentsStarted: 0, spawned: 0, error: `Plan '${params.planId}' is closed.` };
+        }
+        const plan = rec.plan;
+        const planGv = plan.goal?.version ?? 1;
+        if (params.revision != null && plan.revision !== params.revision) {
+          return { ok: false, code: 'REVISION_MISMATCH', executed: false, agentsStarted: 0, spawned: 0, error: `Expected revision ${plan.revision}, got ${params.revision}.` };
+        }
+        if (params.goalVersion != null && planGv !== params.goalVersion) {
+          return { ok: false, code: 'GOAL_VERSION_MISMATCH', executed: false, agentsStarted: 0, spawned: 0, error: `Expected goalVersion ${planGv}, got ${params.goalVersion}.` };
+        }
+
+        const hostCaps = this._getHostCapabilities(exec);
+        const readOnlyRequired = Boolean(params.readOnlyRequired);
+        if (readOnlyRequired && hostCaps?.readOnlyIsolation !== true) {
+          return {
+            ok: false,
+            code: 'GIH_ISOLATION_UNAVAILABLE',
+            executed: false,
+            agentsStarted: 0,
+            spawned: 0,
+            error: 'Host cannot enforce strict read-only isolation (mutating/shell channels cannot be excluded).',
+          };
+        }
+
+        const rootId = this.rootSessionId ?? this.collaboration?.parentSessionId ?? 'default';
+        const batch = params.batchId ? this.workBatch.batches.get(params.batchId) : null;
+        const targetTaskIds = Array.isArray(params.taskIds) && params.taskIds.length > 0
+          ? [...new Set(params.taskIds)]
+          : (batch ? [...batch.taskIds] : (plan.tasks ?? []).filter((t) => t.status !== 'cancelled' && t.status !== 'superseded' && t.status !== 'completed' && t.status !== 'verified').map((t) => t.id));
+
+        const writeSets = params.writeSets && typeof params.writeSets === 'object' ? params.writeSets : {};
+        const epoch = batch?.epoch ?? this.workBatch.account.ensureEpoch(plan.planId, planGv, plan.revision);
+        const takenNames = new Set();
+        const prepared = [];
+
+        for (const taskId of targetTaskIds) {
+          const task = (plan.tasks ?? []).find((t) => t.id === taskId);
+          if (!task) {
+            return { ok: false, code: 'TASK_NOT_IN_PLAN', executed: false, agentsStarted: 0, spawned: 0, error: `Task '${taskId}' not found.` };
+          }
+          const unitKey = batch ? `${batch.batchId}:${taskId}` : null;
+          const childName = allocateDshChildName(taskId, takenNames);
+          const rawTargets = Array.isArray(writeSets[taskId]) ? writeSets[taskId] : [];
+          const boundaryNote =
+            (params.boundaryNotes && typeof params.boundaryNotes[taskId] === 'string' ? params.boundaryNotes[taskId] : '') ||
+            `GIH task=${taskId}, role=${task.role ?? task.owner ?? 'worker'}, readOnly=${readOnlyRequired ? 'true' : 'false'}`;
+
+          if (this.correlation) {
+            const reg = this.correlation.registerTaskClaim({
+              rootSessionId: rootId,
+              planId: plan.planId,
+              batchId: batch?.batchId ?? null,
+              taskId,
+              unitKey,
+              goalVersion: planGv,
+              planRevision: plan.revision,
+              epoch,
+              childName,
+              writeTargets: rawTargets,
+              readOnlyRequired,
+              boundaryText: boundaryNote,
+              role: task.role ?? task.owner ?? 'worker',
+            });
+            if (!reg.ok) {
+              return { ...reg, executed: false, agentsStarted: 0, spawned: 0 };
+            }
+          }
+
+          prepared.push({
+            taskId,
+            name: childName,
+            role: task.role ?? task.owner ?? 'worker',
+            unitKey,
+            readOnlyRequired,
+            writeTargets: rawTargets,
+            brief: boundaryNote,
+          });
+        }
+
+        return {
+          ok: true,
+          executed: false,
+          agentsStarted: 0,
+          spawned: 0,
+          planId: plan.planId,
+          batchId: batch?.batchId ?? null,
+          revision: plan.revision,
+          goalVersion: planGv,
+          epoch,
+          items: prepared,
+        };
       },
 
       session_report: (params) => {

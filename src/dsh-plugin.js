@@ -14,9 +14,13 @@ import { DSH_COLLAB_TOOLS, probeHostCollaborationCapabilities } from './dsh-coll
 import {
   attachPeerMetadataHost,
   buildToolNameMap,
+  classifyNativeFsMutationTool,
+  isNativeSubagentTool,
   parsePeerMetadata,
   snapshotScopeToolNames,
 } from './runtime/host-bindings.js';
+import { NativeCorrelationManager } from './runtime/correlation.js';
+import { RuntimeAdmissionController } from './runtime/admission.js';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
@@ -110,8 +114,68 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     toolNaming: initialMode.toolNaming ?? 'auto',
   });
   const peerDescriptors = new Map();
+  const correlation = new NativeCorrelationManager({ pluginEpoch: 1 });
+  const runtimeInterventions = new Map(); // rootId -> bounded ring buffer (max 256)
+  const recordIntervention = (rootId, entry) => {
+    const key = String(rootId ?? 'default');
+    let list = runtimeInterventions.get(key);
+    if (!list) {
+      list = [];
+      runtimeInterventions.set(key, list);
+    }
+    list.push({ seq: list.length + 1, ts: Date.now(), ...entry });
+    if (list.length > 256) list.shift();
+  };
+  const admission = new RuntimeAdmissionController({
+    requestedMode: initialMode.runtimeIntegration ?? 'observe',
+    maxManagedConcurrent: initialMode.maxManagedConcurrent ?? 10,
+    correlation,
+    onIntervention: recordIntervention,
+  });
+  correlation.onRunSettled = (runRec) => {
+    if (runRec?.rootSessionId && runRec?.runId) {
+      admission.releaseTaskLeasesByRun(runRec.rootSessionId, runRec.runId);
+    }
+  };
   let configRevision = 0;
   let lastConfigKey = '';
+
+  const rootIdFor = (agent) => {
+    if (!agent) return 'default';
+    const subagentsSvc = getSvc('subagents');
+    if (typeof subagentsSvc?.rootOf === 'function') {
+      try {
+        const rootAgent = subagentsSvc.rootOf(agent);
+        if (rootAgent?.id) return String(rootAgent.id);
+      } catch {
+        // Not registered in a subagent tree.
+      }
+    }
+    return agent.id ? String(agent.id) : 'default';
+  };
+
+  const hostCapacityFor = (agent) => {
+    const subagentsSvc = getSvc('subagents');
+    if (!agent || typeof subagentsSvc?.capacityOf !== 'function') return { limit: null, running: 0 };
+    try {
+      const cap = subagentsSvc.capacityOf(agent);
+      return {
+        limit: Number.isInteger(cap?.limit) && cap.limit >= 0 ? cap.limit : null,
+        running: Number.isInteger(cap?.running) && cap.running >= 0 ? cap.running : 0,
+      };
+    } catch {
+      return { limit: null, running: 0 };
+    }
+  };
+
+  const syncAdmissionPolicy = () => {
+    const live = resolveCurrentMode();
+    admission.updatePolicy({
+      requestedMode: live.runtimeIntegration ?? 'observe',
+      maxManagedConcurrent: live.maxManagedConcurrent ?? 10,
+    });
+    return live;
+  };
 
   function resolveCurrentMode() {
     const snap = createEffectiveSnapshot(rawConfig, { strict: false });
@@ -466,6 +530,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       }
       rt.organization.validateSchema = validateJsonSchemaValue;
       rt.organization.collaboration.parentSessionId = agent?.id ?? null;
+      rt.organization.rootSessionId = rootIdFor(agent);
+      rt.organization.correlation = correlation;
+      rt.organization.admission = admission;
       if (agent?.id) {
         rt.workBatch.rootSessionId = agent.id;
         rt.workBatch.account.rootSessionId = agent.id;
@@ -691,29 +758,119 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     },
   });
 
-  // Monotonic denial. Do not spend GIH budgets on unrelated DSH tools.
-  ctx.tools.guard((exec) => {
-    if (!owned.has(exec.definition)) return;
-    if (!exec.agent) return 'GIH requires an Agent';
-    const rt = sessionFor(exec.agent).rt;
-    const decision = rt.guard.checkToolExecution({
-      name: exec.name,
-      args: exec.arguments,
-      registry: rt.registry,
+  // Stage 1: tools/pre-execute (async waterfall) for native file & subagent preparation.
+  // Never interferes with peer `ask`/`deny` decisions (C14).
+  ctx.on('tools/pre-execute', async (exec, next) => {
+    if (!exec?.agent || owned.has(exec.definition)) return next();
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return next();
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+    if (!fsKind && !isSubagent) return next();
+
+    const rootId = rootIdFor(exec.agent);
+    const denied = await admission.handlePreExecute(exec, {
+      rootId,
+      fsKind,
+      isSubagent,
+      fs: getSvc('fs'),
+      workingDirectory: getSvc('workingDirectory'),
+      requestedMode: liveMode.runtimeIntegration,
+      strictHostCoverage: false,
     });
-    if (decision.kind !== 'allow') return decision.reason;
-    if (times.size >= 1024) {
-      const oldest = times.keys().next().value;
-      times.delete(oldest);
-      traceTokens.delete(oldest);
-      callDiagnostics.delete(oldest);
-    }
-    times.set(exec.token, performance.now());
-    traceTokens.set(exec.token, `tr_${randomUUID().slice(0, 12)}`);
+    if (denied) return denied;
+    return next();
   });
 
-  // Independent bounded observation of DSH native collaboration tool results & GIH tool traces.
+  // Stage 2: ctx.tools.guard (sync atomic, runs AFTER user approval!).
+  // Monotonic denial. Do not spend GIH budgets on unrelated DSH tools.
+  ctx.tools.guard((exec) => {
+    if (owned.has(exec.definition)) {
+      if (!exec.agent) return 'GIH requires an Agent';
+      const rt = sessionFor(exec.agent).rt;
+      const decision = rt.guard.checkToolExecution({
+        name: exec.name,
+        args: exec.arguments,
+        registry: rt.registry,
+      });
+      if (decision.kind !== 'allow') return decision.reason;
+      if (times.size >= 1024) {
+        const oldest = times.keys().next().value;
+        times.delete(oldest);
+        traceTokens.delete(oldest);
+        callDiagnostics.delete(oldest);
+      }
+      times.set(exec.token, performance.now());
+      traceTokens.set(exec.token, `tr_${randomUUID().slice(0, 12)}`);
+      return;
+    }
+
+    if (!exec?.agent) return;
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return;
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+    if (!fsKind && !isSubagent) return;
+
+    const rootId = rootIdFor(exec.agent);
+    const rootSession = sessions.get(exec.agent)?.rt ?? [...activeAgents].map((a) => sessions.get(a)?.rt).find((r) => r?.organization?.rootSessionId === rootId) ?? null;
+    const hostCap = hostCapacityFor(exec.agent);
+    return admission.handleGuard(exec, {
+      rootId,
+      fsKind,
+      isSubagent,
+      requestedMode: liveMode.runtimeIntegration,
+      workBatch: rootSession?.workBatch ?? null,
+      hostCapacityLimit: hostCap.limit,
+      hostRunningCount: hostCap.running,
+      getCurrentGoalVersion: (planId) => rootSession?.organization?.planManager?.getPlan(planId)?.plan?.goal?.version ?? null,
+      getCurrentEpoch: (planId) => {
+        const cur = rootSession?.workBatch?.account?.epochs?.get(planId);
+        return cur?.epoch ?? null;
+      },
+    });
+  });
+
+  // Stage 3: tools/execute (around-dispatch waterfall):
+  // - TOCTOU fingerprint re-check before protected file writes (C16).
+  // - AsyncLocalStorage dispatch ticket binding for native subagent calls (Path A & Path B).
+  ctx.on('tools/execute', async (exec, next) => {
+    if (!exec?.agent || owned.has(exec.definition)) return next();
+    const liveMode = syncAdmissionPolicy();
+    if (liveMode.disabled || liveMode.runtimeIntegration === 'off') return next();
+    const fsKind = classifyNativeFsMutationTool(exec.definition, exec.name);
+    const isSubagent = !fsKind && isNativeSubagentTool(exec.definition, exec.name);
+
+    if (fsKind && liveMode.runtimeIntegration === 'protect') {
+      const changed = await admission.verifyBeforeDispatch(exec, {
+        fs: getSvc('fs'),
+        workingDirectory: getSvc('workingDirectory'),
+      });
+      if (changed) return changed;
+      return next();
+    }
+
+    if (isSubagent) {
+      const rootId = rootIdFor(exec.agent);
+      const res = admission.reservationsByToken.get(exec.token);
+      const ticket = correlation.beginDispatch(exec, {
+        rootSessionId: rootId,
+        expectedProvider: null,
+        taskClaim: res?.taskClaim ?? null,
+        boundaryText: res?.taskClaim?.boundaryText ?? '',
+      });
+      return correlation.runWithDispatch(ticket, next);
+    }
+
+    return next();
+  });
+
+  // Stage 4: tools/result final settlement (single-release C04) + bounded observation.
   ctx.on('tools/result', (exec, result) => {
+    if (exec?.token) {
+      admission.settleToken(exec.token, { isError: Boolean(result?.isError) });
+      correlation.settleDispatchToken(exec.token);
+    }
     const start = times.get(exec.token);
     times.delete(exec.token);
     const traceId = traceTokens.get(exec.token) ?? null;
@@ -841,6 +998,26 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (!info || typeof info !== 'object') return;
     const resolvedName = resolveHostChildName(info);
     const enriched = resolvedName && !info.name ? { ...info, name: resolvedName } : info;
+
+    // Correlate via AsyncLocalStorage (Path A & Path B) strictly without guesswork.
+    if (kind === 'start') {
+      const matchedParentAgent = [...activeAgents].find((a) => enriched.parentSessionId && a?.id === enriched.parentSessionId) ?? null;
+      const parentSession = matchedParentAgent ? sessions.get(matchedParentAgent) : null;
+      const corrRes = correlation.onSubagentStart(enriched, {
+        rootSessionId: parentSession?.rt?.organization?.rootSessionId ?? enriched.parentSessionId ?? null,
+        workBatch: parentSession?.rt?.workBatch ?? null,
+      });
+      if (corrRes?.matched && corrRes?.ticket?.token) {
+        admission.markSubagentStartedByToken(corrRes.ticket.token);
+      }
+    } else {
+      const matchedParentAgent = [...activeAgents].find((a) => enriched.parentSessionId && a?.id === enriched.parentSessionId) ?? null;
+      const parentSession = matchedParentAgent ? sessions.get(matchedParentAgent) : null;
+      correlation.onSubagentEnd(enriched, {
+        workBatch: parentSession?.rt?.workBatch ?? null,
+      });
+    }
+
     let delivered = false;
     for (const agent of activeAgents) {
       const s = sessions.get(agent);
@@ -1032,10 +1209,16 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   ctx.on('agent/disposed', ({ agent }) => {
     const s = sessions.get(agent);
     if (s) {
+      const rootId = s.rt.organization.rootSessionId;
       s.rt.organization.reviewSession?.dispose();
       s.rt.organization.collaboration.dispose();
       s.rt.experience.dispose();
       s.rt.dispose();
+      if (rootId && agent?.id === rootId) {
+        admission.disposeRoot(rootId);
+        correlation.disposeRoot(rootId);
+        runtimeInterventions.delete(rootId);
+      }
     }
     sessions.delete(agent);
     agentModes.delete(agent);
@@ -1048,6 +1231,18 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         }
       }
     }
+  });
+
+  // Child boundary injection via DSH systemPrompt.context (no parent prompt or secret leakage).
+  ctx.inject(['systemPrompt'], (scope) => {
+    if (typeof scope.systemPrompt?.context !== 'function') return;
+    scope.systemPrompt.context({
+      name: 'gih:child-boundary',
+      order: 126,
+      interpolate: false,
+      required: false,
+      text: ({ agent }) => correlation.renderChildBoundaryContext(agent),
+    });
   });
 
   if (initialMode.skillPolicy.registerSkills) {
@@ -1099,6 +1294,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     detachProviderHost();
     detachPeerHost();
     peerDescriptors.clear();
+    admission.dispose();
+    correlation.dispose();
+    runtimeInterventions.clear();
     shared.dispose();
     for (const agent of activeAgents) {
       const s = sessions.get(agent);
