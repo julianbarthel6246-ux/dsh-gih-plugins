@@ -50,6 +50,186 @@ function validatePlanRef(plan, planId, revision, goalVersion, { checkClosed = fa
   return { ok: true, planGoalVersion };
 }
 
+function isOptionalTask(t) {
+  if (!t) return false;
+  const kind = t.workKind ?? t.kind ?? null;
+  return t.optional === true || kind === 'optional_candidate' || kind === 'candidate';
+}
+
+export function evaluateTaskEligibility(plan, requestedIds = null) {
+  const tasks = Array.isArray(plan?.tasks) ? plan.tasks : [];
+  const taskMap = new Map(tasks.map((t) => [t.id, t]));
+  const ids = Array.isArray(requestedIds) && requestedIds.length > 0 ? [...new Set(requestedIds)] : [...taskMap.keys()];
+  const explicitRequest = Array.isArray(requestedIds) && requestedIds.length > 0;
+
+  const satisfiedSet = new Set(
+    tasks.filter((t) => t.status === 'completed' || t.status === 'verified').map((t) => t.id)
+  );
+
+  const ready = [];
+  const blocked = [];
+  const completed = [];
+
+  for (const id of ids) {
+    const t = taskMap.get(id);
+    if (!t) {
+      blocked.push({ taskId: id, reason: 'TASK_NOT_IN_PLAN' });
+      continue;
+    }
+    if (t.status === 'cancelled' || t.status === 'superseded') {
+      blocked.push({ taskId: id, reason: `TASK_${t.status.toUpperCase()}` });
+      continue;
+    }
+    if (t.status === 'completed' || t.status === 'verified') {
+      completed.push(id);
+      if (explicitRequest) {
+        blocked.push({ taskId: id, reason: `TASK_ALREADY_${t.status.toUpperCase()}` });
+      }
+      continue;
+    }
+    const deps = Array.isArray(t.dependsOn) ? t.dependsOn : [];
+    const unmet = deps.filter((dep) => !satisfiedSet.has(dep));
+    if (unmet.length > 0) {
+      blocked.push({ taskId: id, reason: 'UNMET_DEPENDENCIES', unmetDependencies: unmet });
+    } else {
+      ready.push(id);
+    }
+  }
+
+  return { taskMap, requestedIds: ids, satisfiedSet, ready, blocked, completed };
+}
+
+function computeRequiredDeadlineMetrics({ taskMap, requestedIds, satisfiedSet, timeEstimates, deadlineMs, trustedSlots }) {
+  const requiredTargets = requestedIds.filter((id) => {
+    const t = taskMap.get(id);
+    if (!t) return false;
+    if (t.status === 'cancelled' || t.status === 'superseded' || satisfiedSet.has(id)) return false;
+    return !isOptionalTask(t);
+  });
+
+  // Transitive prerequisite closure of unfinished required tasks across ALL plan tasks
+  // (includes optional tasks only when they are prerequisites of a required deliverable).
+  const closure = new Set();
+  const danglingDeps = [];
+  const stack = [...requiredTargets];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (closure.has(id)) continue;
+    const t = taskMap.get(id);
+    if (!t) {
+      danglingDeps.push(id);
+      continue;
+    }
+    if (t.status === 'cancelled' || t.status === 'superseded' || satisfiedSet.has(id)) continue;
+    closure.add(id);
+    const deps = Array.isArray(t.dependsOn) ? t.dependsOn : [];
+    for (const dep of deps) {
+      if (!taskMap.has(dep)) {
+        danglingDeps.push(`${id}->${dep}`);
+      } else if (!satisfiedSet.has(dep)) {
+        stack.push(dep);
+      }
+    }
+  }
+
+  // 3-color DFS cycle detection + topological order over closure
+  const color = new Map(); // 0=unvisited, 1=visiting, 2=done
+  const topo = [];
+  let hasCycle = false;
+
+  const visit = (id) => {
+    const c = color.get(id) ?? 0;
+    if (c === 1) {
+      hasCycle = true;
+      return;
+    }
+    if (c === 2) return;
+    color.set(id, 1);
+    const t = taskMap.get(id);
+    const deps = Array.isArray(t?.dependsOn) ? t.dependsOn : [];
+    for (const dep of deps) {
+      if (closure.has(dep)) visit(dep);
+    }
+    color.set(id, 2);
+    topo.push(id);
+  };
+
+  for (const id of closure) {
+    if ((color.get(id) ?? 0) === 0) visit(id);
+  }
+
+  if (hasCycle || danglingDeps.length > 0) {
+    return {
+      ok: false,
+      hasCycle,
+      danglingDeps,
+      closureSize: closure.size,
+      criticalPathMs: null,
+      knownWorkMs: null,
+      minRequiredMs: null,
+      hasUnknownDuration: false,
+      deadlineStatus: hasCycle ? 'cycle' : 'invalid_graph',
+    };
+  }
+
+  let hasUnknownDuration = false;
+  let knownWorkMs = 0;
+  let criticalPathMs = 0;
+  const finishMs = new Map();
+  const estObj = timeEstimates && typeof timeEstimates === 'object' ? timeEstimates : null;
+
+  for (const id of topo) {
+    const est = estObj?.[id];
+    const rawRem =
+      typeof est?.remainingMs === 'number' && Number.isFinite(est.remainingMs) && est.remainingMs >= 0
+        ? est.remainingMs
+        : typeof est?.durationMs === 'number' && Number.isFinite(est.durationMs) && est.durationMs >= 0
+          ? est.durationMs
+          : null;
+    if (rawRem === null) hasUnknownDuration = true;
+    const rem = rawRem ?? 0;
+    knownWorkMs += rem;
+    const t = taskMap.get(id);
+    const deps = Array.isArray(t?.dependsOn) ? t.dependsOn : [];
+    let bestPred = 0;
+    for (const dep of deps) {
+      if (closure.has(dep)) {
+        bestPred = Math.max(bestPred, finishMs.get(dep) ?? 0);
+      }
+    }
+    const f = bestPred + rem;
+    finishMs.set(id, f);
+    if (f > criticalPathMs) criticalPathMs = f;
+  }
+
+  const slots = Math.max(1, Number.isInteger(trustedSlots) && trustedSlots > 0 ? trustedSlots : 1);
+  const minRequiredMs = Math.max(criticalPathMs, Math.ceil(knownWorkMs / slots));
+
+  let deadlineStatus = 'no_deadline';
+  if (typeof deadlineMs === 'number' && Number.isFinite(deadlineMs)) {
+    if (minRequiredMs > deadlineMs) {
+      deadlineStatus = hasUnknownDuration ? 'conflict_on_known_subset' : 'conflict';
+    } else if (hasUnknownDuration) {
+      deadlineStatus = 'unknown';
+    } else {
+      deadlineStatus = 'feasible';
+    }
+  }
+
+  return {
+    ok: true,
+    hasCycle: false,
+    danglingDeps: [],
+    closureSize: closure.size,
+    criticalPathMs,
+    knownWorkMs,
+    minRequiredMs,
+    hasUnknownDuration,
+    deadlineStatus,
+    conflict: typeof deadlineMs === 'number' && Number.isFinite(deadlineMs) && minRequiredMs > deadlineMs,
+  };
+}
+
 export class WorkBatchManager {
   constructor({
     rootSessionId = null,
@@ -129,32 +309,7 @@ export class WorkBatchManager {
     }
 
     const objectives = getPreferenceObjectives(effectivePreference);
-    const taskMap = new Map((plan.tasks ?? []).map((t) => [t.id, t]));
-    const requestedIds = Array.isArray(taskIds) && taskIds.length > 0 ? [...new Set(taskIds)] : [...taskMap.keys()];
-
-    const ready = [];
-    const blocked = [];
-    const completedSet = new Set(
-      (plan.tasks ?? []).filter((t) => t.status === 'completed' || t.status === 'verified').map((t) => t.id)
-    );
-
-    for (const id of requestedIds) {
-      const t = taskMap.get(id);
-      if (!t) {
-        blocked.push({ taskId: id, reason: 'TASK_NOT_IN_PLAN' });
-        continue;
-      }
-      if (t.status === 'cancelled' || t.status === 'superseded') {
-        blocked.push({ taskId: id, reason: `TASK_${t.status.toUpperCase()}` });
-        continue;
-      }
-      const unmet = (t.dependsOn ?? []).filter((dep) => !completedSet.has(dep));
-      if (unmet.length > 0) {
-        blocked.push({ taskId: id, reason: 'UNMET_DEPENDENCIES', unmetDependencies: unmet });
-      } else {
-        ready.push(id);
-      }
-    }
+    const { taskMap, requestedIds, satisfiedSet, ready, blocked, completed } = evaluateTaskEligibility(plan, taskIds);
 
     const occ = this.account.getOccupancyCounts();
     const declared = declaredToolNames instanceof Set
@@ -193,7 +348,7 @@ export class WorkBatchManager {
         const kind = t.workKind ?? t.kind ?? null;
         const hasDeclaredDeps = Array.isArray(t.dependsOn);
         const deps = hasDeclaredDeps ? t.dependsOn : [];
-        const isOptional = t.optional === true || kind === 'optional_candidate' || kind === 'candidate';
+        const isOptional = isOptionalTask(t);
         const isFinalCheck = kind === 'final_verification' || t.requiresFinalArtifact === true;
 
         if (kind === 'unclassified' || (!kind && !hasDeclaredDeps && !isOptional && !isFinalCheck)) {
@@ -214,14 +369,27 @@ export class WorkBatchManager {
       if (dependsOnFinalArtifact.length > 0) {
         risks.push('终验必须绑定最终选定版本的内容摘要；替换候选或修改后旧通过记录失效。');
       }
-      if (deadlineMs !== null && timeEstimates && typeof timeEstimates === 'object') {
-        const knownDurs = requestedIds
-          .map((id) => timeEstimates[id]?.durationMs)
-          .filter((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0);
-        const minRequired = knownDurs.length > 0 ? Math.max(...knownDurs) : null;
-        if (minRequired !== null && deadlineMs < minRequired) {
-          risks.push(`DEADLINE_CONFLICT: 截止时间 (${deadlineMs}ms) 短于已知最短单项估时 (${minRequired}ms)，请披露缺口或调整范围，切勿跳过必需验证。`);
+      const trustedSlots = subagentAvailable && occ.available > 0 ? Math.max(1, occ.available) : 1;
+      const deadlineMetrics = computeRequiredDeadlineMetrics({
+        taskMap,
+        requestedIds,
+        satisfiedSet,
+        timeEstimates,
+        deadlineMs,
+        trustedSlots,
+      });
+      if (!deadlineMetrics.ok) {
+        if (deadlineMetrics.hasCycle) {
+          risks.push('DEPENDENCY_CYCLE: 必需任务依赖图存在环，无法计算关键路径下界。');
+        } else {
+          risks.push(`INVALID_DEPENDENCY_GRAPH: 必需任务依赖了不存在的任务 (${deadlineMetrics.danglingDeps.join(', ')})。`);
         }
+      } else if (deadlineMs !== null && deadlineMetrics.conflict) {
+        const suffix = deadlineMetrics.hasUnknownDuration ? '（且尚有未估时任务，实际下界只可能更高）' : '';
+        risks.push(`DEADLINE_CONFLICT: 截止时间 (${deadlineMs}ms) 短于必需任务关键路径/并发下界 (${deadlineMetrics.minRequiredMs}ms)${suffix}，请披露缺口或调整范围，切勿跳过必需验证。`);
+      }
+      if (deadlineMetrics.hasUnknownDuration && deadlineMs !== null && !unknownConstraints.includes('task_durations_unknown')) {
+        unknownConstraints.push('task_durations_unknown');
       }
       if (!subagentAvailable || occ.available <= 1) {
         risks.push('当前并发名额不足或无子代理能力，可退回单人串行并复用已验证材料，不宣称并行提速。');
@@ -233,6 +401,10 @@ export class WorkBatchManager {
         optionalCandidates,
         unclassified,
         mergeAndWaitRisks: risks,
+        deadlineStatus: deadlineMetrics.deadlineStatus,
+        criticalPathMs: deadlineMetrics.criticalPathMs,
+        knownWorkMs: deadlineMetrics.knownWorkMs,
+        minRequiredMs: deadlineMetrics.minRequiredMs,
         estimatedTimingsSource: timeEstimates ? 'caller_supplied_estimates_only' : 'unknown',
       };
     }
@@ -254,6 +426,7 @@ export class WorkBatchManager {
       objectives,
       ready,
       blocked,
+      completed,
       parallelizableSet,
       concurrency: occ,
       subagentAvailable,
@@ -336,23 +509,25 @@ export class WorkBatchManager {
       );
     }
 
-    const taskMap = new Map((plan.tasks ?? []).map((t) => [t.id, t]));
-    const completedSet = new Set(
-      (plan.tasks ?? []).filter((t) => t.status === 'completed' || t.status === 'verified').map((t) => t.id)
-    );
+    const eligibility = evaluateTaskEligibility(plan, uniqueTaskIds);
+    const { taskMap, blocked: eligibilityBlocked } = eligibility;
+    const allowRerun = Boolean(params.attempt);
 
     const taskSpecs = [];
     for (const id of uniqueTaskIds) {
+      const b = eligibilityBlocked.find((x) => x.taskId === id);
+      if (b) {
+        const canRerun = allowRerun && (b.reason === 'TASK_ALREADY_COMPLETED' || b.reason === 'TASK_ALREADY_VERIFIED');
+        if (!canRerun) {
+          return fail(b.reason, `Task '${id}' is not eligible for reservation: ${b.reason}.`, {
+            taskId: id,
+            ...(b.unmetDependencies ? { unmetDependencies: b.unmetDependencies } : {}),
+          });
+        }
+      }
       const t = taskMap.get(id);
       if (!t) {
         return fail('TASK_NOT_IN_PLAN', `Task '${id}' not found in plan.`, { taskId: id });
-      }
-      const unmet = (t.dependsOn ?? []).filter((d) => !completedSet.has(d));
-      if (unmet.length > 0) {
-        return fail('UNMET_DEPENDENCIES', `Task '${id}' has unmet dependencies: ${unmet.join(', ')}.`, {
-          taskId: id,
-          unmetDependencies: unmet,
-        });
       }
       const isAdvisor = advisorSet.has(id) || t.role === 'advisor';
       const hasWriteEntry = writeSets && Object.prototype.hasOwnProperty.call(writeSets, id) && writeSets[id] != null;
@@ -519,21 +694,19 @@ export class WorkBatchManager {
     return unit;
   }
 
-  _resolveUnitKeyForHostEvent({ unitKey = null, runId = null, actor = null, kind = 'start' } = {}) {
+  _resolveUnitKeyForHostEvent({ unitKey = null, runId = null, actor = null } = {}) {
     if (unitKey && this.account.units.has(unitKey)) return unitKey;
     if (runId && this._runToUnit.has(String(runId))) return this._runToUnit.get(String(runId));
-    if (actor && this._actorToUnit.has(String(actor))) return this._actorToUnit.get(String(actor));
-    // Fallback for start events when an active batch has un-started reserved/dispatched units
-    // and host subagent/start arrives before bind_assignment.
-    if (kind === 'start') {
-      const candidates = [...this.account.units.values()].filter(
-        (u) => (u.state === 'reserved' || u.state === 'dispatched') && !u.runId
-      );
-      if (candidates.length > 0) {
-        const picked = candidates[0];
-        if (runId) this._runToUnit.set(String(runId), picked.unitKey);
-        if (actor) this._actorToUnit.set(String(actor), picked.unitKey);
-        return picked.unitKey;
+    if (actor && this._actorToUnit.has(String(actor))) {
+      const mappedKey = this._actorToUnit.get(String(actor));
+      const unit = this.account.units.get(mappedKey);
+      if (
+        unit &&
+        ['reserved', 'dispatched', 'running'].includes(unit.state) &&
+        (!unit.runId || (runId && unit.runId === String(runId)))
+      ) {
+        if (runId && !unit.runId) this._runToUnit.set(String(runId), mappedKey);
+        return mappedKey;
       }
     }
     return null;
@@ -577,6 +750,7 @@ export class WorkBatchManager {
       origin: 'host_observed',
       kind,
       tUs: ts,
+      linked: Boolean(resolvedUnitKey),
     };
     this._observedOverlapEvents.push(ev);
     if (this._observedOverlapEvents.length > 512) this._observedOverlapEvents.shift();
@@ -589,6 +763,10 @@ export class WorkBatchManager {
           ? terminalState
           : 'completed';
         this.account.markTerminal(resolvedUnitKey, safeTerminal);
+        // Remove stale actor -> terminal unit mapping so resumed runs cannot inherit old rights (C17).
+        if (this._actorToUnit.get(String(actor)) === resolvedUnitKey) {
+          this._actorToUnit.delete(String(actor));
+        }
       }
     }
     return ev;

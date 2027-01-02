@@ -506,9 +506,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const matchedPending = [];
       for (let i = pendingSubagentEvents.length - 1; i >= 0; i--) {
         const ev = pendingSubagentEvents[i];
-        const matchesParent =
-          (ev.info?.parentSessionId && agent?.id && ev.info.parentSessionId === agent.id) ||
-          (!ev.info?.parentSessionId && activeAgents.size === 1);
+        const matchesParent = Boolean(ev.info?.parentSessionId && agent?.id && ev.info.parentSessionId === agent.id);
         if (!matchesParent) continue;
         pendingSubagentEvents.splice(i, 1);
         matchedPending.push(ev);
@@ -753,21 +751,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     for (const agent of activeAgents) {
       const s = sessions.get(agent);
       if (!s) continue;
-      const matchesParent =
-        (enriched.parentSessionId && agent?.id && enriched.parentSessionId === agent.id) ||
-        (!enriched.parentSessionId && activeAgents.size === 1);
+      const matchesParent = Boolean(enriched.parentSessionId && agent?.id && enriched.parentSessionId === agent.id);
       if (!matchesParent) continue;
       delivered = true;
       if (kind === 'start') {
         s.rt.organization.collaboration.observeSubagentStart(enriched);
-        s.rt.workBatch?.recordHostSubagentEvent({
-          kind: 'start',
-          actor: enriched.id ?? enriched.name ?? 'subagent',
-          runId: enriched.runId ?? enriched.id ?? 'run',
-          batchId: enriched.batchId ?? null,
-          goal: enriched.goalVersion ?? null,
-          revision: enriched.planRevision ?? null,
-        });
+        if (enriched.id && enriched.runId) {
+          s.rt.workBatch?.recordHostSubagentEvent({
+            kind: 'start',
+            actor: enriched.id,
+            runId: enriched.runId,
+            batchId: enriched.batchId ?? null,
+            goal: enriched.goalVersion ?? null,
+            revision: enriched.planRevision ?? null,
+          });
+        }
         s.rt.sessionReport?.record({
           step: s.rt.adapter?.stepCounter ?? 0,
           kind: 'managed_run',
@@ -834,15 +832,17 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         }
         collab.observeSubagentEnd(enriched);
         const interrupted = collab._isRunInterrupted(enriched);
-        s.rt.workBatch?.recordHostSubagentEvent({
-          kind: 'end',
-          actor: enriched.id ?? enriched.name ?? 'subagent',
-          runId: enriched.runId ?? enriched.id ?? 'run',
-          batchId: enriched.batchId ?? null,
-          goal: enriched.goalVersion ?? null,
-          revision: enriched.planRevision ?? null,
-          terminalState: interrupted ? 'failed' : 'completed',
-        });
+        if (enriched.id && enriched.runId) {
+          s.rt.workBatch?.recordHostSubagentEvent({
+            kind: 'end',
+            actor: enriched.id,
+            runId: enriched.runId,
+            batchId: enriched.batchId ?? null,
+            goal: enriched.goalVersion ?? null,
+            revision: enriched.planRevision ?? null,
+            terminalState: interrupted ? 'failed' : 'completed',
+          });
+        }
         s.rt.sessionReport?.record({
           step: s.rt.adapter?.stepCounter ?? 0,
           kind: 'managed_run',

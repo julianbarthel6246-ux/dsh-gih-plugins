@@ -1558,15 +1558,59 @@ export class OrganizationInterface {
             agentId: this.collaboration?.parentSessionId ?? 'default',
             webReadiness,
           });
-          const hit = (res.returned ?? 0) > 0 || (res.methodsReturned ?? 0) > 0 || Boolean(res.anyReady);
+          const activeView = args?.view ?? 'tools';
+          const countUniqueBy = (arr, keyFn) => {
+            if (!Array.isArray(arr)) return 0;
+            const seen = new Set();
+            for (const item of arr) {
+              const k = keyFn(item);
+              if (k !== null && k !== undefined && k !== '') seen.add(String(k));
+            }
+            return seen.size;
+          };
+          const oppCount = countUniqueBy(res.opportunities, (o) => o?.id ?? o?.source);
+          const capCount = countUniqueBy(res.capabilities, (c) => c?.id);
+          const methodCount = countUniqueBy(res.methods, (m) => m?.id);
+          const readyWebCount = countUniqueBy(
+            (res.hostWebCapabilities ?? []).filter((w) => w?.readiness === 'ready'),
+            (w) => w?.toolName ?? w?.id
+          );
+          let viewCount = 0;
+          let hit = false;
+          if (activeView === 'methods') {
+            viewCount = methodCount > 0 ? methodCount : (res.methodsReturned ?? 0);
+            hit = viewCount > 0;
+          } else if (activeView === 'opportunities') {
+            const seen = new Set();
+            for (const o of res.opportunities ?? []) if (o?.id ?? o?.source) seen.add(`opp:${o.id ?? o.source}`);
+            for (const c of res.capabilities ?? []) if (c?.id) seen.add(`cap:${c.id}`);
+            viewCount = seen.size;
+            hit = viewCount > 0;
+          } else if (activeView === 'external') {
+            viewCount = readyWebCount;
+            hit = Boolean(res.anyReady);
+          } else {
+            viewCount = capCount;
+            hit = viewCount > 0;
+          }
           this.sessionReport?.record({
             step: this.adapter?.stepCounter ?? 0,
             kind: 'discover',
             source: 'cap_discover',
             outcome: hit ? 'hit' : 'miss',
             evidenceLevel: 'runtime_loaded',
-            count: res.returned ?? res.methodsReturned ?? 0,
+            count: viewCount,
           });
+          if (oppCount > 0) {
+            this.sessionReport?.record({
+              step: this.adapter?.stepCounter ?? 0,
+              kind: 'suggestion',
+              source: 'cap_discover',
+              outcome: 'suggested',
+              evidenceLevel: 'runtime_loaded',
+              count: oppCount,
+            });
+          }
           return res;
         },
       },
