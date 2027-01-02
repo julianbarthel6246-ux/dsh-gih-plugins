@@ -195,16 +195,18 @@ export class CapabilityRegistry {
       if (old?.binding === 'reference') this.shadowedReferences.set(id, old);
       else if (old && old.binding !== 'native') continue;
       const hasOutputSchema = Boolean(tool.output?.schema && typeof tool.output.schema === 'object');
+      const peerMeta = tool?.metadata?.gihPeer ?? tool?.['gih.peer.v1'] ?? null;
       const entry = this._normalizeEntry({
         id,
         name: id,
-        source: 'DSH scoped tool',
-        kind: 'host-tool',
+        source: peerMeta?.provider ? `DSH peer (${peerMeta.provider})` : 'DSH scoped tool',
+        kind: peerMeta ? 'peer-tool' : 'host-tool',
         binding: 'native',
         lifecycle_state: 'active',
         domain: '宿主工具',
         purpose: tool.description,
         trust_tier: 'host-policy',
+        ...(peerMeta ? { peerMetadata: peerMeta } : {}),
         interface: {
           inputs: tool.parameters ?? null,
           outputs: hasOutputSchema ? tool.output.schema : null,

@@ -11,6 +11,12 @@ import { ALL_META_TOOLS, createEffectiveSnapshot, unwrapConfig, WORK_MODE_COPY, 
 import { buildOrientationText } from './exploration-policy.js';
 import { DSH_WEB_TOOLS } from './resource-sources.js';
 import { DSH_COLLAB_TOOLS, probeHostCollaborationCapabilities } from './dsh-collaboration.js';
+import {
+  attachPeerMetadataHost,
+  buildToolNameMap,
+  parsePeerMetadata,
+  snapshotScopeToolNames,
+} from './runtime/host-bindings.js';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 
@@ -95,6 +101,15 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   for (const provider of plainInitial.localProviders ?? []) localProviders.set(provider.name, provider);
 
   const initialRegisterSkills = initialMode.skillPolicy.registerSkills;
+  // Snapshot occupied names in the current scope ONCE BEFORE calling ctx.tools.include(...)
+  // to avoid inclusion cycles and fix P1 same-scope peer name collisions cleanly.
+  const preExistingNames = snapshotScopeToolNames(ctx);
+  const toolNameMap = buildToolNameMap({
+    logicalNames: ALL_META_TOOLS,
+    occupiedNames: preExistingNames,
+    toolNaming: initialMode.toolNaming ?? 'auto',
+  });
+  const peerDescriptors = new Map();
   let configRevision = 0;
   let lastConfigKey = '';
 
@@ -108,6 +123,11 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       snap.externalSuggestions,
       snap.advisorSuggestions,
       snap.diagnostics,
+      snap.runtimeIntegration,
+      snap.runtimeHints,
+      snap.projectMemory,
+      snap.localTrace,
+      snap.toolNaming,
       snap.maxManagedConcurrent,
       snap.promptPolicy.injectStartupNote,
       snap.skillPolicy.registerSkills,
@@ -117,7 +137,9 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       configRevision += 1;
     }
     lastConfigKey = key;
-    const pendingReload = snap.skillPolicy.registerSkills !== initialRegisterSkills;
+    const pendingReload =
+      snap.skillPolicy.registerSkills !== initialRegisterSkills ||
+      (snap.toolNaming ?? 'auto') !== toolNameMap.toolNaming;
     return { ...snap, configRevision, pendingReload };
   }
 
@@ -208,7 +230,47 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     },
   });
 
-  // Pre-compile meta tool definitions once (plus single-mode cap_discover variants).
+  const detachPeerHost = attachPeerMetadataHost(ctx, {
+    register(rawDescriptor) {
+      const parsed = parsePeerMetadata(rawDescriptor);
+      if (!parsed.ok) return parsed;
+      const meta = parsed.metadata;
+      const key = `${meta.provider}:${meta.tool}`;
+      const token = Symbol(key);
+      peerDescriptors.set(key, { metadata: meta, token });
+      for (const agent of activeAgents) {
+        const s = sessions.get(agent);
+        if (!s) continue;
+        const existing = s.rt.registry.get(meta.tool);
+        if (existing) {
+          s.rt.registry.register({ ...existing, peerMetadata: meta });
+        } else {
+          s.rt.registry.register({
+            id: meta.tool,
+            name: meta.tool,
+            domain: '宿主工具',
+            kind: 'peer-tool',
+            source: `DSH peer (${meta.provider})`,
+            purpose: `${meta.provider} (${meta.ownership}): ${meta.offers.join(', ')}`,
+            binding: 'reference',
+            lifecycle_state: 'discovered_catalog_only',
+            trust_tier: 'host-policy',
+            peerMetadata: meta,
+            state: { registered: true, installed: false, enabled: false, visible: false, authorized: false },
+          });
+        }
+      }
+      const dispose = () => {
+        const current = peerDescriptors.get(key);
+        if (!current || current.token !== token) return;
+        peerDescriptors.delete(key);
+      };
+      return { ok: true, key, metadata: meta, dispose };
+    },
+  });
+
+  // Pre-compile meta tool definitions once (plus single-mode cap_discover variants),
+  // honoring conflict-safe public names from toolNameMap (P1).
   const metaDefs = new Map();
   let singleDiscoverDefWithPrompts = null;
   let singleDiscoverDefBase = null;
@@ -223,7 +285,8 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const { rt } = sessionFor(exec.agent);
       const expectedDef = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
       const isEntry = mode.entryTools.includes(name);
-      if (!isEntry && getScoped(name, exec.agent) !== expectedDef) {
+      const publicName = toolNameMap.publicName(name);
+      if (!publicName || (!isEntry && getScoped(publicName, exec.agent) !== expectedDef)) {
         const err = new Error('Tool withdrawn');
         err.gihDiagnostic = {
           stage: 'availability',
@@ -237,6 +300,10 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       if (HOST_SYNC_META_TOOLS.has(name)) {
         const view = ctx.tools.getAll(exec.agent);
         rt.registry.syncHost(view.filter((d) => !owned.has(d) && (!exec.toolStep || exec.toolStep.declares(d))));
+        for (const { metadata } of peerDescriptors.values()) {
+          const existing = rt.registry.get(metadata.tool);
+          if (existing) rt.registry.register({ ...existing, peerMetadata: metadata });
+        }
       }
       if (name === 'cap_create' && args.kind === 'composite_tool') {
         if (!/^gih_user_[a-z0-9_]{1,48}$/.test(args.name) || ctx.tools.get(args.name, exec.agent)) {
@@ -264,6 +331,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         status.workMode = mode.workMode;
         status.pendingReload = Boolean(mode.pendingReload);
         status.configRevision = mode.configRevision ?? 0;
+        status.toolNaming = toolNameMap.toSummary();
         return status;
       }
       if (name === 'ctx_manage' && args.action === 'status') {
@@ -295,8 +363,11 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   }
 
   for (const name of shared.mountedMetaTools) {
+    const publicName = toolNameMap.publicName(name);
+    if (!publicName) continue;
     const raw = shared.adapter.dynamicTools.get(name);
-    const def = compile(raw, makeMetaExecutor(name));
+    const rewrittenDesc = toolNameMap.rewriteGihTemplate(raw.description);
+    const def = compile({ ...raw, name: publicName, description: rewrittenDesc }, makeMetaExecutor(name));
     owned.add(def);
     metaDefs.set(name, def);
 
@@ -306,11 +377,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         ...raw.parameters,
       };
       singleDiscoverDefWithPrompts = compile(
-        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescription, parameters: singleParams },
+        {
+          ...raw,
+          name: publicName,
+          description: toolNameMap.rewriteGihTemplate(WORK_MODE_COPY.autonomous.capDiscoverDescription),
+          parameters: singleParams,
+        },
         makeMetaExecutor('cap_discover')
       );
       singleDiscoverDefBase = compile(
-        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase, parameters: singleParams },
+        {
+          ...raw,
+          name: publicName,
+          description: toolNameMap.rewriteGihTemplate(WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase),
+          parameters: singleParams,
+        },
         makeMetaExecutor('cap_discover')
       );
       owned.add(singleDiscoverDefWithPrompts);
@@ -521,24 +602,28 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   };
 
   // Stable identity per Agent: ToolStep compares the exact captured object.
+  // Never calls ctx.tools.get/getAll inside include (avoids cycle errors).
   function getScoped(name, agent) {
     const mode = modeFor(agent);
     if (mode.disabled) return undefined;
 
-    if (mode.entryTools.includes(name)) {
-      return name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
+    const logical = toolNameMap.logicalName(name);
+    if (logical) {
+      if (mode.entryTools.includes(logical)) {
+        return logical === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(logical);
+      }
+      const rt = agent && sessions.get(agent)?.rt;
+      if (!rt) return undefined;
+      if (mode.singleEntry && logical === 'org_manage') {
+        return rt.registry.get(logical)?.state.visible ? metaDefs.get(logical) : undefined;
+      }
+      if (!rt.organization.topology.activeTools.has(logical)) return undefined;
+      return rt.registry.get(logical)?.state.visible ? metaDefs.get(logical) : undefined;
     }
 
     const rt = agent && sessions.get(agent)?.rt;
     if (!rt) return undefined;
-
-    if (mode.singleEntry && name === 'org_manage') {
-      return rt.registry.get(name)?.state.visible ? metaDefs.get(name) : undefined;
-    }
     if (!rt.organization.topology.activeTools.has(name)) return undefined;
-    if (metaDefs.has(name)) {
-      return rt.registry.get(name)?.state.visible ? metaDefs.get(name) : undefined;
-    }
     const raw = rt.adapter.dynamicTools.get(name);
     if (!raw || !rt.registry.get(name)?.state.visible) return undefined;
     if (!compiled.has(raw)) {
@@ -569,28 +654,37 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       if (mode.disabled) return [];
       const out = [];
       const seen = new Set();
-      for (const name of mode.entryTools) {
-        const def = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
+      for (const logical of mode.entryTools) {
+        const pub = toolNameMap.publicName(logical);
+        if (!pub) continue;
+        const def = logical === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(logical);
         if (def) {
           out.push(def);
-          seen.add(name);
+          seen.add(logical);
+          seen.add(pub);
         }
       }
       const rt = agent && sessions.get(agent)?.rt;
       if (!rt) return out;
       if (mode.singleEntry && !seen.has('org_manage')) {
-        const mgr = getScoped('org_manage', agent);
-        if (mgr) {
-          out.push(mgr);
-          seen.add('org_manage');
+        const mgrPub = toolNameMap.publicName('org_manage');
+        if (mgrPub) {
+          const mgr = getScoped(mgrPub, agent);
+          if (mgr) {
+            out.push(mgr);
+            seen.add('org_manage');
+            seen.add(mgrPub);
+          }
         }
       }
       for (const name of rt.organization.topology.activeTools) {
-        if (seen.has(name)) continue;
-        const def = getScoped(name, agent);
+        const pub = toolNameMap.publicName(name) ?? name;
+        if (seen.has(name) || seen.has(pub)) continue;
+        const def = getScoped(pub, agent);
         if (def) {
           out.push(def);
           seen.add(name);
+          seen.add(pub);
         }
       }
       return out;
@@ -918,6 +1012,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     });
 
     if (!noteText) return decision;
+    noteText = toolNameMap.rewriteGihTemplate(noteText);
     if (rt) {
       rt.sessionReport?.record({
         step: steps,
@@ -961,10 +1056,10 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         const { body } = shared.ecosystemBridge.parseSkillFrontmatter(readFileSync(skill.filePath, 'utf8'));
         return {
           name: skill.name,
-          description: skill.description,
+          description: toolNameMap.rewriteGihTemplate(skill.description),
           source: 'bundled',
-          content: body,
-          ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
+          content: toolNameMap.rewriteGihTemplate(body),
+          ...(skill.whenToUse ? { whenToUse: toolNameMap.rewriteGihTemplate(skill.whenToUse) } : {}),
           invocation: { modelInvocable: !skill.disableModelInvocation, userInvocable: skill.userInvocable },
         };
       });
@@ -1002,6 +1097,8 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
 
   ctx.effect(() => () => {
     detachProviderHost();
+    detachPeerHost();
+    peerDescriptors.clear();
     shared.dispose();
     for (const agent of activeAgents) {
       const s = sessions.get(agent);
