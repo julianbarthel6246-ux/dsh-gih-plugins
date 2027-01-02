@@ -2,7 +2,7 @@
 
 **你描述任务，模型决定是否用工具、用哪些、怎么组合与协作。**
 
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.2.1](docs/RELEASE-3.2.1.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [v3.3 构想](docs/ROADMAP-3.3.md) · [MIT](LICENSE)
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 社区插件 · [v3.3.0](docs/RELEASE-3.3.0.md) · [使用指南](docs/USER_GUIDE.md) · [English](docs/README.en.md) · [变更日志](CHANGELOG.md) · [MIT](LICENSE)
 
 如果只给模型一个找工具的入口，它会怎么完成任务？
 
@@ -17,18 +17,25 @@
 | 工作模式 (`workMode`) | 兼容别名 (`bootstrapMode`) | 首轮 GIH 工具数 | 适用场景 |
 |---|---|---:|---|
 | **`autonomous`（自主）** | `single` | **1** (`cap_discover`) | 观察模型从单一搜索入口自主发现、按需开启管理与学习 |
-| **`assisted`（辅助）** | `minimal` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | 日常主力：低声明开销，同时保留查询、学习与启停管理 |
-| **`guided`（引导）** | `full`（兼容默认） | **9**（全部 9 个 GIH 工具） | 直接开放预检、组织知识、工具创建、上下文与经验读写 |
+| **`assisted`（辅助，推荐）** | `minimal` | **3** (`cap_discover`, `cap_inspect`, `org_manage`) | 日常主力：低声明开销，同时保留查询、学习与启停管理 |
+| **`guided`（引导）** | `full`（新安装默认） | **9**（全部 9 个 GIH 工具） | 直接开放预检、组织知识、工具创建、上下文与经验读写 |
 
-> 旧配置 `bootstrapMode: "dual"`（2 入口）与 `bootstrapMode: "off"`（0 入口）继续保持可用。已冻结的当前步骤不会因切换模式而突变，新模式自下一步或新会话生效。
+> 旧配置 `bootstrapMode: "dual"`（2 入口）与 `bootstrapMode: "off"`（0 入口）继续保持可用。已冻结的当前步骤不会因切换模式而突变，新模式自下一步或新会话生效；在自主档与辅助/引导档之间切换技能注册需重载插件后完全一致（状态接口报告 `pendingReload`）。
+
+### 五档资源偏好（含「时间＋质量」双选）
+
+在设置页可为工作模式搭配五种资源偏好（不放宽用户明确要求、宿主权限或必经核验）：
+
+- **`economy`（节约）** / **`balanced`（均衡，默认）** / **`time`（时间）** / **`quality`（质量）** / **`time_quality`（时间＋质量，四按钮任意顺序双选）**。
+- 首轮简短能力说明按当前档位与偏好定位可用入口；旧配置 `enableProactiveHints: false` 或 `injectL0Overview: false` 继续保持静默。
 
 ### 九工具速查
 
 | 工具 | 作用 | 默认出现档位 |
 |---|---|---|
-| `cap_discover` | 搜索工具与参考能力；`autonomous` 下可传 `openManager: true` 打开管理入口 | 自主 / 辅助 / 引导 |
+| `cap_discover` | 统一发现入口，支持 `view: "tools" \| "opportunities" \| "methods" \| "external"`；`autonomous` 下可传 `openManager: true` 打开管理入口 | 自主 / 辅助 / 引导 |
 | `cap_inspect` | 查看能力契约、示例、反例、限制与关联经验（`depth: "learning"`） | 辅助 / 引导 |
-| `org_manage` | 启停可选工具、`describe_action`、计算图、v2 组织方案、交付物核验与可选评议（`prepare_review` / `record_judgment` / `review_status` / `close_review`）、`shed` 收回 | 辅助 / 引导 |
+| `org_manage` | 启停可选工具、`describe_action`、计算图、v2 组织方案、批次预检/预留/释放（`preview_batch` / `reserve_batch` / `release_batch`）、交付物核验与可选评议、只读 `session_report`、`source_status` 与 `shed` 收回 | 辅助 / 引导 |
 | `cap_dry_run` | 只做参数与契约预检，不执行目标计算 | 引导 |
 | `cap_create` | 将已启用的本地纯计算工具组合为可复用工具 | 引导 |
 | `org_knowledge_query` | 检索组织形态、机制、反模式、DSH 映射与中文日常问法（支持 `view: "practice"`） | 引导 |
@@ -38,7 +45,13 @@
 
 ---
 
-## v3.2 的评议能证明什么？
+## v3.3 新增能力边界
+
+1. **统一发现与诚实检索**：`cap_discover` 整合工具、12 张跨领域方法卡片（`executable: false`）、有界机会建议与只读宿主外部网页就绪检查（`executed: false`，零网络请求），精确 ID 优先，领域外无匹配查询直接返回空集。
+2. **宿主受控外部来源隔离**：通过宿主真实 `web_search` / `web_fetch` 观察到的公开结果写入有界会话账本，剥离私密参数、拦截非 `http:`/`https:` 路径泄漏并隔离中英文提示注入；来源 ID 不可冒充执行轨迹 `traceId`，遗忘来源自动将关联经验标为 `stale`。
+3. **可核验并行批次与只读报告**：`preview_batch` / `reserve_batch` / `release_batch` 提供跨平台规范化写冲突拦截、只读隔离 fail-closed 校验与根子树共享预算；`session_report` 只读汇总并发状态与单调时钟实测的首次预览/达标交付耗时（预览不计作达标）。
+
+## v3.2 延续的评议与独立判断边界
 
 1. **可选评议与同级意见（无强行流程、无迎合检测、无自动通过）**：
    - `org_manage` 提供 `prepare_review`、`record_judgment`、`review_status`、`close_review`，支持对具体 `deliverable` / `experience` / `plan` 冻结版本发起可选评议；
@@ -62,27 +75,27 @@
 从 [npm](https://www.npmjs.com/package/@gih-dsh/bundle) 安装指定版本（可用版本以 [Releases](https://github.com/julianbarthel6246-ux/dsh-gih-plugins/releases) 为准）。
 
 ```sh
-dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
+dsh plugin --profile headless add @gih-dsh/bundle@3.3.0
 dsh --profile headless --dump-config
 ```
 
-确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[迁移说明](docs/V3.2_MIGRATION_GUIDE.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
+确认配置只出现一次 `id: gih-dsh`，再打开新会话。只想试用时，先按[使用指南](docs/USER_GUIDE.md)设置临时目录。旧用户请先备份原配置，参阅[v3.3.0 版本说明](docs/RELEASE-3.3.0.md)与[迁移说明](docs/V3.2_MIGRATION_GUIDE.md)。需要回退时请恢复原有配置，并在同一配置中执行以下命令。
 
 ```sh
 dsh plugin --profile headless remove @gih-dsh/bundle
-dsh plugin --profile headless add @gih-dsh/bundle@3.0.6
+dsh plugin --profile headless add @gih-dsh/bundle@3.2.1
 ```
 
 ## 可用范围与文档索引
 
-- **工具**：内置 12 个纯计算本地工具（零 I/O、零任意代码求值），另有 200 条开放能力参考资料（仅已接入并获授权的工具可调用）。
-- **组织知识**：115 种组织形态、53 个原子机制、40 个反模式、30 项 DSH 操作映射、81 篇深度文章、10 项可选技能。
-- **延伸文档**：[迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [候选版历史验收记录](docs/V3.2_ACCEPTANCE_REPORT.md) · [使用指南](docs/USER_GUIDE.md) · [六条短复现](docs/V3.1_REPRO_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
+- **工具与方法**：内置 12 个纯计算本地工具（零 I/O、零任意代码求值），另有 200 条开放能力参考资料与 12 张跨领域只读方法卡片（仅已接入并获授权的工具可调用）。
+- **组织知识**：115 种组织形态、53 个原子机制（9 项核心并发/验证机制含时间/成本/冲突/回收语义）、40 个反模式、30 项 DSH 操作映射、81 篇深度文章、10 项可选技能（`BUNDLED_SKILL_RANK = 600`，不覆盖用户同名技能）。
+- **延伸文档**：[v3.3.0 版本说明](docs/RELEASE-3.3.0.md) · [变更日志](CHANGELOG.md) · [使用指南](docs/USER_GUIDE.md) · [迁移指南与最小示例](docs/V3.2_MIGRATION_GUIDE.md) · [架构](docs/ARCHITECTURE.md) · [执行边界](docs/SECURITY.md)
 
 <details>
 <summary>从源码运行完整验证</summary>
 
-已验证环境：Linux x64、Node.js `24.24.0`、DSH `0.3.0-rc.5`（Cordis `4.2.1`）与 DSH `0.4.0-rc.2`（Cordis `4.3.0`）；3.2.1 另在 Windows DSH Desktop `0.4.0-rc.2` 实测设置页卡片可切换并保存。未验证：真实付费 LLM 在线评测、真实跨进程重启与线上分发链路。
+已验证环境：Node.js `24.24.0`、DSH `0.3.0-rc.5`（Cordis `4.2.1`）与 DSH `0.4.0-rc.2`（Cordis `4.3.0`）双宿主全量隔离复测，以及 Microsoft Edge 无头浏览器加载构建产物 `lib/client.js` 渲染与交互验证。未验证：付费在线 LLM 大规模跑分、Windows DSH Desktop 个人配置目录实机点按；不宣称速度、准确率或费用提升。
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund

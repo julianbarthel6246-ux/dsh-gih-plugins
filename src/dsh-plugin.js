@@ -7,7 +7,9 @@
 import { defineTool, validateJsonSchemaValue } from '@deepseek-ai/dsh-tools';
 import { createUserMessage } from '@deepseek-ai/dsh-llm';
 import { attachLocalProviderHost, optionalTools, registerOptionalTool, wrapLocalTool } from './local-tools.js';
-import { ALL_META_TOOLS, resolveMode, unwrapConfig, WORK_MODE_COPY, JUDGMENT_INDEPENDENCE_PRINCIPLE } from "./work-mode.js";
+import { ALL_META_TOOLS, createEffectiveSnapshot, unwrapConfig, WORK_MODE_COPY, JUDGMENT_INDEPENDENCE_PRINCIPLE } from './work-mode.js';
+import { buildOrientationText } from './exploration-policy.js';
+import { DSH_WEB_TOOLS } from './resource-sources.js';
 import { DSH_COLLAB_TOOLS, probeHostCollaborationCapabilities } from './dsh-collaboration.js';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -68,7 +70,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       `Invalid bootstrapMode '${plainInitial.bootstrapMode}'. Expected off | single | dual | minimal | full.`
     );
   }
-  const initialMode = resolveMode(rawConfig, { strict: true });
+  const initialMode = createEffectiveSnapshot(rawConfig, { strict: true });
   if (initialMode.disabled) {
     return;
   }
@@ -92,8 +94,31 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
   const localProviders = new Map(optionalTools.map((tool) => [tool.name, tool]));
   for (const provider of plainInitial.localProviders ?? []) localProviders.set(provider.name, provider);
 
+  const initialRegisterSkills = initialMode.skillPolicy.registerSkills;
+  let configRevision = 0;
+  let lastConfigKey = '';
+
   function resolveCurrentMode() {
-    return resolveMode(rawConfig, { strict: false });
+    const snap = createEffectiveSnapshot(rawConfig, { strict: false });
+    const key = JSON.stringify([
+      snap.workMode,
+      snap.effectiveBootstrapMode,
+      snap.resourcePreference,
+      snap.orientation,
+      snap.externalSuggestions,
+      snap.advisorSuggestions,
+      snap.diagnostics,
+      snap.maxManagedConcurrent,
+      snap.promptPolicy.injectStartupNote,
+      snap.skillPolicy.registerSkills,
+      snap.legacyEnableProactiveHintsNotice,
+    ]);
+    if (lastConfigKey && key !== lastConfigKey) {
+      configRevision += 1;
+    }
+    lastConfigKey = key;
+    const pendingReload = snap.skillPolicy.registerSkills !== initialRegisterSkills;
+    return { ...snap, configRevision, pendingReload };
   }
 
   // Bind workMode once per Agent BEFORE first tool declaration capture.
@@ -183,15 +208,20 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     },
   });
 
-  // Pre-compile meta tool definitions once (plus single-mode cap_discover with openManager).
+  // Pre-compile meta tool definitions once (plus single-mode cap_discover variants).
   const metaDefs = new Map();
-  let singleDiscoverDef = null;
+  let singleDiscoverDefWithPrompts = null;
+  let singleDiscoverDefBase = null;
+  const pickSingleDiscoverDef = (mode) =>
+    !mode?.promptPolicy?.injectStartupNote || mode?.orientation === 'off'
+      ? singleDiscoverDefBase
+      : singleDiscoverDefWithPrompts;
 
   function makeMetaExecutor(name) {
     return async (args, exec) => {
       const mode = modeFor(exec.agent);
       const { rt } = sessionFor(exec.agent);
-      const expectedDef = name === 'cap_discover' && mode.singleEntry ? singleDiscoverDef : metaDefs.get(name);
+      const expectedDef = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
       const isEntry = mode.entryTools.includes(name);
       if (!isEntry && getScoped(name, exec.agent) !== expectedDef) {
         const err = new Error('Tool withdrawn');
@@ -232,6 +262,8 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         const status = rt.organization.handleOrgManage('status');
         status.frozenTools = (exec.toolStep?.declarations ?? []).filter((d) => owned.has(d)).map((d) => d.name);
         status.workMode = mode.workMode;
+        status.pendingReload = Boolean(mode.pendingReload);
+        status.configRevision = mode.configRevision ?? 0;
         return status;
       }
       if (name === 'ctx_manage' && args.action === 'status') {
@@ -269,20 +301,20 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     metaDefs.set(name, def);
 
     if (name === 'cap_discover') {
-      const basePromptsDisabled =
-        baseConfig?.injectL0Overview === false || baseConfig?.enableProactiveHints === false;
-      const singleRaw = {
-        ...raw,
-        description: basePromptsDisabled
-          ? WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase
-          : WORK_MODE_COPY.autonomous.capDiscoverDescription,
-        parameters: {
-          openManager: { type: 'boolean', description: '显式请求在下个步骤打开 org_manage。默认仅查询。' },
-          ...raw.parameters,
-        },
+      const singleParams = {
+        openManager: { type: 'boolean', description: '显式请求在下个步骤打开 org_manage。默认仅查询。' },
+        ...raw.parameters,
       };
-      singleDiscoverDef = compile(singleRaw, makeMetaExecutor('cap_discover'));
-      owned.add(singleDiscoverDef);
+      singleDiscoverDefWithPrompts = compile(
+        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescription, parameters: singleParams },
+        makeMetaExecutor('cap_discover')
+      );
+      singleDiscoverDefBase = compile(
+        { ...raw, description: WORK_MODE_COPY.autonomous.capDiscoverDescriptionBase, parameters: singleParams },
+        makeMetaExecutor('cap_discover')
+      );
+      owned.add(singleDiscoverDefWithPrompts);
+      owned.add(singleDiscoverDefBase);
     }
   }
 
@@ -290,12 +322,50 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     let s = sessions.get(agent);
     if (!s) {
       const mode = modeFor(agent);
+      const subagentsSvc = getSvc('subagents');
+      let sharedResourceAccount = null;
+      let hostMaxConcurrent = null;
+      if (agent && typeof subagentsSvc?.rootOf === 'function') {
+        try {
+          const rootAgent = subagentsSvc.rootOf(agent);
+          if (rootAgent && rootAgent !== agent) {
+            const rootSession = sessions.get(rootAgent);
+            if (rootSession?.rt?.workBatch?.account) {
+              sharedResourceAccount = rootSession.rt.workBatch.account;
+            }
+          }
+        } catch {
+          // Agent not registered in a subagent tree; stay isolated.
+        }
+      }
+      if (agent && typeof subagentsSvc?.capacityOf === 'function') {
+        try {
+          const cap = subagentsSvc.capacityOf(agent);
+          if (Number.isInteger(cap?.limit) && cap.limit >= 0) {
+            hostMaxConcurrent = cap.limit;
+          }
+        } catch {
+          // Capacity unavailable for this agent.
+        }
+      }
       const agentConfig = {
         ...baseConfig,
         workMode: mode.workMode === 'dual' || mode.workMode === 'off' ? undefined : mode.workMode,
         bootstrapMode: mode.effectiveBootstrapMode,
+        resourcePreference: mode.resourcePreference,
+        orientation: mode.orientation,
+        externalSuggestions: mode.externalSuggestions,
+        advisorSuggestions: mode.advisorSuggestions,
+        diagnostics: mode.diagnostics,
+        maxManagedConcurrent: mode.maxManagedConcurrent,
+        sharedResourceAccount,
+        hostMaxConcurrent,
       };
       const rt = createRuntime(null, agentConfig, shared);
+      rt.organization.effectiveSettings = mode;
+      rt.organization.gihSkillsRegistered = initialRegisterSkills
+        ? shared.discoveredSkills.skills.map((sk) => sk.name)
+        : [];
       for (const [provName, provDef] of localProviders) {
         if (provDef._providerToken) {
           registerOptionalTool(rt.adapter, rt.registry, provDef, { replace: true });
@@ -315,6 +385,11 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       }
       rt.organization.validateSchema = validateJsonSchemaValue;
       rt.organization.collaboration.parentSessionId = agent?.id ?? null;
+      if (agent?.id) {
+        rt.workBatch.rootSessionId = agent.id;
+        rt.workBatch.account.rootSessionId = agent.id;
+        rt.sessionReport.bindSession(agent.id, agent.id);
+      }
       rt.organization.hostCapabilityProvider = (exec) => {
         const declared =
           exec?.declaredInCurrentStep instanceof Set
@@ -322,6 +397,45 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
             : new Set((ctx.tools.getAll(agent) ?? []).map((d) => d.name));
         const teamEnabled = ctx.get?.('agentTeams')?.isEnabled?.(agent) === true;
         return probeHostCollaborationCapabilities(declared, { teamEnabled, sessionQueryAvailable: Boolean(ctx.get?.('sessionQuery')) });
+      };
+      rt.organization.webCapabilityProvider = async (exec) => {
+        const declared =
+          exec?.declaredInCurrentStep instanceof Set
+            ? exec.declaredInCurrentStep
+            : new Set((ctx.tools.getAll(agent) ?? []).map((d) => d.name));
+        const webSvc = getSvc('web');
+        const llmProvider = (() => {
+          try {
+            return agent?.model?.current?.()?.provider ?? undefined;
+          } catch {
+            return undefined;
+          }
+        })();
+        const out = {};
+        for (const toolName of DSH_WEB_TOOLS) {
+          const isDeclared = declared.has(toolName);
+          const hasTool = Boolean(ctx.tools.get?.(toolName, agent));
+          if (webSvc && (toolName === 'web_search' || toolName === 'web_fetch')) {
+            try {
+              const fn = toolName === 'web_search' ? webSvc.searchReady : webSvc.fetchReady;
+              if (typeof fn === 'function') {
+                const ready = await fn.call(webSvc, llmProvider);
+                if (!ready) {
+                  out[toolName] = 'unavailable';
+                  continue;
+                }
+                out[toolName] = isDeclared || hasTool ? 'ready' : 'pending';
+                continue;
+              }
+            } catch {
+              out[toolName] = 'unknown';
+              continue;
+            }
+          }
+          if (isDeclared) out[toolName] = 'ready';
+          else if (hasTool) out[toolName] = 'pending';
+        }
+        return out;
       };
       rt.organization.hostExecutor = async (name, args, exec) => {
         if (exec.agent !== agent || !localProviders.has(name)) {
@@ -371,7 +485,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       };
       const history = firstSteps.get(agent);
       rt.adapter.stepCounter = history?.steps ?? 0;
-      if (history) rt.contextBridge.estimatedUsedTokens = history.estimate;
+      if (history?.firstRequestOriginNs) {
+        rt.workBatch?.anchorClock(history.firstRequestOriginNs);
+      }
+      if (history) {
+        rt.contextBridge.estimatedUsedTokens = history.estimate;
+        if (history.startupNoteSent && rt.sessionReport.counters.orientationEmitted === 0) {
+          rt.sessionReport.record({
+            step: 1,
+            kind: 'orientation',
+            source: 'gih-dsh',
+            outcome: 'emitted',
+            evidenceLevel: 'host_observed',
+          });
+        }
+      }
       s = { rt, mode };
       sessions.set(agent, s);
       activeAgents.add(agent);
@@ -400,7 +528,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (mode.disabled) return undefined;
 
     if (mode.entryTools.includes(name)) {
-      return name === 'cap_discover' && mode.singleEntry ? singleDiscoverDef : metaDefs.get(name);
+      return name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
     }
 
     const rt = agent && sessions.get(agent)?.rt;
@@ -444,7 +572,7 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       const out = [];
       const seen = new Set();
       for (const name of mode.entryTools) {
-        const def = name === 'cap_discover' && mode.singleEntry ? singleDiscoverDef : metaDefs.get(name);
+        const def = name === 'cap_discover' && mode.singleEntry ? pickSingleDiscoverDef(mode) : metaDefs.get(name);
         if (def) {
           out.push(def);
           seen.add(name);
@@ -506,8 +634,10 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       null;
 
     if (!exec.agent) return;
+    if (modeFor(exec.agent).disabled) return;
     const isCollab = DSH_COLLAB_TOOLS.includes(exec.name);
-    const s = isCollab ? sessionFor(exec.agent) : sessions.get(exec.agent);
+    const isWeb = DSH_WEB_TOOLS.includes(exec.name);
+    const s = (isCollab || isWeb) ? sessionFor(exec.agent) : sessions.get(exec.agent);
 
     if (exec.name === 'send_message' && !result?.isError && exec.agent?.id) {
       const msgId = result?.value?.messageId ?? null;
@@ -560,6 +690,26 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       }
     }
 
+    if (s && isWeb) {
+      const obs = s.rt.sourceLedger.observeWebToolResult({
+        agentId: exec.agent?.id ?? 'default',
+        toolName: exec.name,
+        args: exec.arguments ?? null,
+        result: result?.value ?? null,
+        isError: Boolean(result?.isError),
+        callId: exec.callId ?? null,
+      });
+      s.rt.sessionReport?.record({
+        step: s.rt.adapter?.stepCounter ?? 0,
+        kind: 'web_source',
+        source: exec.name,
+        outcome: result?.isError ? 'failed' : 'succeeded',
+        evidenceLevel: 'source_observed',
+        callId: exec.callId ?? null,
+        count: Array.isArray(obs) ? obs.length : 0,
+      });
+    }
+
     if (!owned.has(exec.definition) && s?.rt.registry.get(exec.name)?.binding !== 'native') return;
 
     const effectiveDiag = diag ?? (result.isError ? extractSchemaDiagnostic(result.error?.message) : null);
@@ -610,6 +760,21 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       delivered = true;
       if (kind === 'start') {
         s.rt.organization.collaboration.observeSubagentStart(enriched);
+        s.rt.workBatch?.recordHostSubagentEvent({
+          kind: 'start',
+          actor: enriched.id ?? enriched.name ?? 'subagent',
+          runId: enriched.runId ?? enriched.id ?? 'run',
+          batchId: enriched.batchId ?? null,
+          goal: enriched.goalVersion ?? null,
+          revision: enriched.planRevision ?? null,
+        });
+        s.rt.sessionReport?.record({
+          step: s.rt.adapter?.stepCounter ?? 0,
+          kind: 'managed_run',
+          source: 'subagent',
+          outcome: 'running',
+          evidenceLevel: 'host_observed',
+        });
       } else {
         const collab = s.rt.organization.collaboration;
         const sq = getSvc('sessionQuery');
@@ -668,6 +833,23 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
             .catch(() => {});
         }
         collab.observeSubagentEnd(enriched);
+        const interrupted = collab._isRunInterrupted(enriched);
+        s.rt.workBatch?.recordHostSubagentEvent({
+          kind: 'end',
+          actor: enriched.id ?? enriched.name ?? 'subagent',
+          runId: enriched.runId ?? enriched.id ?? 'run',
+          batchId: enriched.batchId ?? null,
+          goal: enriched.goalVersion ?? null,
+          revision: enriched.planRevision ?? null,
+          terminalState: interrupted ? 'failed' : 'completed',
+        });
+        s.rt.sessionReport?.record({
+          step: s.rt.adapter?.stepCounter ?? 0,
+          kind: 'managed_run',
+          source: 'subagent',
+          outcome: interrupted ? 'failed' : 'succeeded',
+          evidenceLevel: 'host_observed',
+        });
       }
     }
     if (!delivered) {
@@ -683,10 +865,15 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     if (decision.kind !== 'enter') return decision;
     // Bind workMode for this Agent before step 1 without eagerly instantiating search indexes.
     const mode = modeFor(agent);
+    if (mode.disabled) return decision;
     const rt = sessions.get(agent)?.rt;
     const prevState = firstSteps.get(agent);
     const steps = (prevState?.steps ?? 0) + 1;
     const startupNoteSent = Boolean(prevState?.startupNoteSent);
+    const firstRequestOriginNs = prevState?.firstRequestOriginNs ?? process.hrtime.bigint();
+    if (steps === 1 && rt) {
+      rt.workBatch?.anchorClock(firstRequestOriginNs);
+    }
     const estimate = decision.messages.reduce((sum, msg) => {
       try {
         return sum + shared.contextBridge.estimateTokens(JSON.stringify(msg));
@@ -700,7 +887,10 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
     }
 
     let noteText = '';
-    if (steps === 1 && !startupNoteSent && mode.promptPolicy.injectStartupNote && mode.promptPolicy.startupNote) {
+    const alreadyHasCatalogNote = (decision.messages ?? []).some(
+      (m) => m?.source?.kind === 'gih-dsh' && m?.source?.form === 'catalog'
+    );
+    if (steps === 1 && !startupNoteSent && !alreadyHasCatalogNote && mode.promptPolicy.injectStartupNote && mode.promptPolicy.startupNote) {
       const alreadyHasPrinciple = (decision.messages ?? []).some((m) => {
         const content = Array.isArray(m?.content)
           ? m.content.map((c) => (typeof c?.text === 'string' ? c.text : '')).join('')
@@ -710,7 +900,12 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
         return content.includes(JUDGMENT_INDEPENDENCE_PRINCIPLE);
       });
       noteText = alreadyHasPrinciple
-        ? mode.promptPolicy.startupNote.replace(JUDGMENT_INDEPENDENCE_PRINCIPLE, '').trim()
+        ? buildOrientationText({
+            workMode: mode.workMode,
+            resourcePreference: mode.resourcePreference,
+            orientation: mode.orientation,
+            alreadyHasPrinciple: true,
+          })
         : mode.promptPolicy.startupNote;
     }
 
@@ -719,9 +914,19 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
       steps,
       estimate,
       startupNoteSent: startupNoteSent || Boolean(noteText),
+      firstRequestOriginNs,
     });
 
     if (!noteText) return decision;
+    if (rt) {
+      rt.sessionReport?.record({
+        step: steps,
+        kind: 'orientation',
+        source: 'gih-dsh',
+        outcome: 'emitted',
+        evidenceLevel: 'host_observed',
+      });
+    }
     const info = createUserMessage({
       source: { kind: 'gih-dsh', form: 'catalog' },
       content: [{ type: 'text', text: noteText }],
@@ -752,16 +957,45 @@ export async function mountDsh(ctx, rawConfig, createRuntime) {
 
   if (initialMode.skillPolicy.registerSkills) {
     ctx.inject(['skills'], (scope) => {
-      for (const skill of shared.discoveredSkills.skills) {
+      const prepared = shared.discoveredSkills.skills.map((skill) => {
         const { body } = shared.ecosystemBridge.parseSkillFrontmatter(readFileSync(skill.filePath, 'utf8'));
-        scope.skills.register({
+        return {
           name: skill.name,
           description: skill.description,
           source: 'bundled',
           content: body,
           ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
           invocation: { modelInvocable: !skill.disableModelInvocation, userInvocable: skill.userInvocable },
-        });
+        };
+      });
+
+      if (typeof scope.skills.registerProvider === 'function') {
+        const byName = new Map(prepared.map((s) => [s.name, s]));
+        scope.skills.registerProvider(() => ({
+          name: 'gih-dsh-bundled',
+          async list() {
+            return prepared.map((s) => ({
+              name: s.name,
+              description: s.description,
+              ...(s.whenToUse ? { whenToUse: s.whenToUse } : {}),
+              invocation: s.invocation,
+              source: 'bundled',
+              provider: 'gih-dsh-bundled',
+              // Standard DSH BUNDLED_SKILL_RANK (600) so project/runtime/user same-name skills always take precedence.
+              rank: 600,
+              locator: s.name,
+            }));
+          },
+          async get(candidate) {
+            const def = byName.get(candidate?.locator ?? candidate?.name);
+            if (!def) return undefined;
+            return { ...def, provider: 'gih-dsh-bundled' };
+          },
+        }));
+      } else {
+        for (const def of prepared) {
+          scope.skills.register(def);
+        }
       }
     });
   }

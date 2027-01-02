@@ -1,3 +1,13 @@
+# 3.3.0 · 能力发现、资源偏好与可核验并行协作
+
+- **五档资源偏好与时间＋质量双选（`src/work-mode.js`、`src/client.js`、`lib/client.js`）**：在保留三档工作模式（自主 1 / 辅助 3·推荐 / 引导 9，兼容 `off`/`dual`/`bootstrapMode`/`minimalBootstrap`）的基础上新增 `resourcePreference` 五态（`economy` / `balanced` / `time` / `quality` / `time_quality`），支持四按钮任意顺序双选，及高级项 `orientation`、`externalSuggestions`、`advisorSuggestions`、`diagnostics`、`maxManagedConcurrent`；旧用户显式 `enableProactiveHints: false` / `injectL0Overview: false` 保持静默，恢复开启时原子写回。
+- **技能优先级与热切换安全（`src/dsh-plugin.js`）**：改用 DSH `skills.registerProvider`（`BUNDLED_SKILL_RANK = 600`），避免覆盖或误删用户/项目同名技能；在同进程切档未重载技能层时显式报告 `pendingReload: true`。
+- **统一 `cap_discover` 四视图与相关性检索（`src/capability-awareness.js`、`src/relevance.js`、`src/bm25.js`、`src/resource-discovery.js`、`knowledge/methods.json`）**：支持 `tools` / `opportunities` / `methods` / `external` 四视图与视图/过滤绑定游标（`STALE_CURSOR`），补齐精确 ID 优先排序、匹配解释 `matchReasons`、零匹配诚实拒答与 12 张跨领域只读方法卡片（`executable: false`）。
+- **宿主受控外部来源账本与隔离（`src/resource-sources.js`、`src/dsh-plugin.js`）**：`view: "external"` 仅零网络查询宿主 `ctx.web` 就绪态与声明工具；真实观测 `@deepseek-ai/dsh-web` 的 `web_search`（`sources[]`）与 `web_fetch`（`body.content`、`statusCode`），剥离私密参数、拒绝非 `http:`/`https:` 协议泄漏、检出中英文提示注入并隔离；严格区分 `sourceId` 与执行 `traceId`，遗忘来源时同步将关联经验标为 `stale`。
+- **受管并行批次、写冲突防护、根子树预算与真实达标时窗（`src/resource-account.js`、`src/work-batch.js`、`src/organization-interface.js`、`src/session-report.js`）**：`org_manage` 新增 `preview_batch`、`reserve_batch`、`release_batch`、`session_report`、`source_status`；跨平台规范化写集路径防重叠、`readOnlyRequired` 缺隔离证明时 fail-closed、接入 `subagents.rootOf` / `capacityOf` 共享根子树预算、将宿主 `subagent/start`/`end` 真实关联至预留单元状态并在 `revise_org`/`close_org`/`shed` 清理；只读 `session_report` 计算基于单调时钟的 `firstPreviewMs` 与 `firstQualifiedDeliveryMs`。为 9 项核心机制补齐时间/成本/冲突/回收语义（`knowledge/layers/mechanisms.json`）。
+- **构建与 CI 加固**：同步 TypeScript 类型定义（`src/index.d.ts`），CI 增加 `npm run build:client && git diff --exit-code -- lib/client.js` 零漂移校验，并在 DSH `0.3.0-rc.5`（Cordis `4.2.1`）与 `0.4.0-rc.2`（Cordis `4.3.0`）双宿主全量复测。
+- [版本说明](docs/RELEASE-3.3.0.md)
+
 # 3.2.1 · 工作模式设置页修复
 
 - 修复「自主 / 辅助 / 引导」工作模式卡片未显示的问题：第三方 bundle 客户端现注册到 DSH 按包名键控的 `plugins.bundle.config` 槽位（key `@gih-dsh/bundle`），不再误用仅供官方内置设置页的 `plugins.item`。同时兼容 DSH `0.3.0-rc.5` 与 `0.4.0-rc.2`。

@@ -1,6 +1,9 @@
 /**
  * Lightweight bilingual (Chinese character/bigram + Latin/alphanumeric word) BM25 retriever.
  * Zero external dependencies so GIH-DSH boots cleanly in any Node/DSH profile.
+ *
+ * v3.3: Adds optional `extraTerms` and `evaluate` qualification hook while keeping
+ * default behavior 100% backward-compatible for org-knowledge and experience-store.
  */
 
 const CJK_RUN_RE = /[\u4e00-\u9fff]+/g;
@@ -50,8 +53,8 @@ export class BM25Index {
     this._dirty = false;
   }
 
-  addDocument(id, fields, payload) {
-    // fields: array of { text: string, weight?: number }
+  addDocument(id, fields, payload, meta = null) {
+    // fields: array of { text: string, weight?: number, field?: string }
     const tf = new Map();
     let length = 0;
     for (const { text, weight = 1 } of fields) {
@@ -60,7 +63,7 @@ export class BM25Index {
         length += weight;
       }
     }
-    this.docs.set(id, { id, tf, length, payload });
+    this.docs.set(id, { id, tf, length, payload, meta });
     this._dirty = true;
   }
 
@@ -81,7 +84,7 @@ export class BM25Index {
    * Computes the full filtered candidate set before pagination so totalMatched is
    * independent of limit/offset, with deterministic ID tie-breaking.
    */
-  searchPage(query = '', { limit = 10, offset = 0, filter, boost } = {}) {
+  searchPage(query = '', { limit = 10, offset = 0, filter, boost, extraTerms = null, evaluate = null } = {}) {
     const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
     const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 10;
     if (this.docs.size === 0) {
@@ -89,19 +92,20 @@ export class BM25Index {
     }
     if (this._dirty) this.build();
 
-    const qTerms = tokenize(query);
+    const rawTerms = tokenize(query);
+    const qTerms = extraTerms && extraTerms.length > 0 ? [...rawTerms, ...extraTerms] : rawTerms;
     let matched;
-    if (qTerms.length === 0) {
+    if (rawTerms.length === 0) {
       matched = [];
       for (const doc of this.docs.values()) {
         if (filter && !filter(doc.payload)) continue;
-        matched.push({ id: doc.id, score: 0, item: doc.payload });
+        const evalRes = evaluate ? evaluate(doc.payload, doc.meta) : null;
+        if (evalRes && evalRes.qualified === false) continue;
+        matched.push({ id: doc.id, score: 0, item: doc.payload, match: evalRes });
       }
     } else {
       const N = this.docs.size;
-      // With a compound Chinese term, shared individual characters are weak
-      // evidence. Preserve single-character queries and all Latin identifiers.
-      const hasBigrams = qTerms.some(t => /^[\u4e00-\u9fff]{2}$/.test(t));
+      const hasBigrams = qTerms.some((t) => /^[\u4e00-\u9fff]{2}$/.test(t));
       const termIdfs = [...new Set(qTerms)].map((term) => {
         const df = this.docFreq.get(term) ?? 0;
         const weight = hasBigrams && /^[\u4e00-\u9fff]$/.test(term) ? this.singleCharWeight : 1;
@@ -111,6 +115,9 @@ export class BM25Index {
       matched = [];
       for (const doc of this.docs.values()) {
         if (filter && !filter(doc.payload)) continue;
+        const evalRes = evaluate ? evaluate(doc.payload, doc.meta) : null;
+        if (evalRes && evalRes.qualified === false) continue;
+
         let score = 0;
         for (const { term, idf } of termIdfs) {
           const freq = doc.tf.get(term);
@@ -118,12 +125,24 @@ export class BM25Index {
           const denom = freq + this.k1 * (1 - this.b + (this.b * doc.length) / this.avgDocLen);
           score += idf * ((freq * (this.k1 + 1)) / denom);
         }
+        // If evaluate qualified via exact ID or alias even when raw BM25 was 0, assign minimal positive floor.
+        if (score <= 0 && evalRes?.qualified && evalRes.strength !== 'none') {
+          score = 0.5;
+        }
+        if (score > 0 && evalRes?.boost) score *= evalRes.boost;
         if (score > 0 && boost) score *= boost(doc.payload);
         if (score > 0) {
-          matched.push({ id: doc.id, score: Number(score.toFixed(4)), item: doc.payload });
+          matched.push({ id: doc.id, score: Number(score.toFixed(4)), item: doc.payload, match: evalRes });
         }
       }
-      matched.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+      const exactTier = (m) => {
+        const reasons = m?.match?.matchReasons;
+        if (!Array.isArray(reasons)) return 0;
+        if (reasons.includes('exact_id')) return 2;
+        if (reasons.includes('exact_name')) return 1;
+        return 0;
+      };
+      matched.sort((a, b) => exactTier(b) - exactTier(a) || b.score - a.score || a.id.localeCompare(b.id));
     }
 
     const totalMatched = matched.length;

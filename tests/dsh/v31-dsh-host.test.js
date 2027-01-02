@@ -81,7 +81,10 @@ test('M1 & M4: all 3 workModes expose exact initial tools (1/3/9) and allow zero
       assert.equal(gihNotes.length, 1);
       assert.doesNotMatch(gihNotes[0].content[0].text, /【GIH 执行指引】|起步两步|必须先/);
     } else {
-      assert.equal(gihNotes.length, 0, 'autonomous mode must inject zero startup reminders');
+      assert.equal(gihNotes.length, 1, 'v3.3 autonomous mode emits compact orientation under orientation: auto');
+      assert.ok(Buffer.byteLength(gihNotes[0].content[0].text, 'utf8') <= 420);
+      assert.match(gihNotes[0].content[0].text, /^GIH · /);
+      assert.match(gihNotes[0].content[0].text, /cap_discover/);
     }
   }
 });

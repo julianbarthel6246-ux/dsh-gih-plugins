@@ -1,7 +1,7 @@
 {
   "name": "@gih-dsh/bundle",
-  "version": "3.2.1",
-  "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended). Models may solve tasks directly or discover tools, inspect contracts and counterexamples, borrow single organization mechanisms, challenge or forget experiences, and coordinate via DSH native multi-agent capabilities. Ships with 12 optional local tools, 200 tool references, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
+  "version": "3.3.0",
+  "description": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns.",
   "icon": "./icon.svg",
   "license": "MIT",
   "type": "module",
@@ -48,7 +48,14 @@
     "./work-mode": "./src/work-mode.js",
     "./org-plan": "./src/organization-plan.js",
     "./collaboration": "./src/dsh-collaboration.js",
-    "./review-session": "./src/review-session.js"
+    "./review-session": "./src/review-session.js",
+    "./exploration-policy": "./src/exploration-policy.js",
+    "./relevance": "./src/relevance.js",
+    "./resource-discovery": "./src/resource-discovery.js",
+    "./resource-sources": "./src/resource-sources.js",
+    "./resource-account": "./src/resource-account.js",
+    "./work-batch": "./src/work-batch.js",
+    "./session-report": "./src/session-report.js"
   },
   "files": [
     "bin/",

@@ -17,7 +17,10 @@ test('M1: resolveMode maps autonomous / assisted / guided to exact entry tool co
   assert.equal(auto.workMode, 'autonomous');
   assert.equal(auto.effectiveBootstrapMode, 'single');
   assert.deepEqual(auto.entryTools, ['cap_discover']);
-  assert.equal(auto.promptPolicy.injectStartupNote, false);
+  assert.equal(auto.promptPolicy.injectStartupNote, true);
+  assert.ok(new TextEncoder().encode(auto.promptPolicy.startupNote).length <= 420);
+  assert.equal(resolveMode({ workMode: 'autonomous', orientation: 'off' }).promptPolicy.injectStartupNote, false);
+  assert.equal(resolveMode({ workMode: 'autonomous', enableProactiveHints: false }).promptPolicy.injectStartupNote, false);
   assert.equal(auto.promptPolicy.allowDiagnosticHints, false);
   assert.equal(auto.skillPolicy.registerSkills, false);
 

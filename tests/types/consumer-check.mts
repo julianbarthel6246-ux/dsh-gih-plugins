@@ -7,9 +7,16 @@ import {
   AUTONOMOUS_JUDGMENT_SUFFIX,
   composeBriefJudgmentPrinciple,
   extractBoundedReviewPayload,
+  nextResourcePreference,
+  getPreferenceObjectives,
+  sanitizePublicUrl,
+  inspectUntrustedWebText,
+  canonicalizeWriteTarget,
+  writeTargetsOverlap,
   type GihConfig,
   type ExperienceClaimSpec,
   type RefuteExperienceResult,
+  type ResourcePreference,
 } from '../../src/index.js';
 
 // Positive consumer usage: valid workMode, claimSpec, and refuteExperience
@@ -88,3 +95,29 @@ if (revStatus.ok && typeof revStatus.revision === 'number') {
   rs.closeReview({ reviewId: 'rev_1', expectedRevision: revStatus.revision, reason: 'done' });
 }
 void maxOpen;
+
+// v3.3 consumer type verification
+const nextPref: ResourcePreference = nextResourcePreference('time', 'quality');
+const objs: readonly string[] = getPreferenceObjectives(nextPref);
+const v33Cfg: GihConfig = {
+  workMode: 'assisted',
+  resourcePreference: nextPref,
+  orientation: 'auto',
+  externalSuggestions: 'onDemand',
+  advisorSuggestions: 'onDemand',
+  diagnostics: 'summary',
+  maxManagedConcurrent: 3,
+};
+const rt33 = createGihRuntime(null, v33Cfg);
+const discMethods = rt33.awareness.discover({ view: 'methods', query: '反例' });
+const urlCheck = sanitizePublicUrl('https://example.org/docs');
+const textCheck = inspectUntrustedWebText('hello');
+const pathCheck = canonicalizeWriteTarget('./out/a.json');
+const overlapCheck: boolean = writeTargetsOverlap(['out/a.json'], ['out/b.json']);
+void objs;
+void discMethods;
+void urlCheck;
+void textCheck;
+void pathCheck;
+void overlapCheck;
+rt33.dispose();

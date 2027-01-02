@@ -35,6 +35,7 @@ export type OrgManageAction =
   | 'blackboard_write'
   | 'blackboard_claim'
   | 'blackboard_read'
+  | 'preview_batch' | 'reserve_batch' | 'release_batch' | 'session_report' | 'source_status'
   | 'status';
 
 export interface GihConfig {
@@ -47,6 +48,12 @@ export interface GihConfig {
   storageBaseDir?: string | null;
   registerSkills?: boolean;
   workMode?: WorkMode;
+  resourcePreference?: ResourcePreference;
+  orientation?: OrientationSetting;
+  externalSuggestions?: SuggestionToggle;
+  advisorSuggestions?: SuggestionToggle;
+  diagnostics?: DiagnosticsSetting;
+  maxManagedConcurrent?: number;
   /** DSH only. Expose discovery, inspection and activation at startup. */
   minimalBootstrap?: boolean;
   bootstrapMode?: BootstrapMode;
@@ -149,12 +156,36 @@ export interface DomainSummary {
 
 export interface DiscoveredCapability extends CapabilityEntry {
   score: number;
+  matchReasons?: string[];
+  matchNote?: string;
 }
 
 export interface DiscoveryResult {
+  ok?: boolean;
+  code?: string;
+  error?: string;
+  level?: string;
+  view?: DiscoveryView;
   query: string;
+  matchQuality?: 'strong' | 'partial' | 'none' | 'browse';
   totalMatched: number;
+  returned?: number;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  catalogRevision?: number;
   capabilities: DiscoveredCapability[];
+  opportunities?: Array<Record<string, unknown>>;
+  opportunitiesReturned?: number;
+  methods?: Array<Record<string, unknown>>;
+  methodsTotalMatched?: number;
+  methodsReturned?: number;
+  executed?: boolean;
+  networkCallMade?: boolean;
+  anyReady?: boolean;
+  hostWebCapabilities?: Array<Record<string, unknown>>;
+  suggestedQueries?: Array<Record<string, unknown>>;
+  observedSources?: ExternalSourceSummary[];
+  rewriteHint?: string;
 }
 
 export interface LearningPacket {
@@ -574,11 +605,28 @@ export declare class CapabilityRegistry {
 }
 
 export declare class CapabilityAwareness {
-  constructor(registry: CapabilityRegistry, options?: { enableProactiveHints?: boolean });
-  getL0Overview(): { overview: string; stats: { totalCapabilities: number; domainCount: number; domains: string[] } };
-  discover(options?: { query?: string; domain?: string; kind?: string; installedOnly?: boolean; limit?: number }): DiscoveryResult;
-  inspect(id: string, options?: { depth?: 'summary' | 'full' }): { found: boolean; level?: string; capability?: CapabilityEntry; error?: string };
-  suggestForContext(userText: string): { note: string; candidates: string[] } | null;
+  constructor(registry: CapabilityRegistry, options?: { enableProactiveHints?: boolean; methodCatalog?: MethodCatalog | null });
+  getL0Overview(options?: { workMode?: WorkMode | 'dual' | 'off'; resourcePreference?: ResourcePreference }): { overview: string; stats: { totalCapabilities: number; domainCount: number; domains: string[] } };
+  discover(options?: {
+    query?: string;
+    view?: DiscoveryView;
+    domain?: string;
+    kind?: string;
+    installedOnly?: boolean;
+    networkForbidden?: boolean;
+    limit?: number;
+    cursor?: string | null;
+    declaredInCurrentStep?: Set<string> | null;
+    workMode?: WorkMode | 'dual' | 'off';
+    resourcePreference?: ResourcePreference;
+    externalSuggestions?: SuggestionToggle;
+    advisorSuggestions?: SuggestionToggle;
+    sourceLedger?: ExternalSourceLedger | null;
+    agentId?: string | null;
+    webReadiness?: Record<string, string> | null;
+  }): DiscoveryResult;
+  inspect(id: string, options?: { depth?: 'summary' | 'full'; declaredInCurrentStep?: Set<string> | null }): { found: boolean; level?: string; capability?: CapabilityEntry; error?: string };
+  suggestForContext(userText: string, options?: Record<string, unknown>): { note: string; candidates: string[] } | null;
   dispose(): void;
 }
 
@@ -725,6 +773,7 @@ export interface RecordExperienceInput {
   applicabilityConditions?: string[];
   claimSpec?: ExperienceClaimSpec | null;
   traceIds: string[];
+  sourceIds?: string[];
   supersedesId?: string | null;
   expectedRevision?: number | null;
   ttlMs?: number | null;
@@ -947,9 +996,14 @@ export interface GihRuntime {
   experience: ExperienceStore;
   guard: LightGuard;
   organization: OrganizationInterface;
+  sourceLedger: ExternalSourceLedger;
+  workBatch: WorkBatchManager;
+  sessionReport: SessionReportBuffer;
+  effectiveSettings: Record<string, unknown>;
   algebra: CapabilityAlgebraExecutor;
   mountedMetaTools: string[];
   getInspectorSnapshot: () => InspectorSnapshot;
+  recordResult: (res: Record<string, unknown>) => void;
   renderInspectorHtml: () => string;
   dispose: () => void;
 }
@@ -957,7 +1011,7 @@ export interface GihRuntime {
 export const name: 'gih-dsh';
 export const inject: string[];
 
-export declare function createGihRuntime(ctx: HostContext, config?: GihConfig): GihRuntime;
+export declare function createGihRuntime(ctx: HostContext | null, config?: GihConfig, shared?: GihRuntime | null): GihRuntime;
 export declare function apply(ctx: unknown, config?: GihConfig): Promise<void>;
 export declare function createStandaloneHost(): StandaloneHost;
 export declare function renderInspectorHtml(snapshot?: InspectorSnapshot): string;
@@ -1072,7 +1126,7 @@ export interface ResolvedWorkMode {
   entryTools: string[];
   deferredTools: string[];
   promptPolicy: {
-    level: 'none' | 'minimal' | 'guided';
+    level: 'none' | 'autonomous' | 'minimal' | 'guided';
     injectStartupNote: boolean;
     startupNote: string;
     allowDiagnosticHints: boolean;
@@ -1088,9 +1142,21 @@ export interface ResolvedWorkMode {
     enableProactiveHints: boolean;
     injectL0Overview: boolean;
     registerSkills: boolean;
+    orientationOff: boolean;
   };
   legacyDualNotice: boolean;
+  legacyEnableProactiveHintsNotice: boolean;
   invalidWorkMode: { valid: false; code: string; field: string; error: string } | null;
+  resourcePreference: ResourcePreference;
+  objectives: string[];
+  preferenceLabel: string;
+  orientationLabel: string;
+  orientation: OrientationSetting;
+  externalSuggestions: SuggestionToggle;
+  advisorSuggestions: SuggestionToggle;
+  diagnostics: DiagnosticsSetting;
+  maxManagedConcurrent: number;
+  warnings: string[];
 }
 
 export declare const WORK_MODE_VALUES: readonly WorkMode[];
@@ -1297,4 +1363,158 @@ export class ReviewSessionManager {
   markRestartUnavailable(): void;
   shed(): { ok: boolean; clearedOpenReviews: number; subagentsStopped: number };
   dispose(): void;
+}
+
+// --- GIH-DSH v3.3 Additions ---
+
+export type ResourcePreference = 'economy' | 'balanced' | 'time' | 'quality' | 'time_quality';
+export type OrientationSetting = 'auto' | 'on' | 'off';
+export type SuggestionToggle = 'off' | 'onDemand';
+export type DiagnosticsSetting = 'off' | 'summary';
+export type DiscoveryView = 'tools' | 'opportunities' | 'methods' | 'external';
+export type PreferenceButtonAction = 'economy' | 'balanced' | 'time' | 'quality';
+
+export declare const RESOURCE_PREFERENCE_VALUES: readonly ResourcePreference[];
+export declare const RESOURCE_PREFERENCE_LABELS: Readonly<Record<ResourcePreference, string>>;
+export declare const RESOURCE_PREFERENCE_LABELS_EN: Readonly<Record<ResourcePreference, string>>;
+export declare const RESOURCE_PREFERENCE_ORIENTATION_LABELS: Readonly<Record<ResourcePreference, string>>;
+export declare const ORIENTATION_VALUES: readonly OrientationSetting[];
+export declare const EXTERNAL_SUGGESTIONS_VALUES: readonly SuggestionToggle[];
+export declare const ADVISOR_SUGGESTIONS_VALUES: readonly SuggestionToggle[];
+export declare const DIAGNOSTICS_VALUES: readonly DiagnosticsSetting[];
+export declare const MAX_MANAGED_CONCURRENT_LIMITS: Readonly<{ min: number; max: number; default: number }>;
+export declare const ORIENTATION_MAX_BYTES: Readonly<{ autonomous: number; assisted: number; guided: number; dual: number; off: number }>;
+export declare const PREFERENCE_BUTTON_ACTIONS: readonly PreferenceButtonAction[];
+export declare const PREFERENCE_NEXT_BY_CURRENT: Readonly<Record<ResourcePreference, Readonly<Record<PreferenceButtonAction, ResourcePreference>>>>;
+
+export declare function nextResourcePreference(current: ResourcePreference, action: PreferenceButtonAction): ResourcePreference;
+export declare function getPreferenceObjectives(pref: ResourcePreference): readonly string[];
+export declare function resolveExplorationSettings(cfg?: Record<string, unknown>, opts?: { strict?: boolean }): Record<string, unknown>;
+export declare function buildOrientationText(opts?: {
+  workMode?: string;
+  resourcePreference?: ResourcePreference;
+  orientation?: OrientationSetting;
+  judgmentPrinciple?: string;
+  alreadyHasPrinciple?: boolean;
+}): string;
+export declare function createEffectiveSnapshot(
+  rawConfig?: Record<string, unknown>,
+  opts?: { configRevision?: number; capabilityRevision?: number; pendingReload?: boolean; strict?: boolean }
+): Record<string, unknown>;
+export declare function sanitizePublicUrl(rawUrl: string): {
+  domain: string | null;
+  publicPath: string | null;
+  protocol?: string;
+  sensitive: boolean;
+  redacted: boolean;
+};
+export declare function inspectUntrustedWebText(text: string): {
+  untrustedData: true;
+  suspectedDirectiveInjection: boolean;
+  safeExcerpt: string;
+};
+export declare function canonicalizeWriteTarget(rawTarget: string, opts?: { baseDir?: string }): {
+  ok: boolean;
+  canonical?: string;
+  lower?: string;
+  reason?: string;
+};
+export declare function writeTargetsOverlap(
+  a: string | string[] | { ok: boolean; lower?: string },
+  b: string | string[] | { ok: boolean; lower?: string },
+  opts?: { baseDir?: string }
+): boolean;
+
+export interface ExternalSourceSummary {
+  sourceId: string;
+  toolName: string | null;
+  contentKind: string;
+  status: string;
+  evidenceLevel: string;
+  untrustedData: true;
+  grantsPermission: false;
+  verifiesClaim: false;
+  suspectedDirectiveInjection: boolean;
+  urlConfirmedByHost: boolean;
+  domain: string | null;
+  publicPath: string | null;
+  redacted: boolean;
+  contentDigest: string | null;
+  conflictWith?: string;
+  duplicate?: boolean;
+  observedAt: number;
+  expiresAt: number;
+  stale: boolean;
+}
+
+export declare class ExternalSourceLedger {
+  constructor(opts?: { agentId?: string | null; maxEntries?: number; ttlMs?: number });
+  observeWebToolResult(params: {
+    agentId?: string | null;
+    toolName: string;
+    args?: Record<string, unknown> | null;
+    result?: unknown;
+    isError?: boolean;
+    errorCode?: string | null;
+    callId?: string | null;
+    now?: number;
+  }): ExternalSourceSummary[];
+  recordUnverifiedClaim(opts?: { label?: string | null; agentId?: string | null; now?: number }): ExternalSourceSummary;
+  getSource(sourceId: string, opts?: { agentId?: string | null; now?: number }): ExternalSourceSummary | null;
+  isVerifiedObservedSource(sourceId: string, opts?: { agentId?: string | null; now?: number }): boolean;
+  listSources(opts?: { agentId?: string | null; includeStale?: boolean; includeExpired?: boolean; limit?: number; now?: number }): ExternalSourceSummary[];
+  forgetSource(sourceId: string, opts?: { agentId?: string | null; reason?: string }): { forgotten: boolean; sourceId: string; code?: string };
+  clear(): number;
+}
+
+export declare class ResourceAccount {
+  constructor(opts?: {
+    rootSessionId?: string | null;
+    maxManagedConcurrent?: number;
+    hostMaxConcurrent?: number | null;
+    userMaxConcurrent?: number | null;
+    hardBudgetLimit?: number | null;
+    budgetMeasurable?: boolean;
+  });
+  getEffectiveConcurrencyCap(): number;
+  getOccupancyCounts(now?: number): Record<string, number>;
+  getSummary(now?: number): Record<string, unknown>;
+  dispose(): void;
+}
+
+export declare class WorkBatchManager {
+  constructor(opts?: {
+    rootSessionId?: string | null;
+    maxManagedConcurrent?: number;
+    defaultPreference?: ResourcePreference;
+    advisorSuggestions?: SuggestionToggle;
+    account?: ResourceAccount | null;
+  });
+  previewBatch(params: Record<string, unknown>, ctx?: Record<string, unknown>): Record<string, unknown>;
+  reserveBatch(params: Record<string, unknown>, ctx?: Record<string, unknown>): Record<string, unknown>;
+  releaseBatch(params: Record<string, unknown>, opts?: { now?: number }): Record<string, unknown>;
+  recordHostSubagentEvent(ev: Record<string, unknown>): Record<string, unknown> | null;
+  getObservedOverlapEvents(opts?: { batchId?: string | null }): Array<Record<string, unknown>>;
+  initQualificationWindow(opts?: { goal?: string; contract?: string; required?: string[] }): Record<string, unknown>;
+  recordQualificationEvent(ev: Record<string, unknown>): Record<string, unknown> | null;
+  computeQualifiedWindow(opts?: { goal?: string; contract?: string; complete?: boolean }): Record<string, unknown> | null;
+  dispose(): void;
+}
+
+export declare class SessionReportBuffer {
+  constructor(opts?: { sessionId?: string | null; agentId?: string | null; diagnostics?: DiagnosticsSetting; maxEvents?: number });
+  bindSession(sessionId?: string | null, agentId?: string | null): void;
+  record(ev: Record<string, unknown>): Record<string, unknown> | null;
+  getReport(opts?: Record<string, unknown>): Record<string, unknown>;
+  dispose(): void;
+}
+
+export declare class MethodCatalog {
+  constructor(opts?: { methodsPath?: string });
+  search(query?: string, opts?: { limit?: number; offset?: number }): {
+    matchQuality: 'exact' | 'strong' | 'partial' | 'none';
+    totalMatched: number;
+    returned: number;
+    items: Array<Record<string, unknown>>;
+  };
 }

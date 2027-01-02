@@ -13,6 +13,9 @@ import { WORK_MODE_COPY } from './work-mode.js';
 import { OrganizationPlanManager } from './organization-plan.js';
 import { DshCollaborationBridge, probeHostCollaborationCapabilities } from './dsh-collaboration.js';
 import { ReviewSessionManager } from './review-session.js';
+import { ExternalSourceLedger } from './resource-sources.js';
+import { WorkBatchManager } from './work-batch.js';
+import { SessionReportBuffer } from './session-report.js';
 
 const BUNDLE_VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
@@ -471,6 +474,56 @@ export const ORG_ACTION_DESCRIPTORS = Object.freeze({
     errorCodes: [],
     example: { action: 'ledger_verify' },
   },
+  preview_batch: {
+    category: 'batch',
+    summary: '只读预览一批任务的并行可行性、并发余量、写集合冲突与 time_quality 双目标分层（executed=false, agentsStarted=0）。',
+    required: ['planId'],
+    optional: ['revision', 'goalVersion', 'taskIds', 'taskPreference', 'timeEstimates', 'deadlineMs', 'readOnlyRequired', 'advisorTaskIds'],
+    mutatesState: false,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['PLAN_NOT_FOUND', 'REVISION_MISMATCH', 'GOAL_VERSION_MISMATCH', 'INVALID_TASK_PREFERENCE'],
+    example: { action: 'preview_batch', params: { planId: 'pair-check', taskIds: ['t1', 't2'], taskPreference: 'time_quality' } },
+  },
+  reserve_batch: {
+    category: 'batch',
+    summary: '原子预留并发槽位、写集合锁与防护代际（支持 opKey 幂等与 60s TTL），不隐式启动子代理（executed=false, agentsStarted=0）。',
+    required: ['planId', 'taskIds'],
+    optional: ['revision', 'goalVersion', 'opKey', 'writeSets', 'ttlMs', 'readOnlyRequired', 'advisorTaskIds'],
+    mutatesState: true,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['PLAN_NOT_FOUND', 'PLAN_CLOSED', 'REVISION_MISMATCH', 'GOAL_VERSION_MISMATCH', 'INVALID_TASK_IDS', 'DUPLICATE_TASK_IDS', 'TASK_NOT_IN_PLAN', 'UNMET_DEPENDENCIES', 'ADVISOR_CANNOT_SPAWN', 'ADVISOR_WRITE_FORBIDDEN', 'READONLY_ISOLATION_UNAVAILABLE', 'BUDGET_UNVERIFIABLE', 'CONCURRENCY_LIMIT_EXCEEDED', 'TASK_ALREADY_RESERVED', 'WRITE_SET_CONFLICT', 'UNRESOLVABLE_WRITE_TARGET', 'OPKEY_CONFLICT'],
+    example: { action: 'reserve_batch', params: { planId: 'pair-check', opKey: 'batch_1', taskIds: ['t1', 't2'], writeSets: { t1: ['a.txt'], t2: ['b.txt'] } } },
+  },
+  release_batch: {
+    category: 'batch',
+    summary: '释放已预留批次的未派发槽位；已在途运行单元标为 cancelRequested，等待宿主终态确认。',
+    required: ['batchId'],
+    optional: ['taskIds', 'opKey', 'reason', 'planId'],
+    mutatesState: true,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['BATCH_NOT_FOUND', 'PLAN_MISMATCH', 'OPKEY_CONFLICT'],
+    example: { action: 'release_batch', params: { batchId: 'batch_xxx', reason: '单人收尾' } },
+  },
+  session_report: {
+    category: 'observability',
+    summary: '查看当前根会话的脱敏摘要报告（引导、发现、外源与受管并行计数、达标交付耗时；只读不自增事件计数，不含原始文本/路径/URL）。',
+    required: [],
+    optional: ['planId', 'afterSeq', 'limit', 'includeQualificationWindow'],
+    mutatesState: false,
+    nextStepVisibility: 'immediate',
+    errorCodes: [],
+    example: { action: 'session_report', params: { afterSeq: 0, limit: 20 } },
+  },
+  source_status: {
+    category: 'external',
+    summary: '查看或遗忘（forget=true）当前代理会话的临时外部网页来源摘要（默认仅域与脱敏路径；外源不等于执行轨迹）。',
+    required: [],
+    optional: ['sourceId', 'forget', 'includeStale', 'includeExpired', 'limit'],
+    mutatesState: true,
+    nextStepVisibility: 'immediate',
+    errorCodes: ['SOURCE_NOT_FOUND', 'AGENT_MISMATCH'],
+    example: { action: 'source_status', params: { limit: 10 } },
+  },
 });
 
 export class OrganizationInterface {
@@ -495,6 +548,12 @@ export class OrganizationInterface {
     collaboration = null,
     reviewSession = null,
     hostCapabilityProvider = null,
+    webCapabilityProvider = null,
+    sourceLedger = null,
+    workBatch = null,
+    sessionReport = null,
+    effectiveSettings = null,
+    gihSkillsRegistered = [],
   }) {
     this.adapter = adapter;
     this.registry = registry;
@@ -523,6 +582,26 @@ export class OrganizationInterface {
       });
     this.collaboration.attachReviewSession(this.reviewSession);
     this.hostCapabilityProvider = hostCapabilityProvider;
+    this.webCapabilityProvider = webCapabilityProvider;
+    this.gihSkillsRegistered = Array.isArray(gihSkillsRegistered) ? [...gihSkillsRegistered] : [];
+    this.effectiveSettings = effectiveSettings ?? {
+      workMode: 'guided',
+      resourcePreference: 'balanced',
+      orientation: 'auto',
+      externalSuggestions: 'onDemand',
+      advisorSuggestions: 'onDemand',
+      diagnostics: 'summary',
+      maxManagedConcurrent: 3,
+    };
+    this.sourceLedger = sourceLedger ?? new ExternalSourceLedger();
+    this.workBatch = workBatch ?? new WorkBatchManager({
+      maxManagedConcurrent: this.effectiveSettings.maxManagedConcurrent ?? 3,
+      defaultPreference: this.effectiveSettings.resourcePreference ?? 'balanced',
+      advisorSuggestions: this.effectiveSettings.advisorSuggestions ?? 'onDemand',
+    });
+    this.sessionReport = sessionReport ?? new SessionReportBuffer({
+      diagnostics: this.effectiveSettings.diagnostics ?? 'summary',
+    });
 
     this.topology = {
       activeTools: new Set(),
@@ -876,6 +955,17 @@ export class OrganizationInterface {
             opKey: params.opKey ?? null,
             hostCapabilities: this._getHostCapabilities(exec),
           });
+          if (res.ok) {
+            const rec = this.planManager.getPlan(params.planId);
+            const acceptance = rec?.plan?.goal?.acceptance;
+            if (Array.isArray(acceptance) && acceptance.length > 0) {
+              this.workBatch.initQualificationWindow({
+                goal: String(rec.plan.goal?.version ?? 1),
+                contract: rec.plan.planId,
+                required: acceptance,
+              });
+            }
+          }
           this._recordOrgEvent('activate_org_v2', { planId: params.planId, ok: res.ok });
           return res;
         }
@@ -966,6 +1056,17 @@ export class OrganizationInterface {
           planId: params.planId ?? null,
           planRevision: params.planRevision ?? null,
         });
+        if (res.ok) {
+          const asgn = this.collaboration.assignments.get(params.assignmentId);
+          if (asgn) {
+            this.workBatch.bindRunToUnit({
+              planId: asgn.planId,
+              taskId: asgn.taskId,
+              runId: res.runId ?? params.runId ?? null,
+              actor: res.childSessionId ?? params.childSessionId ?? null,
+            });
+          }
+        }
         this._recordOrgEvent('bind_assignment', { assignmentId: params.assignmentId, ok: res.ok });
         return res;
       },
@@ -988,6 +1089,19 @@ export class OrganizationInterface {
           hostCapabilities: this._getHostCapabilities(exec),
           verifyDissentProvenance: (pid, d) => this.collaboration.verifyDissentProvenance(pid, d),
         });
+        if (res.ok) {
+          const rec = this.planManager.getPlan(params.planId);
+          const nextGv = rec?.plan?.goal?.version ?? 1;
+          this.workBatch.account.ensureEpoch(params.planId, nextGv, res.revision);
+          const acceptance = rec?.plan?.goal?.acceptance;
+          if (Array.isArray(acceptance) && acceptance.length > 0 && res.goalBumped) {
+            this.workBatch.initQualificationWindow({
+              goal: String(nextGv),
+              contract: params.planId,
+              required: acceptance,
+            });
+          }
+        }
         this._recordOrgEvent('revise_org', { planId: params.planId, ok: res.ok, revision: res.revision });
         return res;
       },
@@ -1003,6 +1117,7 @@ export class OrganizationInterface {
         });
         if (res.ok) {
           this.collaboration.clearPlanDispatchTexts(params.planId);
+          res.releasedBatches = this.workBatch.releasePlanBatches(params.planId, 'plan_closed');
         }
         this._recordOrgEvent('close_org', { planId: params.planId, ok: res.ok });
         return res;
@@ -1011,7 +1126,7 @@ export class OrganizationInterface {
       record_deliverable: (params) => {
         const asgn = this.collaboration.assignments.get(params.assignmentId);
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
-        return this.collaboration.recordResultDelivery({
+        const res = this.collaboration.recordResultDelivery({
           assignmentId: params.assignmentId,
           goalVersion: params.goalVersion ?? null,
           planRevision: params.planRevision ?? null,
@@ -1031,6 +1146,19 @@ export class OrganizationInterface {
           evidenceSource: params.evidenceSource ?? null,
           verificationRef: params.verificationRef ?? null,
         });
+        if (res.ok && rec && !res.stale) {
+          const artifactId = res.entry?.contentHash ?? res.entry?.resultId ?? res.resultId;
+          const gv = String(rec.plan?.goal?.version ?? 1);
+          if (artifactId) {
+            this.workBatch.recordQualificationEvent({
+              goal: gv,
+              contract: rec.plan.planId,
+              artifact: artifactId,
+              kind: params.isPreview === true ? 'preview' : 'delivered',
+            });
+          }
+        }
+        return res;
       },
 
       record_verification: (params) => {
@@ -1038,7 +1166,7 @@ export class OrganizationInterface {
         const rec = asgn ? this.planManager.getPlan(asgn.planId) : null;
         const activeGv = rec?.plan?.goal?.version ?? null;
         const gvHist = activeGv && rec?.history ? [...rec.history].reverse().find((h) => h.goalVersion === activeGv && (h.goalBumped || h.action === 'sketched')) : null;
-        return this.collaboration.recordVerificationAttestation({
+        const res = this.collaboration.recordVerificationAttestation({
           assignmentId: params.assignmentId,
           resultId: params.resultId,
           verifierRunId: params.verifierRunId ?? null,
@@ -1052,6 +1180,35 @@ export class OrganizationInterface {
           planStatus: rec?.state ?? null,
           plan: rec?.plan ?? null,
         });
+        if (res.ok && rec) {
+          const resultObj = Array.isArray(asgn?.deliverables)
+            ? asgn.deliverables.find((r) => r.resultId === params.resultId)
+            : null;
+          const artifactId = resultObj?.contentHash ?? params.resultId;
+          const gv = String(activeGv ?? 1);
+          const checksList = Array.isArray(params.checks) ? params.checks : [];
+          for (const chk of checksList) {
+            const checkName = typeof chk === 'string' ? chk : chk?.name ?? chk?.id ?? null;
+            if (!checkName) continue;
+            const checkPassed = typeof chk === 'object' && typeof chk?.passed === 'boolean' ? chk.passed : Boolean(res.passed);
+            this.workBatch.recordQualificationEvent({
+              goal: gv,
+              contract: rec.plan.planId,
+              artifact: artifactId,
+              kind: checkPassed ? 'pass' : 'fail',
+              check: checkName,
+            });
+          }
+          this.sessionReport?.record({
+            step: this.adapter?.stepCounter ?? 0,
+            kind: 'verification',
+            source: 'org_manage',
+            outcome: res.passed ? 'verified' : 'unverified',
+            evidenceLevel: 'independent_verified',
+            planId: rec.plan.planId,
+          });
+        }
+        return res;
       },
 
       compare_deliverables: (params) => {
@@ -1186,6 +1343,7 @@ export class OrganizationInterface {
         this.topology.drafts.clear();
         const dissolvedPlans = this.planManager.shed();
         const dissolvedReviews = this.reviewSession.shed().clearedOpenReviews;
+        const releasedBatches = this.workBatch.releasePlanBatches(null, 'shed');
         const schedule = this.adapter.setActiveTools([]);
         this._recordOrgEvent('shed', { withdrawn, dissolvedNodes, dissolvedPlans });
         return {
@@ -1195,6 +1353,7 @@ export class OrganizationInterface {
           dissolvedNodes,
           dissolvedPlans,
           dissolvedReviews,
+          releasedBatches,
           inFlightHostTasks,
           scope: 'active_tools_and_plans_only',
           note: '已撤回选用工具并清空当前组织图与本地方案。启动入口（自主档收回管理入口）、记忆、历史与已发生的宿主外部任务不受影响。',
@@ -1213,8 +1372,140 @@ export class OrganizationInterface {
         }),
       filter_forms: (params) => this.knowledge.filterForms(params),
 
+      preview_batch: (params, exec) => {
+        const _rec = params.planId ? this.planManager.plans.get(params.planId) : null;
+        const plan = _rec
+          ? { ..._rec.plan, state: _rec.state, closed: _rec.state === 'closed', goalVersion: _rec.plan?.goal?.version ?? 1 }
+          : null;
+        const hostCaps = this._getHostCapabilities(exec);
+        const declared = exec?.declaredInCurrentStep instanceof Set ? exec.declaredInCurrentStep : null;
+        const res = this.workBatch.previewBatch(params, {
+          plan,
+          declaredToolNames: declared,
+          hostCapabilities: hostCaps,
+          basePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
+        });
+        this.sessionReport?.record({
+          step: this.adapter?.stepCounter ?? 0,
+          kind: 'batch_preview',
+          source: 'org_manage',
+          outcome: res.ok ? 'planned' : 'rejected',
+          evidenceLevel: 'runtime_loaded',
+          planId: params.planId ?? null,
+          revision: plan?.revision ?? null,
+          reasonCode: res.code ?? null,
+        });
+        return res;
+      },
+
+      reserve_batch: (params, exec) => {
+        const _rec = params.planId ? this.planManager.plans.get(params.planId) : null;
+        const plan = _rec
+          ? { ..._rec.plan, state: _rec.state, closed: _rec.state === 'closed', goalVersion: _rec.plan?.goal?.version ?? 1 }
+          : null;
+        const hostCaps = this._getHostCapabilities(exec);
+        const declared = exec?.declaredInCurrentStep instanceof Set ? exec.declaredInCurrentStep : null;
+        const res = this.workBatch.reserveBatch(params, {
+          plan,
+          declaredToolNames: declared,
+          hostCapabilities: hostCaps,
+          callerIsAdvisor: Boolean(params.callerIsAdvisor),
+          baseDir: typeof params.baseDir === 'string' ? params.baseDir : '/',
+        });
+        this.sessionReport?.record({
+          step: this.adapter?.stepCounter ?? 0,
+          kind: 'batch_reserve',
+          source: 'org_manage',
+          outcome: res.ok ? 'planned' : 'rejected',
+          evidenceLevel: 'runtime_loaded',
+          planId: params.planId ?? null,
+          revision: plan?.revision ?? null,
+          reasonCode: res.code ?? null,
+          count: Array.isArray(res.bindings) ? res.bindings.length : null,
+        });
+        return res;
+      },
+
+      release_batch: (params) => {
+        const res = this.workBatch.releaseBatch(params);
+        this.sessionReport?.record({
+          step: this.adapter?.stepCounter ?? 0,
+          kind: 'batch_release',
+          source: 'org_manage',
+          outcome: res.ok ? 'cancelled' : 'rejected',
+          evidenceLevel: 'runtime_loaded',
+          reasonCode: res.code ?? null,
+        });
+        return res;
+      },
+
+      session_report: (params) => {
+        // Read-only query: NEVER increments sessionReport event counters.
+        const agentId = this.collaboration?.parentSessionId ?? 'default';
+        const workBatchSummary = this.workBatch.account.getSummary();
+        const observedSourcesCount = this.sourceLedger.listSources({ agentId, limit: 32 }).length;
+        const qualifiedTiming = this.workBatch.getLatestQualificationWindow(params.planId ?? null, {
+          complete: params.complete !== false,
+        });
+        const report = this.sessionReport.getReport({
+          afterSeq: params.afterSeq,
+          limit: params.limit,
+          effectiveSnapshot: this.effectiveSettings ?? null,
+          workBatchSummary,
+          qualifiedTiming,
+          observedSourcesCount,
+          gihSkillsRegistered: this.gihSkillsRegistered,
+        });
+        return {
+          ...report,
+          effectiveSettings: {
+            workMode: this.effectiveSettings?.workMode ?? 'guided',
+            resourcePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
+            orientation: this.effectiveSettings?.orientation ?? 'auto',
+            externalSuggestions: this.effectiveSettings?.externalSuggestions ?? 'onDemand',
+            advisorSuggestions: this.effectiveSettings?.advisorSuggestions ?? 'onDemand',
+            diagnostics: this.effectiveSettings?.diagnostics ?? 'summary',
+            maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 3,
+            pendingReload: Boolean(this.effectiveSettings?.pendingReload),
+            configRevision: this.effectiveSettings?.configRevision ?? 0,
+          },
+          concurrency: workBatchSummary,
+          ...(params.includeQualificationWindow === true && qualifiedTiming
+            ? { qualificationWindow: qualifiedTiming }
+            : {}),
+        };
+      },
+
+      source_status: (params) => {
+        const agentId = this.collaboration?.parentSessionId ?? 'default';
+        if (params.forget && params.sourceId) {
+          const forgotten = this.sourceLedger.forgetSource(params.sourceId, { agentId });
+          const staled = forgotten.forgotten ? (this.experience.markStaleForSource?.(params.sourceId) ?? 0) : 0;
+          return { ok: !forgotten.code, ...forgotten, staledExperiences: staled };
+        }
+        if (params.sourceId) {
+          const item = this.sourceLedger.getSource(params.sourceId, { agentId });
+          if (!item) {
+            return { ok: false, code: 'SOURCE_NOT_FOUND', error: `Source '${params.sourceId}' not found in this session.` };
+          }
+          return { ok: true, source: item };
+        }
+        const sources = this.sourceLedger.listSources({
+          agentId,
+          includeStale: params.includeExpired === true || params.includeStale === true,
+          limit: params.limit ?? 20,
+        });
+        return { ok: true, sources, total: sources.length };
+      },
+
       status: () => ({
         ok: true,
+        resourcePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
+        orientation: this.effectiveSettings?.orientation ?? 'auto',
+        pendingReload: Boolean(this.effectiveSettings?.pendingReload),
+        configRevision: this.effectiveSettings?.configRevision ?? 0,
+        maxManagedConcurrent: this.effectiveSettings?.maxManagedConcurrent ?? 3,
+        concurrency: this.workBatch?.account?.getSummary?.() ?? null,
         activeTools: [...this.topology.activeTools],
         frozenTools: this.adapter.getFrozenActiveTools(),
         nodeCount: this.topology.nodes.size,
@@ -1242,17 +1533,42 @@ export class OrganizationInterface {
         parameters: {
           ...(single ? { openManager: { type: 'boolean', description: '显式请求在下个步骤打开 org_manage。默认仅查询。' } } : {}),
           query: { type: 'string' },
+          view: { type: 'string', description: 'tools (默认) | opportunities | methods | external' },
           domain: { type: 'string' },
           kind: { type: 'string' },
           installedOnly: { type: 'boolean' },
+          networkForbidden: { type: 'boolean' },
           limit: { type: 'number' },
           cursor: { type: 'string' },
         },
-        execute: async (args = {}, exec = null) =>
-          this.awareness.discover({
+        execute: async (args = {}, exec = null) => {
+          const webReadiness =
+            (args?.view === 'external' || args?.view === 'opportunities') &&
+            typeof this.webCapabilityProvider === 'function'
+              ? await this.webCapabilityProvider(exec)
+              : null;
+          const res = this.awareness.discover({
             ...args,
             declaredInCurrentStep: exec?.declaredInCurrentStep ?? null,
-          }),
+            workMode: this.effectiveSettings?.workMode ?? modeKey,
+            resourcePreference: this.effectiveSettings?.resourcePreference ?? 'balanced',
+            externalSuggestions: this.effectiveSettings?.externalSuggestions ?? 'onDemand',
+            advisorSuggestions: this.effectiveSettings?.advisorSuggestions ?? 'onDemand',
+            sourceLedger: this.sourceLedger,
+            agentId: this.collaboration?.parentSessionId ?? 'default',
+            webReadiness,
+          });
+          const hit = (res.returned ?? 0) > 0 || (res.methodsReturned ?? 0) > 0 || Boolean(res.anyReady);
+          this.sessionReport?.record({
+            step: this.adapter?.stepCounter ?? 0,
+            kind: 'discover',
+            source: 'cap_discover',
+            outcome: hit ? 'hit' : 'miss',
+            evidenceLevel: 'runtime_loaded',
+            count: res.returned ?? res.methodsReturned ?? 0,
+          });
+          return res;
+        },
       },
       {
         name: 'cap_inspect',
@@ -1372,7 +1688,8 @@ export class OrganizationInterface {
           actionDescription: { type: 'string', required: true },
           observedResultDescription: { type: 'string', required: true },
           interpretationDescription: { type: 'string', required: true },
-          traceIds: { type: 'array', required: true, description: '本代理同能力真实 trace_id 列表' },
+          traceIds: { type: 'array', required: true, description: '本代理同能力真实 trace_id 列表（外源 sourceId 不能冒充执行轨迹）' },
+          sourceIds: { type: 'array', items: { type: 'string' }, description: '可选：本代理已观测的外部来源 sourceId 列表（仅作信息来源参考）' },
           applicabilityConditions: { type: 'array', items: { type: 'string' } },
           claimSpec: { type: 'object', description: '可选结构化命题 { field/metric, operator, expected, applicability? }，登记时以支持轨迹校验' },
           supersedesId: { type: 'string', description: '可选：原子替代旧经验 ID' },
@@ -1380,7 +1697,7 @@ export class OrganizationInterface {
         },
         execute: async (args = {}) => {
           const res = this.experience.recordExperience(args);
-          if (!res.ok && ['MISSING_TRACE_EVIDENCE', 'UNKNOWN_TRACE_ID', 'CAPABILITY_MISMATCH'].includes(res.code)) {
+          if (!res.ok && ['MISSING_TRACE_EVIDENCE', 'UNKNOWN_TRACE_ID', 'CAPABILITY_MISMATCH', 'EXTERNAL_SOURCE_NOT_EXECUTION_TRACE'].includes(res.code)) {
             throw new Error(`Evidence validation failed: ${res.error}`);
           }
           return res;
@@ -1552,5 +1869,8 @@ export class OrganizationInterface {
     this.cleanupEphemeral();
     this.reviewSession.dispose();
     this.collaboration.dispose();
+    this.workBatch?.dispose?.();
+    this.sessionReport?.dispose?.();
+    this.sourceLedger?.clear?.();
   }
 }
