@@ -27,8 +27,8 @@
       },
       "author": "GIH-DSH Contributors",
       "description": {
-        "en": "Offers three work modes (Autonomous / Assisted / Guided; Assisted recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode.",
-        "zh": "提供「自主 / 辅助 / 引导」三档工作模式（推荐辅助档）与五档资源偏好（节约 / 均衡 / 时间 / 质量 / 时间＋质量）。模型可直接完成任务，也可按需通过统一 cap_discover 视图发现本地工具、跨领域方法卡片与宿主网页能力，并结合 DSH 原生子代理开展受管并行协作与独立核验。内置 12 个可选本地工具、200 条工具资料、12 张方法卡片、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
+        "en": "Offers three work modes (Autonomous / Assisted / Guided; Guided default and recommended) and five resource preferences (Economy / Balanced / Time / Quality / Time+Quality). Models may solve tasks directly or discover local tools, cross-domain method cards, host web capabilities, and managed parallel batch coordination via DSH native subagents. Ships with 12 optional local tools, 200 tool references, 12 method cards, 115 organization forms, 53 modular mechanisms, and 40 anti-patterns. Supports DSH 0.3.0-rc.5 and 0.4.0-rc.2 in Native mode.",
+        "zh": "提供「自主 / 辅助 / 引导」三档工作模式（默认并推荐引导档）与五档资源偏好（节约 / 均衡 / 时间 / 质量 / 时间＋质量）。模型可直接完成任务，也可按需通过统一 cap_discover 视图发现本地工具、跨领域方法卡片与宿主网页能力，并结合 DSH 原生子代理开展受管并行协作与独立核验。内置 12 个可选本地工具、200 条工具资料、12 张方法卡片、115 种组织形态、53 个可拆用机制与 40 个反模式；兼容 DSH 0.3.0-rc.5 与 0.4.0-rc.2（Native 模式）。"
       },
       "icon": "./icons/gih-dsh.svg",
       "homepage": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins#readme",
@@ -49,19 +49,19 @@
       },
       "versions": [
         {
-          "version": "3.3.0",
-          "publishTimestamp": 1798880667,
+          "version": "3.3.1",
+          "publishTimestamp": 1798883450,
           "engines": {
             "dsh": "0.3.0-rc.5 || 0.4.0-rc.2"
           },
           "source": {
             "type": "git",
             "url": "https://github.com/julianbarthel6246-ux/dsh-gih-plugins",
-            "commit": "7b59fcd77a8e2d2349ccfa737d0e8e670c8f8f77"
+            "commit": "86ffe51a6cbdc4a8394a1585dc7987b9971243b6"
           }
         }
       ],
-      "version": "3.3.0"
+      "version": "3.3.1"
     }
   ]
 }
