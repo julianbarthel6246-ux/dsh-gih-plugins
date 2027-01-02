@@ -416,6 +416,7 @@ export class RuntimeAdmissionController {
     hostRunningCount = 0,
     getCurrentGoalVersion = null,
     getCurrentEpoch = null,
+    cwd: fallbackCwd = null,
   } = {}) {
     const effective = this.getEffectiveMode(requestedMode);
     if (effective === 'off') return undefined;
@@ -426,7 +427,7 @@ export class RuntimeAdmissionController {
 
     if (fsKind) {
       let targets = prepared?.targets ?? null;
-      let cwd = prepared?.cwd ?? process.cwd();
+      let cwd = prepared?.cwd ?? fallbackCwd ?? process.cwd();
       if (!targets) {
         const rawRes = extractRawFileTargetsSync(fsKind, exec.arguments);
         if (!rawRes.ok) {
